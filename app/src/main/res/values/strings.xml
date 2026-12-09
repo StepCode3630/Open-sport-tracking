@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">SSMAP</string>
+    <string name="app_name">Open sport tracking</string>
     <string name="sport_cycling">Vélo</string>
     <string name="sport_running">Course</string>
     <string name="sport_walking">Marche</string>

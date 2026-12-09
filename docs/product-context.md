@@ -1,4 +1,4 @@
-# SSMAP product context
+# Open sport tracking product context
 
 ## Confirmed first release
 

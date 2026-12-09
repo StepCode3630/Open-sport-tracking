@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SSMAP"
+rootProject.name = "Open sport tracking"
 include(":app")

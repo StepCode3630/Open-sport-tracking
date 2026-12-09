@@ -2,16 +2,16 @@
     android:width="108dp" android:height="108dp"
     android:viewportWidth="128" android:viewportHeight="128">
     <group android:pivotX="64" android:pivotY="64" android:scaleX="0.68" android:scaleY="0.68">
-        <path android:fillColor="#363636"
+        <path android:fillColor="@color/graphite"
             android:pathData="M14,80 L28,62 35,60 47,47 56,50 69,39 76,40 88,29 93,35 99,46 103,49 114,69 114,77 60,103 14,89 Z" />
-        <path android:fillColor="#E5E5E5"
+        <path android:fillColor="@color/alabaster_grey"
             android:pathData="M14,80 L28,62 35,60 47,47 56,50 83,65 94,71 87,69 73,78 61,74 38,89 14,82 Z" />
-        <path android:fillColor="#FFFFFF"
+        <path android:fillColor="@color/white"
             android:pathData="M47,47 L56,50 69,39 76,40 88,29 93,35 99,46 103,49 114,69 99,57 95,62 89,59 76,65 52,62 Z" />
-        <path android:strokeColor="#CCA43B" android:strokeWidth="3.5"
+        <path android:strokeColor="@color/golden_bronze" android:strokeWidth="3.5"
             android:strokeLineJoin="bevel" android:strokeLineCap="round"
             android:pathData="M24,82 L40,72 80,67 55,60 92,51 71,46 86,39 88,29" />
-        <path android:fillColor="#CCA43B"
+        <path android:fillColor="@color/golden_bronze"
             android:pathData="M24,79a3,3 0,1 1,0,6a3,3 0,1 1,0,-6z M88,26a3,3 0,1 1,0,6a3,3 0,1 1,0,-6z" />
     </group>
 </vector>

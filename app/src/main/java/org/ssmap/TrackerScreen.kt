@@ -2,9 +2,9 @@ package org.ssmap
 
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,7 +27,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -37,8 +39,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,7 +48,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -76,34 +75,6 @@ import java.util.Locale
 
 internal data class SavedWorkouts(val open: Workout?, val history: List<Workout>, val readFailed: Boolean = false)
 
-private val LightColors = lightColorScheme(
-    primary = Color(0xFF156B59),
-    onPrimary = Color.White,
-    secondaryContainer = Color(0xFFD2EEE3),
-    onSecondaryContainer = Color(0xFF173E33),
-    surface = Color(0xFFF5F7F3),
-    surfaceContainerLow = Color(0xFFEFF4EE),
-    surfaceContainer = Color(0xFFE8F0EA),
-    onSurface = Color(0xFF16241F),
-    onSurfaceVariant = Color(0xFF425951),
-    outline = Color(0xFF647C73),
-    outlineVariant = Color(0xFFCAD9D0),
-)
-
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFF89D6BF),
-    onPrimary = Color(0xFF07382D),
-    secondaryContainer = Color(0xFF244D41),
-    onSecondaryContainer = Color(0xFFD2EEE3),
-    surface = Color(0xFF111E19),
-    surfaceContainerLow = Color(0xFF182822),
-    surfaceContainer = Color(0xFF1C3028),
-    onSurface = Color(0xFFE2EFE8),
-    onSurfaceVariant = Color(0xFFADC5BA),
-    outline = Color(0xFF829F92),
-    outlineVariant = Color(0xFF3D564B),
-)
-
 @Composable
 internal fun TrackerScreen(
     savedWorkouts: Flow<SavedWorkouts>,
@@ -130,7 +101,7 @@ internal fun TrackerScreen(
         if (justFinished != null || error != null) finishingId = null
     }
     BackHandler(enabled = selected != null) { selectedId = null }
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors) {
+    TrackingTheme {
         Surface(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
                 contentAlignment = Alignment.TopCenter) {
@@ -219,16 +190,29 @@ private fun StartControls(sport: Sport, onSelect: (Sport) -> Unit, onStart: (Spo
                 Sport.entries.forEach { choice ->
                     FilterChip(selected = sport == choice, onClick = { onSelect(choice) }, enabled = enabled,
                         label = { Text(stringResource(choice.label)) }, modifier = Modifier.heightIn(min = 48.dp),
+                        border = FilterChipDefaults.filterChipBorder(enabled, sport == choice,
+                            borderColor = MaterialTheme.colorScheme.outline),
                         leadingIcon = if (sport == choice) {
                             { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp)) }
                         } else null)
                 }
             }
-            Button(onClick = { onStart(sport) }, enabled = enabled,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Text(stringResource(R.string.start_recording))
-            }
+            PrimaryRecordingButton(R.string.start_recording, onClick = { onStart(sport) }, enabled = enabled)
         }
+    }
+}
+
+@Composable
+private fun PrimaryRecordingButton(label: Int, onClick: () -> Unit, enabled: Boolean = true) {
+    val colors = MaterialTheme.colorScheme
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer),
+        border = if (enabled) BorderStroke(1.dp, colors.primary) else null,
+    ) {
+        Text(stringResource(label))
     }
 }
 
@@ -265,11 +249,12 @@ private fun CurrentWorkout(workout: Workout, live: LiveRecording?, onPause: () -
         if (interrupted) Text(stringResource(R.string.recovery_message))
         WorkoutMetrics(activeMillis, workout.distanceMeters, R.string.current_speed,
             live?.speedMetersPerSecond?.takeIf { freshFix })
-        Button(onClick = if (live == null) onResume else onPause,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text(stringResource(if (live == null) R.string.resume_recording else R.string.pause_recording))
-        }
-        OutlinedButton(onClick = onFinish, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        PrimaryRecordingButton(
+            label = if (live == null) R.string.resume_recording else R.string.pause_recording,
+            onClick = if (live == null) onResume else onPause,
+        )
+        OutlinedButton(onClick = onFinish, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
             Text(stringResource(R.string.finish_recording))
         }
     }
@@ -322,14 +307,16 @@ private fun Metric(label: Int, value: String, modifier: Modifier = Modifier, pro
 
 @Composable
 private fun RecordingWarning(warning: Int, dismiss: () -> Unit, openSettings: (Int) -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    val colors = MaterialTheme.colorScheme
+    val buttonColors = ButtonDefaults.textButtonColors(contentColor = colors.onErrorContainer)
+    Surface(color = colors.errorContainer, contentColor = colors.onErrorContainer,
         shape = MaterialTheme.shapes.medium) {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text(stringResource(warning), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             if (warning == R.string.location_disabled || warning == R.string.location_required) {
-                TextButton(onClick = { openSettings(warning) }) { Text(stringResource(R.string.settings)) }
+                TextButton(onClick = { openSettings(warning) }, colors = buttonColors) { Text(stringResource(R.string.settings)) }
             }
-            TextButton(onClick = dismiss) { Text(stringResource(R.string.dismiss)) }
+            TextButton(onClick = dismiss, colors = buttonColors) { Text(stringResource(R.string.dismiss)) }
         }
     }
 }

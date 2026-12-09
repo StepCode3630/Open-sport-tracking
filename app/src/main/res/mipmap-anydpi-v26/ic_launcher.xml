@@ -1,5 +1,5 @@
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/logo_background" />
+    <background android:drawable="@color/jet_black" />
     <foreground android:drawable="@drawable/ic_terrain" />
     <monochrome>
         <inset android:drawable="@drawable/ic_track" android:inset="20%" />

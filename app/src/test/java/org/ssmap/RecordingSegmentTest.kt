@@ -1,0 +1,54 @@
+package org.ssmap
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class RecordingSegmentTest {
+    @Test
+    fun resumeDoesNotBridgeThePauseOrCountItsTime() {
+        val outbound = RecordingSegment(10_000, 0, 0.0)
+        outbound.accept(fix(10_000, 0.0))
+        val beforePause = checkNotNull(outbound.accept(fix(15_000, 0.001)))
+        assertEquals(111.2, beforePause.distanceMeters, 0.1)
+
+        val afterPause = RecordingSegment(70_000, outbound.activeMillis(20_000), beforePause.distanceMeters)
+        val firstResumedPoint = checkNotNull(afterPause.accept(fix(71_000, 0.01)))
+        assertEquals(beforePause.distanceMeters, firstResumedPoint.distanceMeters, 0.0001)
+        assertEquals(11_000L, firstResumedPoint.activeMillis)
+        val next = checkNotNull(afterPause.accept(fix(76_000, 0.011)))
+        assertEquals(222.4, next.distanceMeters, 0.1)
+        assertEquals(16_000L, next.activeMillis)
+    }
+
+    @Test
+    fun rejectsStaleOutOfOrderAndInaccurateGpsFixes() {
+        val segment = RecordingSegment(10_000, 0, 0.0)
+        assertNull(segment.accept(fix(9_999, 0.0)))
+        assertNull(segment.accept(fix(10_000, 0.0).copy(accuracyMeters = 80f)))
+        assertNull(segment.accept(fix(10_000, 0.0).copy(latitude = Double.NaN)))
+        segment.accept(fix(12_000, 0.0))
+        assertNull(segment.accept(fix(11_000, 0.01)))
+        assertEquals(0.0, checkNotNull(segment.accept(fix(13_000, 0.0))).distanceMeters, 0.0)
+    }
+
+    @Test
+    fun leavesUnmeasuredDistanceAcrossLongGpsGaps() {
+        val segment = RecordingSegment(0, 0, 15.0)
+        segment.accept(fix(1_000, 0.0))
+        val next = checkNotNull(segment.accept(fix(45_000, 0.02)))
+        assertEquals(45_000L, next.activeMillis)
+        assertEquals(15.0, next.distanceMeters, 0.0)
+        assertNull(next.speedMetersPerSecond)
+    }
+
+    private fun fix(elapsedMillis: Long, longitude: Double) = GpsFix(
+        latitude = 0.0,
+        longitude = longitude,
+        elapsedMillis = elapsedMillis,
+        recordedAt = 1_800_000_000_000L + elapsedMillis,
+        altitudeMeters = null,
+        accuracyMeters = 5f,
+        speedMetersPerSecond = null,
+    )
+}

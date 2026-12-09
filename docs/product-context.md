@@ -24,4 +24,4 @@ Prioritizing offline route following for a broader release is a hypothesis from 
 
 - Choose the map and terrain sources, confirm download and attribution terms, and verify Android 3D playback and offline coverage.
 - Confirm whether regional downloads must ship with the first trial and when to add the period dashboard, route following, and GPX export.
-- Evaluate local routing and place search. BRouter is a candidate for cycling routes. The Android implementation stack is open.
+- Evaluate local routing and place search. BRouter is a candidate for cycling routes.

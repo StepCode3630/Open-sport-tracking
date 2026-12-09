@@ -1,0 +1,93 @@
+package org.ssmap
+
+import android.app.Application
+import androidx.annotation.StringRes
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+
+enum class Sport(@param:StringRes @get:StringRes val label: Int) {
+    CYCLING(R.string.sport_cycling),
+    RUNNING(R.string.sport_running),
+    WALKING(R.string.sport_walking),
+}
+
+enum class WorkoutStatus { RECORDING, PAUSED, FINISHED }
+
+@Entity
+data class Workout(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val sport: Sport,
+    val startedAt: Long,
+    val finishedAt: Long? = null,
+    val status: WorkoutStatus = WorkoutStatus.RECORDING,
+    val segment: Int = 0,
+    val activeMillis: Long = 0,
+    val distanceMeters: Double = 0.0,
+)
+
+@Entity(
+    foreignKeys = [ForeignKey(
+        entity = Workout::class,
+        parentColumns = ["id"],
+        childColumns = ["workoutId"],
+        onDelete = ForeignKey.CASCADE,
+    )],
+    indices = [Index("workoutId")],
+)
+data class TrackPoint(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val workoutId: Long,
+    val segment: Int,
+    val recordedAt: Long,
+    val activeMillis: Long,
+    val latitude: Double,
+    val longitude: Double,
+    val altitudeMeters: Double?,
+    val accuracyMeters: Float,
+    val speedMetersPerSecond: Double?,
+)
+
+@Dao
+interface WorkoutDao {
+    @Query("SELECT * FROM Workout WHERE status != 'FINISHED' ORDER BY id DESC LIMIT 1")
+    fun observeOpenWorkout(): Flow<Workout?>
+
+    @Query("SELECT * FROM Workout WHERE status != 'FINISHED' ORDER BY id DESC LIMIT 1")
+    suspend fun openWorkout(): Workout?
+
+    @Query("SELECT * FROM Workout WHERE status = 'FINISHED' ORDER BY startedAt DESC, id DESC")
+    fun observeHistory(): Flow<List<Workout>>
+
+    @Insert
+    suspend fun insert(workout: Workout): Long
+
+    @Insert
+    suspend fun insert(point: TrackPoint)
+
+    @Update
+    suspend fun update(workout: Workout)
+}
+
+@Database(entities = [Workout::class, TrackPoint::class], version = 1)
+abstract class WorkoutDatabase : RoomDatabase() {
+    abstract fun workouts(): WorkoutDao
+}
+
+class TrackingApp : Application() {
+    val database by lazy {
+        Room.databaseBuilder(this, WorkoutDatabase::class.java, "workouts.db").build()
+    }
+    internal val liveRecording = MutableStateFlow<LiveRecording?>(null)
+    internal val recordingError = MutableStateFlow<Int?>(null)
+}

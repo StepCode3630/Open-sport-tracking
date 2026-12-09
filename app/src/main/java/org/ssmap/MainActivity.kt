@@ -1,0 +1,146 @@
+package org.ssmap
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.LocationManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+
+class MainActivity : ComponentActivity() {
+    private val app get() = application as TrackingApp
+    private var pendingStart: Intent? = null
+
+    private val locationPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (hasPreciseLocation()) askForNotificationsOrStart() else reportLocationPermission()
+    }
+
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        startPendingRecording()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val pendingAction = savedInstanceState?.getString(PENDING_ACTION)
+        if (pendingAction != null) {
+            pendingStart = serviceIntent(pendingAction).putExtra(RecordingService.SPORT,
+                savedInstanceState?.getString(RecordingService.SPORT))
+        }
+        enableEdgeToEdge()
+        val dao = app.database.workouts()
+        val savedWorkouts = combine(dao.observeOpenWorkout(), dao.observeHistory()) { open, history ->
+            SavedWorkouts(open, history)
+        }.distinctUntilChanged().catch {
+            emit(SavedWorkouts(null, emptyList(), readFailed = true))
+        }
+        setContent {
+            TrackerScreen(
+                savedWorkouts = savedWorkouts,
+                liveRecording = app.liveRecording,
+                recordingError = app.recordingError,
+                onStart = { sport ->
+                    requestRecording(serviceIntent(RecordingService.START).putExtra(RecordingService.SPORT, sport.name))
+                },
+                onResume = { requestRecording(serviceIntent(RecordingService.RESUME)) },
+                onPause = { sendCommand(RecordingService.PAUSE) },
+                onFinish = { sendCommand(RecordingService.FINISH) },
+                onDismissError = { app.recordingError.value = null },
+                onOpenSettings = ::openSettings,
+            )
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(PENDING_ACTION, pendingStart?.action)
+        outState.putString(RecordingService.SPORT, pendingStart?.getStringExtra(RecordingService.SPORT))
+        super.onSaveInstanceState(outState)
+    }
+
+    private fun serviceIntent(action: String): Intent = Intent(this, RecordingService::class.java).setAction(action)
+
+    private fun requestRecording(intent: Intent) {
+        app.recordingError.value = null
+        pendingStart = intent
+        if (hasPreciseLocation()) {
+            askForNotificationsOrStart()
+        } else {
+            locationPermission.launch(arrayOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+            ))
+        }
+    }
+
+    private fun hasPreciseLocation(): Boolean =
+        checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    private fun reportLocationPermission() {
+        pendingStart = null
+        app.recordingError.value = R.string.location_required
+    }
+
+    private fun askForNotificationsOrStart() {
+        if (pendingStart == null) return
+        val preferences = getPreferences(MODE_PRIVATE)
+        if (Build.VERSION.SDK_INT >= 33 && !preferences.getBoolean(REQUESTED_NOTIFICATIONS, false) &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            preferences.edit().putBoolean(REQUESTED_NOTIFICATIONS, true).apply()
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            startPendingRecording()
+        }
+    }
+
+    private fun startPendingRecording() {
+        val intent = pendingStart ?: return
+        pendingStart = null
+        if (!hasPreciseLocation()) {
+            reportLocationPermission()
+            return
+        }
+        if (!getSystemService(LocationManager::class.java).isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            app.recordingError.value = R.string.location_disabled
+            return
+        }
+        try {
+            startForegroundService(intent)
+        } catch (_: SecurityException) {
+            reportLocationPermission()
+        } catch (_: IllegalStateException) {
+            app.recordingError.value = R.string.recording_error
+        }
+    }
+
+    private fun sendCommand(action: String) {
+        app.recordingError.value = null
+        try {
+            startService(serviceIntent(action))
+        } catch (_: IllegalStateException) {
+            app.recordingError.value = R.string.recording_error
+        }
+    }
+
+    private fun openSettings(error: Int) {
+        val intent = if (error == R.string.location_disabled) {
+            Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+        }
+        startActivity(intent)
+    }
+
+    companion object {
+        private const val PENDING_ACTION = "pendingAction"
+        private const val REQUESTED_NOTIFICATIONS = "requestedNotifications"
+    }
+}

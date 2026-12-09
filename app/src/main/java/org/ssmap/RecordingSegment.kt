@@ -1,0 +1,59 @@
+package org.ssmap
+
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+internal data class GpsFix(
+    val latitude: Double,
+    val longitude: Double,
+    val elapsedMillis: Long,
+    val recordedAt: Long,
+    val altitudeMeters: Double?,
+    val accuracyMeters: Float,
+    val speedMetersPerSecond: Double?,
+)
+
+internal data class SegmentPoint(
+    val activeMillis: Long,
+    val distanceMeters: Double,
+    val speedMetersPerSecond: Double?,
+)
+
+internal class RecordingSegment(
+    private val startedAtElapsedMillis: Long,
+    private val initialActiveMillis: Long,
+    initialDistanceMeters: Double,
+) {
+    private var lastFix: GpsFix? = null
+    private var distanceMeters = initialDistanceMeters
+
+    fun activeMillis(now: Long): Long = initialActiveMillis + (now - startedAtElapsedMillis).coerceAtLeast(0)
+
+    fun accept(fix: GpsFix): SegmentPoint? {
+        if (fix.elapsedMillis < startedAtElapsedMillis || fix.accuracyMeters !in 0f..50f) return null
+        if (fix.latitude !in -90.0..90.0 || fix.longitude !in -180.0..180.0) return null
+        val previous = lastFix
+        val gap = previous?.let { fix.elapsedMillis - it.elapsedMillis }
+        if (gap != null && gap <= 0) return null
+
+        // A long GPS outage leaves the distance unknown between the two good fixes.
+        val connected = gap != null && gap <= 30_000L
+        val step = if (previous != null && connected) distanceBetween(previous, fix) else 0.0
+        val speed = fix.speedMetersPerSecond?.takeIf { it.isFinite() && it >= 0 }
+            ?: gap?.takeIf { it in 1L..30_000L }?.let { step / (it / 1000.0) }
+        lastFix = fix
+        distanceMeters += step
+        return SegmentPoint(activeMillis(fix.elapsedMillis), distanceMeters, speed)
+    }
+
+    private fun distanceBetween(first: GpsFix, second: GpsFix): Double {
+        val startLat = Math.toRadians(first.latitude)
+        val endLat = Math.toRadians(second.latitude)
+        val halfLat = sin((endLat - startLat) / 2)
+        val halfLon = sin(Math.toRadians(second.longitude - first.longitude) / 2)
+        val haversine = halfLat * halfLat + cos(startLat) * cos(endLat) * halfLon * halfLon
+        return 2 * 6_371_000 * asin(sqrt(haversine.coerceIn(0.0, 1.0)))
+    }
+}

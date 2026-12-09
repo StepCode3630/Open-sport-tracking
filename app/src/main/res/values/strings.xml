@@ -1,0 +1,34 @@
+<resources>
+    <string name="app_name">SSMAP</string>
+    <string name="sport_cycling">Vélo</string>
+    <string name="sport_running">Course</string>
+    <string name="sport_walking">Marche</string>
+    <string name="record_title">Enregistrer</string>
+    <string name="sport_label">Sport</string>
+    <string name="start_recording">Démarrer</string>
+    <string name="pause_recording">Mettre en pause</string>
+    <string name="resume_recording">Reprendre</string>
+    <string name="finish_recording">Terminer</string>
+    <string name="active_time">Temps actif</string>
+    <string name="distance">Distance</string>
+    <string name="current_speed">Vitesse</string>
+    <string name="average_speed">Vitesse moyenne</string>
+    <string name="distance_value">%1$s km</string>
+    <string name="speed_value">%1$s km/h</string>
+    <string name="no_speed">—</string>
+    <string name="history">Sorties</string>
+    <string name="history_empty">Tes sorties terminées apparaîtront ici.</string>
+    <string name="back">Retour</string>
+    <string name="loading">Chargement des sorties…</string>
+    <string name="recording">En cours</string>
+    <string name="waiting_for_gps">Recherche du signal GPS…</string>
+    <string name="paused">En pause</string>
+    <string name="interrupted">Sortie interrompue</string>
+    <string name="recovery_message">Les points enregistrés ont été conservés. Tu peux reprendre ou terminer cette sortie.</string>
+    <string name="notification_channel">Enregistrement des sorties</string>
+    <string name="location_required">Autorise la localisation précise pour enregistrer ton trajet.</string>
+    <string name="location_disabled">Active la localisation du téléphone, puis réessaie.</string>
+    <string name="recording_error">Une erreur a interrompu l’enregistrement. Vérifie l’espace disponible, puis réessaie.</string>
+    <string name="settings">Paramètres</string>
+    <string name="dismiss">Fermer</string>
+</resources>

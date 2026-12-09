@@ -18,7 +18,7 @@
     <string name="no_speed">—</string>
     <string name="history">Sorties</string>
     <string name="history_empty">Tes sorties terminées apparaîtront ici.</string>
-    <string name="back">Retour</string>
+    <string name="back">Retour aux sorties</string>
     <string name="loading">Chargement des sorties…</string>
     <string name="recording">En cours</string>
     <string name="waiting_for_gps">Recherche du signal GPS…</string>

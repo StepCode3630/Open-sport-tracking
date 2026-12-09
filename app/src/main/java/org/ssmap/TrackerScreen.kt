@@ -25,9 +25,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +40,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -46,6 +49,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -54,7 +60,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -77,6 +82,8 @@ private val LightColors = lightColorScheme(
     secondaryContainer = Color(0xFFD2EEE3),
     onSecondaryContainer = Color(0xFF173E33),
     surface = Color(0xFFF5F7F3),
+    surfaceContainerLow = Color(0xFFEFF4EE),
+    surfaceContainer = Color(0xFFE8F0EA),
     onSurface = Color(0xFF16241F),
     onSurfaceVariant = Color(0xFF425951),
     outline = Color(0xFF647C73),
@@ -89,6 +96,8 @@ private val DarkColors = darkColorScheme(
     secondaryContainer = Color(0xFF244D41),
     onSecondaryContainer = Color(0xFFD2EEE3),
     surface = Color(0xFF111E19),
+    surfaceContainerLow = Color(0xFF182822),
+    surfaceContainer = Color(0xFF1C3028),
     onSurface = Color(0xFFE2EFE8),
     onSurfaceVariant = Color(0xFFADC5BA),
     outline = Color(0xFF829F92),
@@ -112,8 +121,14 @@ internal fun TrackerScreen(
     val error by recordingError.collectAsStateWithLifecycle()
     var sport by rememberSaveable { mutableStateOf(Sport.CYCLING) }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var finishingId by rememberSaveable { mutableStateOf<Long?>(null) }
     val selected = saved?.history?.firstOrNull { it.id == selectedId }
+    val justFinished = saved?.history?.firstOrNull { it.id == finishingId }
 
+    LaunchedEffect(justFinished?.id, error) {
+        if (justFinished != null) selectedId = justFinished.id
+        if (justFinished != null || error != null) finishingId = null
+    }
     BackHandler(enabled = selected != null) { selectedId = null }
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors) {
         Surface(Modifier.fillMaxSize()) {
@@ -141,8 +156,10 @@ internal fun TrackerScreen(
                                 item { StartControls(sport, { sport = it }, onStart, enabled = !state.readFailed) }
                             } else {
                                 item {
-                                    CurrentWorkout(open, live?.takeIf { it.workoutId == open.id },
-                                        onPause, onResume, onFinish)
+                                    CurrentWorkout(open, live?.takeIf { it.workoutId == open.id }, onPause, onResume) {
+                                        finishingId = open.id
+                                        onFinish()
+                                    }
                                 }
                             }
                             item {
@@ -158,19 +175,24 @@ internal fun TrackerScreen(
                             items(state.history, key = { it.id }) { workout ->
                                 ListItem(
                                     headlineContent = { Text(stringResource(workout.sport.label)) },
-                                    supportingContent = { Text(workoutDate(workout.startedAt)) },
+                                    supportingContent = {
+                                        Text(workoutDate(workout.startedAt), style = MaterialTheme.typography.bodyMedium)
+                                    },
                                     trailingContent = {
-                                        Column(horizontalAlignment = Alignment.End) {
-                                            Text(distance(workout.distanceMeters), fontWeight = FontWeight.Medium)
-                                            Text(duration(workout.activeMillis), style = MaterialTheme.typography.bodySmall)
+                                        Row(verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Column(horizontalAlignment = Alignment.End) {
+                                                Text(distance(workout.distanceMeters), fontWeight = FontWeight.SemiBold)
+                                                Text(duration(workout.activeMillis), style = MaterialTheme.typography.bodySmall)
+                                            }
+                                            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null,
+                                                modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                     },
-                                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-                                    modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) {
-                                        selectedId = workout.id
-                                    },
+                                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                                        .clickable(role = Role.Button) { selectedId = workout.id },
                                 )
-                                HorizontalDivider()
                             }
                         }
                     }
@@ -189,17 +211,23 @@ private fun Heading(text: String, compact: Boolean = false) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StartControls(sport: Sport, onSelect: (Sport) -> Unit, onStart: (Sport) -> Unit, enabled: Boolean) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.sport_label), style = MaterialTheme.typography.titleMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Sport.entries.forEach { choice ->
-                FilterChip(selected = sport == choice, onClick = { onSelect(choice) }, enabled = enabled,
-                    label = { Text(stringResource(choice.label)) }, modifier = Modifier.heightIn(min = 48.dp))
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.sport_label), style = MaterialTheme.typography.titleMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Sport.entries.forEach { choice ->
+                    FilterChip(selected = sport == choice, onClick = { onSelect(choice) }, enabled = enabled,
+                        label = { Text(stringResource(choice.label)) }, modifier = Modifier.heightIn(min = 48.dp),
+                        leadingIcon = if (sport == choice) {
+                            { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp)) }
+                        } else null)
+                }
             }
-        }
-        Button(onClick = { onStart(sport) }, enabled = enabled,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text(stringResource(R.string.start_recording))
+            Button(onClick = { onStart(sport) }, enabled = enabled,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Text(stringResource(R.string.start_recording))
+            }
         }
     }
 }
@@ -230,14 +258,13 @@ private fun CurrentWorkout(workout: Workout, live: LiveRecording?, onPause: () -
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(workout.sport.label), style = MaterialTheme.typography.titleLarge)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (live != null) Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+            if (freshFix) Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
             Text(stringResource(state), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (interrupted) Text(stringResource(R.string.recovery_message))
-        Metric(R.string.active_time, duration(activeMillis))
-        Metric(R.string.distance, distance(workout.distanceMeters))
-        Metric(R.string.current_speed, if (freshFix) speed(live?.speedMetersPerSecond) else speed(null))
+        WorkoutMetrics(activeMillis, workout.distanceMeters, R.string.current_speed,
+            live?.speedMetersPerSecond?.takeIf { freshFix })
         Button(onClick = if (live == null) onResume else onPause,
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             Text(stringResource(if (live == null) R.string.resume_recording else R.string.pause_recording))
@@ -251,24 +278,46 @@ private fun CurrentWorkout(workout: Workout, live: LiveRecording?, onPause: () -
 @Composable
 private fun WorkoutDetails(workout: Workout, onBack: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
+        TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 8.dp),
+            modifier = Modifier.heightIn(min = 48.dp)) {
+            Icon(painterResource(R.drawable.ic_arrow_back), null, Modifier.size(20.dp))
+            Spacer(Modifier.size(8.dp))
+            Text(stringResource(R.string.back))
+        }
         Heading(stringResource(workout.sport.label))
         Text(workoutDate(workout.startedAt), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Metric(R.string.active_time, duration(workout.activeMillis))
-        Metric(R.string.distance, distance(workout.distanceMeters))
         val average = workout.activeMillis.takeIf { it > 0 }?.let { workout.distanceMeters / (it / 1000.0) }
-        Metric(R.string.average_speed, speed(average))
+        WorkoutMetrics(workout.activeMillis, workout.distanceMeters, R.string.average_speed, average)
     }
 }
 
 @Composable
-private fun Metric(label: Int, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(label), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, letterSpacing = 0.15.sp)
+private fun WorkoutMetrics(activeMillis: Long, meters: Double, speedLabel: Int, metersPerSecond: Double?) {
+    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Metric(R.string.active_time, duration(activeMillis), prominent = true)
+            HorizontalDivider()
+            if (LocalDensity.current.fontScale < 1.5f) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Metric(R.string.distance, distance(meters), Modifier.weight(1f))
+                    Metric(speedLabel, speed(metersPerSecond), Modifier.weight(1f))
+                }
+            } else {
+                Metric(R.string.distance, distance(meters))
+                Metric(speedLabel, speed(metersPerSecond))
+            }
+        }
     }
-    HorizontalDivider()
+}
+
+@Composable
+private fun Metric(label: Int, value: String, modifier: Modifier = Modifier, prominent: Boolean = false) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(label), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val valueStyle = if (prominent) MaterialTheme.typography.displaySmall else MaterialTheme.typography.titleLarge
+        Text(value, style = valueStyle.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.SemiBold)
+    }
 }
 
 @Composable

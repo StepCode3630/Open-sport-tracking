@@ -10,6 +10,35 @@ Open sport tracking is a local GPS activity recorder for Android 10 and later. C
 
 For a GPS smoke test, grant precise location access and start a ride with the network disabled. Lock the screen and move, then unlock and pause. Move while paused and resume. After finishing, reopen the app and check that the activity is in the history and that its distance and active time exclude the pause.
 
+## Preview on Android
+
+### Emulator
+
+1. In Android Studio, open **View > Tool Windows > Device Manager**.
+2. Create a virtual phone with Android 10 (API 29) or later, then start it. [Android Emulator setup](https://developer.android.com/studio/run/managing-avds.html)
+3. Select the emulator in the device menu and click **Run** for the `app` configuration.
+
+### Physical phone
+
+1. Enable **Developer options** and **USB debugging** on your phone.
+2. Connect the unlocked phone with a USB data cable and accept the debugging prompt. [Set up a hardware device](https://developer.android.com/studio/run/device/)
+3. Select the phone in Android Studio and click **Run** for the `app` configuration.
+
+### Install from the terminal
+
+With the emulator running or the phone connected, run these commands from the repository root. Use `adb` from Android SDK Platform-Tools and replace `SERIAL` with the ID shown beside the target in `adb devices`. [ADB reference](https://developer.android.com/tools/adb)
+
+```sh
+./gradlew :app:assembleDebug
+adb devices
+adb -s SERIAL install -r app/build/outputs/apk/debug/app-debug.apk
+adb -s SERIAL shell am start -n org.ssmap/.MainActivity
+```
+
+On either device, open the app drawer and look for **Open sport tracking** to see the launcher icon. The launcher can change its shape or tint. Switch the system theme in display settings to preview the light and dark interface. [Android adaptive icons](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive)
+
+Icon files for previewing outside Android are available as [SVG](docs/branding/open-sport-tracking.svg), [ICO](docs/branding/open-sport-tracking.ico), and [PNG](docs/branding/open-sport-tracking.png).
+
 ## License
 
 The project's source code is licensed under the [GNU General Public License version 3](LICENSE) (`GPL-3.0-only`).

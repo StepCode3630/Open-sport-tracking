@@ -8,6 +8,7 @@
 
 ## Confirmed product direction
 
+- License the app under the [GNU General Public License version 3](../LICENSE) (`GPL-3.0-only`).
 - Load maps on demand when connected. Let users download a region before or after a ride for offline viewing. This supersedes the earlier trace-only map and no-network assumptions. Recorded activities stay on the device.
 - Show distance, average speed, elevation gain, and other standard metrics by week, month, or custom date range. The release for the period dashboard is open.
 - Add Strava migration and standalone GPX import after the first personal trial. The accepted Strava scope is an English-language archive, including activities without GPS and available GPX, FIT, and TCX traces. GPX export was agreed earlier. Its release timing is open.
@@ -23,4 +24,4 @@ Prioritizing offline route following for a broader release is a hypothesis from 
 
 - Choose the map and terrain sources, confirm download and attribution terms, and verify Android 3D playback and offline coverage.
 - Confirm whether regional downloads must ship with the first trial and when to add the period dashboard, route following, and GPX export.
-- Evaluate local routing and place search. BRouter is a candidate for cycling routes. The app license and Android implementation stack are open.
+- Evaluate local routing and place search. BRouter is a candidate for cycling routes. The Android implementation stack is open.

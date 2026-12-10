@@ -1,5 +1,8 @@
 package org.ssmap
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -43,8 +47,10 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import org.xmlpull.v1.XmlPullParserException
+import java.io.IOException
 
-private enum class WorkoutAction { EDIT, DELETE }
+private enum class WorkoutAction { EDIT, DELETE, IMPORT }
 
 @Composable
 internal fun ProfileScreen(
@@ -55,24 +61,38 @@ internal fun ProfileScreen(
     onOpenReplay: (Long) -> Unit,
     changeWorkoutSport: suspend (Long, Sport) -> Int,
     deleteWorkout: suspend (Long) -> Int,
+    importWorkout: suspend (Uri, Sport) -> Long,
 ) {
     val selected = saved?.history?.firstOrNull { it.id == selectedId }
     var action by rememberSaveable(selectedId) { mutableStateOf<WorkoutAction?>(null) }
     var newSport by rememberSaveable(selectedId) { mutableStateOf<Sport?>(null) }
+    var pendingGpx by rememberSaveable { mutableStateOf<Uri?>(null) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val openGpx = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            pendingGpx = uri
+            newSport = null
+            failed = false
+            action = WorkoutAction.IMPORT
+        }
+    }
 
-    fun submit(work: suspend () -> Int) {
+    fun submit(work: suspend () -> Boolean) {
         if (busy) return
         busy = true
         failed = false
         scope.launch {
             try {
-                if (work() == 1) action = null else failed = true
+                if (work()) action = null else failed = true
             } catch (error: CancellationException) {
                 throw error
             } catch (_: RuntimeException) {
+                failed = true
+            } catch (_: IOException) {
+                failed = true
+            } catch (_: XmlPullParserException) {
                 failed = true
             } finally {
                 busy = false
@@ -104,6 +124,11 @@ internal fun ProfileScreen(
             }
         } else {
             item { Heading(stringResource(R.string.tab_profile)) }
+            item {
+                Button(onClick = { openGpx.launch(arrayOf("*/*")) }, enabled = !busy) {
+                    Text(stringResource(R.string.gpx_import))
+                }
+            }
             item { Heading(stringResource(R.string.history), compact = true) }
             if (saved == null) item { Text(stringResource(R.string.loading)) }
             else if (saved.readFailed) item { Text(stringResource(R.string.recording_error)) }
@@ -111,12 +136,12 @@ internal fun ProfileScreen(
             items(saved?.history.orEmpty(), key = { it.id }) { workout ->
                 ListItem(
                     headlineContent = { Text(stringResource(workout.sport.label)) },
-                    supportingContent = { Text(workoutDate(workout.startedAt)) },
+                    supportingContent = { Text(workoutDateLabel(workout)) },
                     trailingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(distance(workout.distanceMeters), fontWeight = FontWeight.SemiBold)
-                                Text(duration(workout.activeMillis), style = MaterialTheme.typography.bodySmall)
+                                Text(workoutDuration(workout), style = MaterialTheme.typography.bodySmall)
                             }
                             Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null,
                                 modifier = Modifier.size(20.dp))
@@ -130,15 +155,29 @@ internal fun ProfileScreen(
         }
     }
 
-    if (selected == null) return
     val currentAction = action ?: return
-    val editing = currentAction == WorkoutAction.EDIT
+    val importing = currentAction == WorkoutAction.IMPORT
+    val gpx = pendingGpx
+    if (importing) {
+        if (gpx == null) return
+    } else if (selected == null) return
+    fun dismiss() {
+        pendingGpx = null
+        action = null
+    }
     AlertDialog(
-        onDismissRequest = { if (!busy) action = null },
-        title = { Text(stringResource(if (editing) R.string.edit_workout_sport else R.string.delete_workout)) },
+        onDismissRequest = { if (!busy) dismiss() },
+        title = {
+            Text(stringResource(when (currentAction) {
+                WorkoutAction.EDIT -> R.string.edit_workout_sport
+                WorkoutAction.DELETE -> R.string.delete_workout
+                WorkoutAction.IMPORT -> R.string.gpx_import
+            }))
+        },
         text = {
             Column(Modifier.selectableGroup()) {
-                if (editing) {
+                if (currentAction != WorkoutAction.DELETE) {
+                    if (importing) Text(stringResource(R.string.gpx_import_sport))
                     Sport.entries.forEach { sport ->
                         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
                             .selectable(newSport == sport, enabled = !busy, role = Role.RadioButton) { newSport = sport },
@@ -147,26 +186,45 @@ internal fun ProfileScreen(
                             Text(stringResource(sport.label), Modifier.padding(start = 10.dp))
                         }
                     }
-                } else Text(stringResource(R.string.delete_workout_message, stringResource(selected.sport.label),
-                    workoutDate(selected.startedAt)))
-                if (failed) Text(stringResource(R.string.workout_change_error), color = MaterialTheme.colorScheme.error,
+                } else if (selected != null) Text(stringResource(R.string.delete_workout_message,
+                    stringResource(selected.sport.label), workoutDate(selected.startedAt)))
+                if (failed) Text(stringResource(if (importing) R.string.gpx_import_error else R.string.workout_change_error),
+                    color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
         },
         confirmButton = {
-            val sport = newSport ?: selected.sport
+            val sport = newSport
+            val canSubmit = when (currentAction) {
+                WorkoutAction.EDIT -> sport != null && sport != selected?.sport
+                WorkoutAction.DELETE -> true
+                WorkoutAction.IMPORT -> sport != null
+            }
             TextButton(onClick = {
-                if (editing) submit { changeWorkoutSport(selected.id, sport) }
-                else submit {
-                    val deleted = deleteWorkout(selected.id)
-                    if (deleted == 1) onSelect(null)
-                    deleted
+                when (currentAction) {
+                    WorkoutAction.EDIT -> if (selected != null && sport != null) {
+                        submit { changeWorkoutSport(selected.id, sport) == 1 }
+                    }
+                    WorkoutAction.DELETE -> if (selected != null) submit {
+                        val deleted = deleteWorkout(selected.id) == 1
+                        if (deleted) onSelect(null)
+                        deleted
+                    }
+                    WorkoutAction.IMPORT -> if (gpx != null && sport != null) submit {
+                        val id = importWorkout(gpx, sport)
+                        pendingGpx = null
+                        onSelect(id)
+                        true
+                    }
                 }
-            }, enabled = !busy && (!editing || sport != selected.sport)) {
-                if (editing) Text(stringResource(R.string.save_workout_sport))
-                else Text(stringResource(R.string.confirm_delete_workout), color = MaterialTheme.colorScheme.error)
+            }, enabled = !busy && canSubmit) {
+                when (currentAction) {
+                    WorkoutAction.EDIT -> Text(stringResource(R.string.save_workout_sport))
+                    WorkoutAction.DELETE -> Text(stringResource(R.string.confirm_delete_workout), color = MaterialTheme.colorScheme.error)
+                    WorkoutAction.IMPORT -> Text(stringResource(if (busy) R.string.gpx_import_loading else R.string.gpx_import_confirm))
+                }
             }
         },
-        dismissButton = { TextButton(onClick = { action = null }, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { TextButton(onClick = ::dismiss, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
     )
 }

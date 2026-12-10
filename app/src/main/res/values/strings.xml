@@ -71,6 +71,13 @@
     <string name="gpx_open">Ouvrir un GPX</string>
     <string name="gpx_loaded">Itinéraire GPX chargé</string>
     <string name="gpx_error">Impossible de lire ce GPX. Choisis un fichier contenant un tracé ou un itinéraire valide.</string>
+    <string name="gpx_import">Importer un GPX</string>
+    <string name="gpx_import_sport">Choisis le sport de cette sortie.</string>
+    <string name="gpx_import_confirm">Importer la sortie</string>
+    <string name="gpx_import_loading">Importation…</string>
+    <string name="gpx_import_error">Impossible d’importer ce fichier. Vérifie qu’il contient un tracé GPX valide et que le téléphone dispose d’assez d’espace.</string>
+    <string name="gpx_import_date">Importée le %1$s</string>
+    <string name="gpx_replay_unavailable">Le replay nécessite une trace GPX horodatée.</string>
     <string name="offline_map_download">Télécharger cette zone</string>
     <string name="offline_maps_title">Cartes hors ligne</string>
     <string name="offline_maps_empty">Aucune zone téléchargée.</string>

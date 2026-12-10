@@ -60,10 +60,14 @@ class ReplayActivity : ComponentActivity() {
         setContent {
             val state by produceState<ReplayLoad>(ReplayLoad.Loading, workoutId) {
                 value = try {
-                    val points = (application as TrackingApp).database.workouts().finishedTrackPoints(workoutId)
+                    val dao = (application as TrackingApp).database.workouts()
+                    val workout = dao.finishedWorkout(workoutId)
+                    val points = dao.finishedTrackPoints(workoutId)
                     withContext(Dispatchers.Default) {
-                        val replay = WorkoutReplay(points)
-                        if (replay.track.segments.isEmpty()) ReplayLoad.Unavailable else {
+                        val replay = WorkoutReplay(points, imported = workout?.imported == true)
+                        if (replay.track.segments.isEmpty() || (workout?.imported == true && replay.durationMillis == 0L)) {
+                            ReplayLoad.Unavailable
+                        } else {
                             ReplayLoad.Ready(replay, MultiLineString.fromLngLats(replay.track.segments).toJson().encodeToByteArray())
                         }
                     }

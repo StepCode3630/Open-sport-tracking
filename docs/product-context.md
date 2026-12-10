@@ -9,13 +9,14 @@
 - Show the saved track before the replay button. Load the terrain for the initial replay over the internet. Recorded GPS points and playback statistics stay on the device.
 - For the next trial, open a prepared GPX route and show its line and the current GPS position on the map. Download the area currently visible on the map for offline use.
 - Use three bottom navigation tabs. Map supports online city and address search. Record prioritizes the live map with recording controls in a bottom panel. Profile lists completed workouts and allows changing their sport or deleting them after confirmation.
+- Import a standalone GPX from Profile and save it on the device as a completed workout.
 
 ## Confirmed product direction
 
 - License the app under the [GNU General Public License version 3](../LICENSE) (`GPL-3.0-only`).
 - Load maps on demand when connected. Let users download a region before or after a ride for offline viewing. This supersedes the earlier trace-only map and no-network assumptions. Recorded activities stay on the device.
 - Show distance, average speed, elevation gain, and other standard metrics by week, month, or custom date range. The release for the period dashboard is open.
-- Add Strava migration and standalone GPX activity import after the first personal trial. The accepted Strava scope is an English-language archive, including activities without GPS and available GPX, FIT, and TCX traces. GPX export was agreed earlier. Its release timing is open.
+- Add Strava migration after the first personal trial. The accepted Strava scope is an English-language archive, including activities without GPS and available GPX, FIT, and TCX traces. GPX export was agreed earlier. Its release timing is open.
 - Extend prepared-route following after the first personal trial. Changing destinations can trigger a recalculation during recording. Calculate routes on the phone after downloading regional routing data, with offline destination search and recalculation within coverage where feasible.
 
 ## Survey evidence and hypotheses

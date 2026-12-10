@@ -49,6 +49,10 @@ The last opened GPX is stored on the phone. Downloaded areas can be removed from
 
 In **Carte**, submit a city or address to **Rechercher un lieu** and select a result to center the map. Searches require internet access. Only the entered text is sent to the [Photon search service](https://github.com/komoot/photon#demo-server).
 
+### Import a GPX workout
+
+In **Profil**, tap **Importer un GPX**, pick a local file, and choose its sport. The app saves it as a completed workout with its track and distance. GPX timestamps provide active time, speed, and the 3D replay when the track has usable timing.
+
 ### Replay a saved workout
 
 Open a workout from **Profil → Sorties** and tap **Voir le replay 3D** below its map. Press **Lire** or drag the timeline. Distance, speed, and elevation gain update as the route plays. Elevation gain uses the recorded GPS altitudes when available. From the workout details, you can also change its sport or confirm deletion of the workout and its GPS points.

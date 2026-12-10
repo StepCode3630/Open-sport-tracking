@@ -8,14 +8,19 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Xml
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
+import androidx.room.withTransaction
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.withContext
+import java.io.IOException
 
 class MainActivity : ComponentActivity() {
     private val app get() = application as TrackingApp
@@ -68,10 +73,25 @@ class MainActivity : ComponentActivity() {
                 mapContent = { routeMap.Content() },
                 changeWorkoutSport = dao::updateFinishedSport,
                 deleteWorkout = dao::deleteFinishedWorkout,
+                importWorkout = ::importWorkout,
                 onOpenReplay = { workoutId ->
                     startActivity(Intent(this, ReplayActivity::class.java).putExtra(ReplayActivity.WORKOUT_ID, workoutId))
                 },
             )
+        }
+    }
+
+    private suspend fun importWorkout(uri: Uri, sport: Sport): Long {
+        val imported = withContext(Dispatchers.IO) {
+            val bytes = contentResolver.openInputStream(uri)?.use(::readGpxBytes) ?: throw IOException()
+            gpxWorkout(parseGpx(bytes.inputStream(), Xml.newPullParser()), sport, System.currentTimeMillis())
+        }
+        val database = app.database
+        return database.withTransaction {
+            val dao = database.workouts()
+            val id = dao.insert(imported.workout)
+            dao.insert(imported.points.map { it.copy(workoutId = id) })
+            id
         }
     }
 

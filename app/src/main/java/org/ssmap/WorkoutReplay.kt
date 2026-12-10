@@ -8,10 +8,10 @@ internal data class ReplayFrame(
     val elevationGainMeters: Double?,
 )
 
-internal class WorkoutReplay(points: List<TrackPoint>) {
+internal class WorkoutReplay(points: List<TrackPoint>, imported: Boolean = false) {
     private data class Sample(val time: Long, val connected: Boolean, val frame: ReplayFrame)
 
-    val track = points.toWorkoutTrack()
+    val track = points.toWorkoutTrack(imported)
     private val samples: List<Sample>
 
     init {
@@ -21,8 +21,8 @@ internal class WorkoutReplay(points: List<TrackPoint>) {
         val start = points.firstOrNull()?.activeMillis ?: 0L
         samples = points.map { point ->
             val last = previous
-            val connected = last != null && last.segment == point.segment &&
-                point.activeMillis - last.activeMillis in 1..MAX_GPS_GAP_MILLIS
+            val connected = last != null && last.connectsTo(point, imported) &&
+                (imported || point.activeMillis > last.activeMillis)
             if (last != null && connected) {
                 distance += routeDistance(last.latitude, last.longitude, point.latitude, point.longitude)
                 if (last.altitudeMeters != null && point.altitudeMeters != null) {
@@ -39,7 +39,11 @@ internal class WorkoutReplay(points: List<TrackPoint>) {
 
     fun at(time: Long): ReplayFrame {
         val index = samples.binarySearch { it.time.compareTo(time) }
-        if (index >= 0) return samples[index].frame
+        if (index >= 0) {
+            var lastAtTime = index
+            while (samples.getOrNull(lastAtTime + 1)?.time == time) lastAtTime++
+            return samples[lastAtTime].frame
+        }
         val nextIndex = -index - 1
         if (nextIndex == 0) return samples.first().frame
         val before = samples[nextIndex - 1]

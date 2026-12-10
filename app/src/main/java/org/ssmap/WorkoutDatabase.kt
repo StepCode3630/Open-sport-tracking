@@ -2,6 +2,8 @@ package org.ssmap
 
 import android.app.Application
 import androidx.annotation.StringRes
+import androidx.room.AutoMigration
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -34,6 +36,7 @@ data class Workout(
     val segment: Int = 0,
     val activeMillis: Long = 0,
     val distanceMeters: Double = 0.0,
+    @ColumnInfo(defaultValue = "0") val imported: Boolean = false,
 )
 
 @Entity(
@@ -69,6 +72,9 @@ interface WorkoutDao {
     @Query("SELECT * FROM Workout WHERE status = 'FINISHED' ORDER BY startedAt DESC, id DESC")
     fun observeHistory(): Flow<List<Workout>>
 
+    @Query("SELECT * FROM Workout WHERE id = :workoutId AND status = 'FINISHED'")
+    suspend fun finishedWorkout(workoutId: Long): Workout?
+
     @Query("SELECT * FROM TrackPoint WHERE workoutId = :workoutId ORDER BY id")
     fun observeTrackPoints(workoutId: Long): Flow<List<TrackPoint>>
 
@@ -88,11 +94,18 @@ interface WorkoutDao {
     @Insert
     suspend fun insert(point: TrackPoint)
 
+    @Insert
+    suspend fun insert(points: List<TrackPoint>)
+
     @Update
     suspend fun update(workout: Workout)
 }
 
-@Database(entities = [Workout::class, TrackPoint::class], version = 1)
+@Database(
+    entities = [Workout::class, TrackPoint::class],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 abstract class WorkoutDatabase : RoomDatabase() {
     abstract fun workouts(): WorkoutDao
 }

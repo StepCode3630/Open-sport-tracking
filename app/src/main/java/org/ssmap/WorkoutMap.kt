@@ -61,6 +61,8 @@ internal fun WorkoutMap(
     modifier: Modifier = Modifier,
     freshFix: Boolean = false,
     onOpenReplay: (() -> Unit)? = null,
+    imported: Boolean = false,
+    replayHasTiming: Boolean = true,
 ) {
     val context = LocalContext.current
     val previewPadding = with(LocalDensity.current) { 24.dp.roundToPx() }
@@ -68,9 +70,9 @@ internal fun WorkoutMap(
     val downloaded by offlineMaps.state.collectAsStateWithLifecycle()
     val online = mapNetworkAvailable(context.getSystemService(ConnectivityManager::class.java))
     var trackReadFailed by remember(workoutId) { mutableStateOf(false) }
-    val track by remember(workoutId) {
+    val track by remember(workoutId, imported) {
         (if (workoutId == null) flowOf(emptyList()) else observeTrack(workoutId))
-            .map { it.toWorkoutTrack() }.distinctUntilChanged().flowOn(Dispatchers.Default)
+            .map { it.toWorkoutTrack(imported) }.distinctUntilChanged().flowOn(Dispatchers.Default)
             .onEach { trackReadFailed = false }
             .catch { trackReadFailed = true }
     }.collectAsStateWithLifecycle(initialValue = WorkoutTrack(emptyList(), null))
@@ -138,9 +140,7 @@ internal fun WorkoutMap(
     LaunchedEffect(map, location, follow, routeBounds) {
         val ready = map ?: return@LaunchedEffect
         if (routeBounds != null && !centered) {
-            val framing = if (routeBounds.isEmptySpan) CameraUpdateFactory.newLatLngZoom(routeBounds.center, 15.0)
-            else CameraUpdateFactory.newLatLngBounds(routeBounds, previewPadding)
-            ready.moveCamera(framing)
+            ready.moveCamera(CameraUpdateFactory.newLatLngBounds(routeBounds, previewPadding))
             centered = true
         } else if (!preview && location != null && (follow || !centered)) {
             ready.moveCamera(if (centered) CameraUpdateFactory.newLatLng(location)
@@ -171,9 +171,13 @@ internal fun WorkoutMap(
             }
         }
         if (onOpenReplay != null) {
-            Button(onClick = onOpenReplay, enabled = track.segments.isNotEmpty(),
+            Button(onClick = onOpenReplay, enabled = replayHasTiming && track.segments.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Text(stringResource(R.string.replay_open))
+            }
+            if (!replayHasTiming) {
+                Text(stringResource(R.string.gpx_replay_unavailable),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -200,12 +204,12 @@ private fun mapNetworkAvailable(connectivity: ConnectivityManager): Boolean {
 
 internal data class WorkoutTrack(val segments: List<List<Point>>, val position: Point?)
 
-internal fun List<TrackPoint>.toWorkoutTrack(): WorkoutTrack {
+internal fun List<TrackPoint>.toWorkoutTrack(imported: Boolean = false): WorkoutTrack {
     val lines = mutableListOf<MutableList<Point>>()
     var previous: TrackPoint? = null
     for (point in this) {
         val last = previous
-        if (last == null || last.segment != point.segment || point.activeMillis - last.activeMillis > MAX_GPS_GAP_MILLIS) {
+        if (last == null || !last.connectsTo(point, imported)) {
             lines.add(mutableListOf())
         }
         val coordinate = Point.fromLngLat(point.longitude, point.latitude)
@@ -215,3 +219,6 @@ internal fun List<TrackPoint>.toWorkoutTrack(): WorkoutTrack {
     }
     return WorkoutTrack(lines.filter { it.size >= 2 }, lines.lastOrNull()?.lastOrNull())
 }
+
+internal fun TrackPoint.connectsTo(next: TrackPoint, imported: Boolean): Boolean =
+    segment == next.segment && (imported || next.activeMillis - activeMillis <= MAX_GPS_GAP_MILLIS)

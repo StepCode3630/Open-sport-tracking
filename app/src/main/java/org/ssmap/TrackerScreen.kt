@@ -1,5 +1,6 @@
 package org.ssmap
 
+import android.net.Uri
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -92,6 +93,7 @@ internal fun TrackerScreen(
     mapContent: @Composable () -> Unit,
     changeWorkoutSport: suspend (Long, Sport) -> Int,
     deleteWorkout: suspend (Long) -> Int,
+    importWorkout: suspend (Uri, Sport) -> Long,
     onOpenReplay: (Long) -> Unit,
 ) {
     val saved by savedWorkouts.collectAsStateWithLifecycle(initialValue = null)
@@ -176,6 +178,7 @@ internal fun TrackerScreen(
                         onOpenReplay = onOpenReplay,
                         changeWorkoutSport = changeWorkoutSport,
                         deleteWorkout = deleteWorkout,
+                        importWorkout = importWorkout,
                     )
                 }
             }
@@ -335,19 +338,20 @@ internal fun WorkoutDetails(workout: Workout, observeTrack: (Long) -> Flow<List<
             Text(stringResource(R.string.back))
         }
         Heading(stringResource(workout.sport.label))
-        Text(workoutDate(workout.startedAt), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        WorkoutMap(workout.id, observeTrack, onOpenReplay = onOpenReplay)
+        Text(workoutDateLabel(workout), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        WorkoutMap(workout.id, observeTrack, onOpenReplay = onOpenReplay, imported = workout.imported,
+            replayHasTiming = !workout.imported || workout.activeMillis > 0)
         actions()
         val average = workout.activeMillis.takeIf { it > 0 }?.let { workout.distanceMeters / (it / 1000.0) }
-        WorkoutMetrics(workout.activeMillis, workout.distanceMeters, R.string.average_speed, average)
+        WorkoutMetrics(workoutDuration(workout), workout.distanceMeters, R.string.average_speed, average)
     }
 }
 
 @Composable
-private fun WorkoutMetrics(activeMillis: Long, meters: Double, speedLabel: Int, metersPerSecond: Double?) {
+private fun WorkoutMetrics(activeTime: String, meters: Double, speedLabel: Int, metersPerSecond: Double?) {
     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Metric(R.string.active_time, duration(activeMillis), prominent = true)
+            Metric(R.string.active_time, activeTime, prominent = true)
             HorizontalDivider()
             if (LocalDensity.current.fontScale < 1.5f) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -390,6 +394,16 @@ private fun RecordingWarning(warning: Int, dismiss: () -> Unit, openSettings: (I
 
 @Composable
 internal fun distance(meters: Double): String = stringResource(R.string.distance_value, decimal(meters / 1000, 2))
+
+@Composable
+internal fun workoutDateLabel(workout: Workout): String {
+    val date = workoutDate(workout.startedAt)
+    return if (workout.imported && workout.finishedAt == null) stringResource(R.string.gpx_import_date, date) else date
+}
+
+@Composable
+internal fun workoutDuration(workout: Workout): String =
+    if (workout.imported && workout.activeMillis == 0L) stringResource(R.string.no_speed) else duration(workout.activeMillis)
 
 @Composable
 internal fun speed(metersPerSecond: Double?): String = if (metersPerSecond == null) stringResource(R.string.no_speed)

@@ -4,6 +4,7 @@ import android.net.Uri
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -57,8 +58,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -148,21 +151,31 @@ internal fun TrackerScreen(
             contentWindowInsets = WindowInsets.safeDrawing,
             containerColor = MaterialTheme.colorScheme.surface,
             bottomBar = {
+                val signal = when (tab) {
+                    AppTab.MAP -> mapBanner
+                    AppTab.RECORD -> recordBanner
+                    AppTab.PROFILE -> null
+                }
+                val backdrop = when (signal) {
+                    true -> colorResource(R.color.golden_bronze)
+                    false -> colorResource(R.color.jet_black)
+                    null -> Color.Transparent
+                }
+                val navigationShape = RoundedCornerShape(40.dp)
                 val barModifier = if (mapTab) {
                     Modifier.padding(horizontal = 12.dp).padding(bottom = 16.dp).widthIn(max = 500.dp)
-                        .clip(MaterialTheme.shapes.extraLarge)
+                        .clip(navigationShape)
                 } else Modifier
                 Box(Modifier.fillMaxWidth().windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
                     contentAlignment = Alignment.Center) {
-                    Column(barModifier.fillMaxWidth()) {
-                        val signal = when (tab) {
-                            AppTab.MAP -> mapBanner
-                            AppTab.RECORD -> recordBanner
-                            AppTab.PROFILE -> null
-                        }
+                    Column(barModifier.fillMaxWidth().background(backdrop)) {
                         if (signal != null) GpsSignalBanner(signal)
-                        NavigationBar(windowInsets = WindowInsets(0), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                        NavigationBar(
+                            modifier = if (mapTab) Modifier.clip(navigationShape) else Modifier,
+                            windowInsets = WindowInsets(0),
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        ) {
                             AppTab.entries.forEach { item ->
                                 NavigationBarItem(
                                     selected = tab == item,

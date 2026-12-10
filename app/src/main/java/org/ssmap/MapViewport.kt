@@ -18,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.maplibre.android.maps.MapView
@@ -82,16 +82,15 @@ internal fun MapIconButton(icon: Int, label: Int, onClick: () -> Unit, modifier:
 
 @Composable
 internal fun GpsSignalBanner(found: Boolean) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-        color = colorResource(if (found) R.color.golden_bronze else R.color.jet_black),
-        contentColor = colorResource(if (found) R.color.jet_black else R.color.white),
+    val foreground = colorResource(if (found) R.color.jet_black else R.color.white)
+    Row(
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(painterResource(if (found) R.drawable.ic_check else R.drawable.ic_locate), null, Modifier.size(18.dp))
-            Text(stringResource(if (found) R.string.gps_signal_found else R.string.waiting_for_gps),
-                style = MaterialTheme.typography.labelLarge)
-        }
+        Icon(painterResource(if (found) R.drawable.ic_check else R.drawable.ic_locate), null, Modifier.size(18.dp), tint = foreground)
+        Text(stringResource(if (found) R.string.gps_signal_found else R.string.waiting_for_gps),
+            color = foreground, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
     }
 }

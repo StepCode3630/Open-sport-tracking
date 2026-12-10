@@ -58,3 +58,5 @@ The route stays on the device. An internet connection loads the basemap and terr
 ## License
 
 The project's source code is licensed under the [GNU General Public License version 3](LICENSE) (`GPL-3.0-only`).
+
+The bottom navigation uses the Linear icons from the official Iconsax npm package. [Iconsax](https://iconsax.io) · [MIT notice](app/src/main/assets/licenses/iconsax.txt)

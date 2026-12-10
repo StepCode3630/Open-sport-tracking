@@ -28,6 +28,20 @@
 - The proposed flow lets users skip onboarding import and return to it from Profile. Before saving, it previews the activities and reports duplicates or entries that cannot be imported. Activities without GPS appear in the history with their available statistics.
 - Consider file-based imports from other providers later. The next provider, additional archive languages, and duplicate handling are open decisions.
 
+## Animation proposals
+
+These ideas are saved for later consideration. Their implementation and priorities have not been confirmed.
+
+- **High — GPS banner:** reveal the banner smoothly, transition from dark blue to gold with a checkmark when a fix arrives, then collapse it after the existing four-second confirmation.
+- **High — recording controls:** briefly transition the controls and statistics between start, pause, and resume states. After finishing, close the panel before opening the workout. Keep actions responsive during transitions.
+- **Medium — completed workout:** frame the route on the map and reveal its gold line from start to finish when the workout opens. Keep the statistics immediately accessible.
+- **Medium — map search and location:** move the camera smoothly to a selected place or GPS position and briefly mark the destination. A map gesture interrupts the movement.
+- **Medium — navigation:** move the gold selection indicator to the selected tab and briefly transition the content while keeping navigation in place.
+- **Medium — 3D replay:** move and tilt the camera towards the track when playback opens, and move smoothly to the current position on recenter. Keep the recorded-speed or constant-speed label visible.
+- **Low — favorites and import:** give the favorite star a brief scale change and show import progress followed by a short confirmation.
+
+The suggested starting point is the GPS banner, recording controls, and map framing. Respect Android's reduced-animation setting and verify map and 3D performance on a physical phone.
+
 ## Survey evidence and hypotheses
 
 The [survey](forms/FormsAnswers.csv) has four responses from frequent cyclists. Three use iPhones and one uses Android. All four selected following a prepared route offline, three selected viewing a downloaded map, and two selected offline destination search and recalculation. Two included 3D replay among their top three. Two preferred sharing an image with statistics and one preferred GPX.

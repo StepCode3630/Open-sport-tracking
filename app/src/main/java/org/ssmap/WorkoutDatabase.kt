@@ -69,6 +69,9 @@ interface WorkoutDao {
     @Query("SELECT * FROM Workout WHERE status = 'FINISHED' ORDER BY startedAt DESC, id DESC")
     fun observeHistory(): Flow<List<Workout>>
 
+    @Query("SELECT * FROM TrackPoint WHERE workoutId = :workoutId ORDER BY id")
+    fun observeTrackPoints(workoutId: Long): Flow<List<TrackPoint>>
+
     @Insert
     suspend fun insert(workout: Workout): Long
 

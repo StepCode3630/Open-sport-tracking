@@ -82,6 +82,7 @@ internal fun TrackerScreen(
     savedWorkouts: Flow<SavedWorkouts>,
     liveRecording: StateFlow<LiveRecording?>,
     recordingError: StateFlow<Int?>,
+    observeTrack: (Long) -> Flow<List<TrackPoint>>,
     initialFavorites: Set<Sport>,
     onFavoritesChanged: (Set<Sport>) -> Unit,
     onStart: (Sport) -> Unit,
@@ -137,7 +138,7 @@ internal fun TrackerScreen(
                                 }
                             } else {
                                 item {
-                                    CurrentWorkout(open, live?.takeIf { it.workoutId == open.id }, onPause, onResume) {
+                                    CurrentWorkout(open, live?.takeIf { it.workoutId == open.id }, observeTrack, onPause, onResume) {
                                         finishingId = open.id
                                         onFinish()
                                     }
@@ -258,8 +259,14 @@ private fun PrimaryRecordingButton(label: Int, onClick: () -> Unit, enabled: Boo
 }
 
 @Composable
-private fun CurrentWorkout(workout: Workout, live: LiveRecording?, onPause: () -> Unit, onResume: () -> Unit,
-                           onFinish: () -> Unit) {
+private fun CurrentWorkout(
+    workout: Workout,
+    live: LiveRecording?,
+    observeTrack: (Long) -> Flow<List<TrackPoint>>,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onFinish: () -> Unit,
+) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val now by produceState(SystemClock.elapsedRealtime(), live?.segmentStartedAt, lifecycle) {
         if (live != null) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -290,6 +297,7 @@ private fun CurrentWorkout(workout: Workout, live: LiveRecording?, onPause: () -
         if (interrupted) Text(stringResource(R.string.recovery_message))
         WorkoutMetrics(activeMillis, workout.distanceMeters, R.string.current_speed,
             live?.speedMetersPerSecond?.takeIf { freshFix })
+        LiveWorkoutMap(workout.id, observeTrack, freshFix)
         PrimaryRecordingButton(
             label = if (live == null) R.string.resume_recording else R.string.pause_recording,
             onClick = if (live == null) onResume else onPause,

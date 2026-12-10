@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
                 savedWorkouts = savedWorkouts,
                 liveRecording = app.liveRecording,
                 recordingError = app.recordingError,
+                observeTrack = dao::observeTrackPoints,
                 initialFavorites = Sport.entries.filter { it.name in favoriteNames }.toSet(),
                 onFavoritesChanged = { favorites ->
                     preferences.edit { putStringSet(FAVORITE_SPORTS, favorites.map { it.name }.toSet()) }

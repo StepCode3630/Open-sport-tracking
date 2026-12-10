@@ -4,6 +4,7 @@
 
 - Build an open-source Android app in French, compatible with Android 10 and later. Store recorded activities and history on the device. Use an original interface.
 - Record cycling, running, and walking without a destination or an internet connection. Support manual pause, resume, and finish. Keep recording when the screen is locked and exclude paused time. Show current speed, distance traveled, and active time by default, with configurable metrics.
+- During recording, show the current GPS position and draw the recorded track on a map alongside the live metrics. Display the track and metrics when the basemap is unavailable.
 - After recording, show the route on a real map and provide activity statistics and charts, including average speed, elevation gain, and where speed and elevation changed. Replay the route on a 3D map with terrain, place names, and changing metrics. Share an image of the route with optional statistics.
 - For the next trial, open a prepared GPX route and show its line and the current GPS position on the map. Download the area currently visible on the map for offline use.
 

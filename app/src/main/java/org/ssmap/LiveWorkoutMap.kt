@@ -1,0 +1,181 @@
+package org.ssmap
+
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+import org.maplibre.geojson.Point
+
+@Composable
+internal fun LiveWorkoutMap(workoutId: Long, observeTrack: (Long) -> Flow<List<TrackPoint>>, freshFix: Boolean) {
+    val context = LocalContext.current
+    val offlineMaps = (context.applicationContext as TrackingApp).offlineMaps
+    val downloaded by offlineMaps.state.collectAsStateWithLifecycle()
+    val online = mapNetworkAvailable(context.getSystemService(ConnectivityManager::class.java))
+    var trackReadFailed by remember(workoutId) { mutableStateOf(false) }
+    val track by remember(workoutId) {
+        observeTrack(workoutId).map { it.toWorkoutTrack() }.distinctUntilChanged().flowOn(Dispatchers.Default)
+            .onEach { trackReadFailed = false }
+            .catch { trackReadFailed = true }
+    }.collectAsStateWithLifecycle(initialValue = WorkoutTrack(emptyList(), null))
+    val location = track.position?.let { LatLng(it.latitude(), it.longitude()) }
+    val useBasemap = online || (location != null && downloaded.regions.any { it.definition.bounds?.contains(location) == true })
+    var failedBasemap by remember { mutableStateOf(false) }
+    val showBasemap = useBasemap && !failedBasemap
+    val background = if (isSystemInDarkTheme()) "#242F40" else "#E5E5E5"
+
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val mapView = remember(context) { trackMapView(context).apply { onCreate(null) } }
+    var map by remember(mapView) { mutableStateOf<MapLibreMap?>(null) }
+    var style by remember(mapView) { mutableStateOf<Style?>(null) }
+    var follow by rememberSaveable(workoutId) { mutableStateOf(true) }
+    var centered by remember(mapView) { mutableStateOf(false) }
+
+    DisposableEffect(mapView, lifecycle) {
+        val observer = object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) = mapView.onStart()
+            override fun onResume(owner: LifecycleOwner) = mapView.onResume()
+            override fun onPause(owner: LifecycleOwner) = mapView.onPause()
+            override fun onStop(owner: LifecycleOwner) = mapView.onStop()
+        }
+        lifecycle.addObserver(observer)
+        val onError = MapView.OnDidFailLoadingMapListener { failedBasemap = true }
+        mapView.addOnDidFailLoadingMapListener(onError)
+        mapView.getMapAsync { ready ->
+            map = ready
+            ready.addOnCameraMoveStartedListener { reason ->
+                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) follow = false
+            }
+        }
+        onDispose {
+            lifecycle.removeObserver(observer)
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) mapView.onPause()
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) mapView.onStop()
+            mapView.removeOnDidFailLoadingMapListener(onError)
+            mapView.onDestroy()
+        }
+    }
+
+    LaunchedEffect(useBasemap) { if (!useBasemap) failedBasemap = false }
+    LaunchedEffect(map, showBasemap, background) {
+        val ready = map ?: return@LaunchedEffect
+        style = null
+        val builder = Style.Builder()
+        if (showBasemap) builder.fromUri(MAP_STYLE_URL)
+        else builder.fromJson("""{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"$background"}}]}""")
+        ready.setStyle(builder) { loaded ->
+            loaded.addTrackLayers(context)
+            style = loaded
+        }
+    }
+    LaunchedEffect(style, track.segments) { style?.drawTrack(track.segments) }
+    LaunchedEffect(style, track.position, freshFix) { style?.drawPosition(track.position.takeIf { freshFix }) }
+    LaunchedEffect(map, location, follow) {
+        val ready = map ?: return@LaunchedEffect
+        if (location != null && (follow || !centered)) {
+            ready.moveCamera(if (centered) CameraUpdateFactory.newLatLng(location)
+                else CameraUpdateFactory.newLatLngZoom(location, 15.0))
+            centered = true
+        }
+    }
+
+    Box(Modifier.fillMaxWidth().height(280.dp).clip(MaterialTheme.shapes.large)) {
+        AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
+        val warning = when {
+            trackReadFailed -> R.string.live_map_track_unavailable
+            !showBasemap -> R.string.live_map_no_basemap
+            else -> null
+        }
+        if (warning != null) {
+            Surface(shape = MaterialTheme.shapes.small, modifier = Modifier.align(Alignment.TopStart).padding(8.dp)) {
+                Text(stringResource(warning), modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        if (!follow && location != null) {
+            Surface(shape = MaterialTheme.shapes.large, modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)) {
+                TextButton(onClick = { follow = true }) { Text(stringResource(R.string.live_map_recenter)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun mapNetworkAvailable(connectivity: ConnectivityManager): Boolean {
+    fun current() = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
+        ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    return produceState(current(), connectivity) {
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                launch { value = current() }
+            }
+
+            override fun onLost(network: Network) {
+                launch { value = current() }
+            }
+        }
+        connectivity.registerDefaultNetworkCallback(callback)
+        awaitDispose { connectivity.unregisterNetworkCallback(callback) }
+    }.value
+}
+
+internal data class WorkoutTrack(val segments: List<List<Point>>, val position: Point?)
+
+internal fun List<TrackPoint>.toWorkoutTrack(): WorkoutTrack {
+    val lines = mutableListOf<MutableList<Point>>()
+    var previous: TrackPoint? = null
+    for (point in this) {
+        val last = previous
+        if (last == null || last.segment != point.segment || point.activeMillis - last.activeMillis > MAX_GPS_GAP_MILLIS) {
+            lines.add(mutableListOf())
+        }
+        val coordinate = Point.fromLngLat(point.longitude, point.latitude)
+        val line = lines.last()
+        if (line.lastOrNull() != coordinate) line.add(coordinate)
+        previous = point
+    }
+    return WorkoutTrack(lines.filter { it.size >= 2 }, lines.lastOrNull()?.lastOrNull())
+}

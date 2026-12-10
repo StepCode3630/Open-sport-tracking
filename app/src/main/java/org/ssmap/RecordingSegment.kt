@@ -5,6 +5,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
+internal const val MAX_GPS_GAP_MILLIS = 30_000L
+
 internal data class GpsFix(
     val latitude: Double,
     val longitude: Double,
@@ -39,10 +41,10 @@ internal class RecordingSegment(
         if (gap != null && gap <= 0) return null
 
         // A long GPS outage leaves the distance unknown between the two good fixes.
-        val connected = gap != null && gap <= 30_000L
+        val connected = gap != null && gap <= MAX_GPS_GAP_MILLIS
         val step = if (previous != null && connected) distanceBetween(previous, fix) else 0.0
         val speed = fix.speedMetersPerSecond?.takeIf { it.isFinite() && it >= 0 }
-            ?: gap?.takeIf { it in 1L..30_000L }?.let { step / (it / 1000.0) }
+            ?: gap?.takeIf { it in 1L..MAX_GPS_GAP_MILLIS }?.let { step / (it / 1000.0) }
         lastFix = fix
         distanceMeters += step
         return SegmentPoint(activeMillis(fix.elapsedMillis), distanceMeters, speed)

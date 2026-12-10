@@ -1,0 +1,50 @@
+package org.ssmap
+
+import android.content.Context
+import org.maplibre.android.maps.MapLibreMapOptions
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory.circleColor
+import org.maplibre.android.style.layers.PropertyFactory.circleRadius
+import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
+import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
+import org.maplibre.android.style.layers.PropertyFactory.lineCap
+import org.maplibre.android.style.layers.PropertyFactory.lineColor
+import org.maplibre.android.style.layers.PropertyFactory.lineJoin
+import org.maplibre.android.style.layers.PropertyFactory.lineWidth
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.MultiLineString
+import org.maplibre.geojson.Point
+
+internal fun trackMapView(context: Context) = MapView(context, MapLibreMapOptions.createFromAttributes(context)
+    .textureMode(true).tiltGesturesEnabled(false).rotateGesturesEnabled(false))
+
+internal fun Style.addTrackLayers(context: Context) {
+    addSource(GeoJsonSource("route"))
+    addSource(GeoJsonSource("gps-position"))
+    val outline = context.getColor(R.color.jet_black)
+    val gold = context.getColor(R.color.golden_bronze)
+    addLayer(LineLayer("route-outline", "route").withProperties(
+        lineColor(outline), lineWidth(7f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
+    ))
+    addLayer(LineLayer("route-line", "route").withProperties(
+        lineColor(gold), lineWidth(4f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
+    ))
+    addLayer(CircleLayer("current-position", "gps-position").withProperties(
+        circleColor(outline), circleRadius(7f), circleStrokeColor(context.getColor(R.color.white)), circleStrokeWidth(2f),
+    ))
+}
+
+internal fun Style.drawTrack(segments: List<List<Point>>) {
+    getSourceAs<GeoJsonSource>("route")?.setGeoJson(MultiLineString.fromLngLats(segments))
+}
+
+internal fun Style.drawPosition(position: Point?) {
+    val source = getSourceAs<GeoJsonSource>("gps-position") ?: return
+    if (position == null) source.setGeoJson(FeatureCollection.fromFeatures(emptyArray()))
+    else source.setGeoJson(position)
+}

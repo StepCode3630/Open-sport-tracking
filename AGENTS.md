@@ -2,7 +2,9 @@
 
 ## Project and structure
 
-**Open sport tracking** is an open-source Android project for recording and reviewing sports activities on the device. Read [the product context](docs/product-context.md) before changing scope. The [survey responses](docs/forms/FormsAnswers.csv) inform priorities. The survey generator is [sondage-google-forms.gs](docs/forms/sondage-google-forms.gs). The Android app, assets, automated tests, and CI have yet to be added.
+**Open sport tracking** is an open-source Android 10+ app for recording and reviewing sports activities on the device. The [app module](app/) uses Kotlin, Jetpack Compose, and Room. App code lives in [`app/src/main/java/org/ssmap/`](app/src/main/java/org/ssmap/), resources in [`app/src/main/res/`](app/src/main/res/), and unit tests in [`app/src/test/`](app/src/test/). Branding exports are in [`docs/branding/`](docs/branding/).
+
+Read the [product context](docs/product-context.md) before changing scope. The [survey responses](docs/forms/FormsAnswers.csv) inform priorities. The survey generator is [sondage-google-forms.gs](docs/forms/sondage-google-forms.gs).
 
 ## Language
 
@@ -10,7 +12,9 @@ Use English for repository instructions, code identifiers and comments, tests, t
 
 ## Decisions and clarification
 
-Check the user's context and repository files first. If a decision still depends on missing information, ask a focused question and wait for the answer. Continue independent work. Before implementing, flag conflicts between earlier plans, confirmed requirements, and survey findings.
+Check the user's instructions and repository files first. Whenever any doubt remains, always ask the user a focused question. Do not make assumptions. Wait for an explicit answer before making the decision or implementing anything that depends on it. Continue independent work while waiting.
+
+Before implementing, identify conflicts and open questions. Distinguish confirmed requirements from hypotheses and survey findings.
 
 When the user delegates a choice, decide within the stated constraints and report the decision. Keep this guide limited to established decisions and verified paths, commands, and conventions. Record product hypotheses and open questions in the product context.
 
@@ -18,8 +22,9 @@ When the user delegates a choice, decide within the stated constraints and repor
 
 Follow applicable repository instructions and match existing code style. Use relevant installed skills to choose automated checks and manual verification. Report the checks you ran, their results, and blockers.
 
-- Run `node --check < sondage-google-forms.gs` from the repository root to check the survey generator's JavaScript syntax. Use Google Apps Script to run the generator.
-- Once Android development starts, verify and document the setup, build, and test commands alongside the app.
+- Follow the [README](README.md) for Android SDK and JDK setup, emulator and phone previews, and the GPS smoke test.
+- From the repository root, run `./gradlew :app:assembleDebug` to build the debug APK and `./gradlew :app:testDebugUnitTest :app:lintDebug` to run unit tests and Android Lint.
+- From the repository root, run `node --check < docs/forms/sondage-google-forms.gs` to check the survey generator's JavaScript syntax. Use Google Apps Script to run the generator.
 
 ## Git and pull requests
 

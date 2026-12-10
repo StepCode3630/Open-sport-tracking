@@ -86,6 +86,7 @@ internal fun TrackerScreen(
     onFinish: () -> Unit,
     onDismissError: () -> Unit,
     onOpenSettings: (Int) -> Unit,
+    onOpenMap: () -> Unit,
 ) {
     val saved by savedWorkouts.collectAsStateWithLifecycle(initialValue = null)
     val live by liveRecording.collectAsStateWithLifecycle()
@@ -131,6 +132,12 @@ internal fun TrackerScreen(
                                         finishingId = open.id
                                         onFinish()
                                     }
+                                }
+                            }
+                            item {
+                                OutlinedButton(onClick = onOpenMap, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+                                    Text(stringResource(R.string.route_map_title))
                                 }
                             }
                             item {

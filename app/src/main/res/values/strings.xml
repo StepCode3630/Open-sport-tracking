@@ -31,4 +31,24 @@
     <string name="recording_error">Une erreur a interrompu l’enregistrement. Vérifie l’espace disponible, puis réessaie.</string>
     <string name="settings">Paramètres</string>
     <string name="dismiss">Fermer</string>
+    <string name="route_map_title">Carte et itinéraire</string>
+    <string name="route_map_back">Retour à l’enregistrement</string>
+    <string name="route_map_locate">Me localiser</string>
+    <string name="gpx_open">Ouvrir un GPX</string>
+    <string name="gpx_loaded">Itinéraire GPX chargé</string>
+    <string name="gpx_error">Impossible de lire ce GPX. Choisis un fichier contenant un tracé ou un itinéraire valide.</string>
+    <string name="offline_map_download">Télécharger cette zone</string>
+    <string name="offline_maps_title">Cartes hors ligne</string>
+    <string name="offline_maps_empty">Aucune zone téléchargée.</string>
+    <string name="offline_map_name">Zone %1$d</string>
+    <string name="offline_map_view">Afficher</string>
+    <string name="offline_map_delete">Supprimer</string>
+    <string name="offline_map_ready">Zone disponible hors ligne.</string>
+    <string name="offline_map_zoom_in">Zoome sur une zone plus petite, puis réessaie.</string>
+    <string name="offline_map_requires_network">Connecte-toi à Internet pour télécharger la zone.</string>
+    <string name="offline_map_error">Impossible de terminer le téléchargement. Réessaie avec une connexion Internet.</string>
+    <string name="offline_map_downloading">Téléchargement de la zone…</string>
+    <string name="offline_map_progress">Téléchargement de la zone… %1$d %%</string>
+    <string name="offline_map_unavailable">Fond de carte indisponible. Vérifie ta connexion ou ouvre une zone téléchargée.</string>
+    <string name="offline_map_retry">Recharger la carte</string>
 </resources>

@@ -90,4 +90,5 @@ class TrackingApp : Application() {
     }
     internal val liveRecording = MutableStateFlow<LiveRecording?>(null)
     internal val recordingError = MutableStateFlow<Int?>(null)
+    internal val offlineMaps by lazy { OfflineMaps(this) }
 }

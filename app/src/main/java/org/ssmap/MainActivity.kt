@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
                 onFinish = { sendCommand(RecordingService.FINISH) },
                 onDismissError = { app.recordingError.value = null },
                 onOpenSettings = ::openSettings,
+                onOpenMap = { startActivity(Intent(this, RouteMapActivity::class.java)) },
             )
         }
     }

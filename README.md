@@ -39,6 +39,14 @@ On either device, open the app drawer and look for **Open sport tracking** to se
 
 Icon files for previewing outside Android are available as [SVG](docs/branding/open-sport-tracking.svg), [ICO](docs/branding/open-sport-tracking.ico), and [PNG](docs/branding/open-sport-tracking.png).
 
+### Follow a GPX route offline
+
+1. Open **Carte et itinéraire**, then select **Ouvrir un GPX** and choose a GPX track or route from the Android file picker.
+2. While connected, pan and zoom to frame the area you want to save. Press **Télécharger cette zone** and wait for **Zone disponible hors ligne**. Zoom in or save multiple areas for longer routes.
+3. Switch to airplane mode, reopen **Carte et itinéraire**, and use **Cartes hors ligne** to jump to a saved area. Press **Me localiser**, allow precise location, and follow the gold line using the GPS marker.
+
+The last opened GPX is stored on the phone. Downloaded areas can be removed from **Cartes hors ligne**. The basemap uses MapLibre with OpenFreeMap tiles derived from OpenStreetMap. [Map data and attribution](https://openfreemap.org/quick_start/) · [Offline download terms](https://openfreemap.org/tos/)
+
 ## License
 
 The project's source code is licensed under the [GNU General Public License version 3](LICENSE) (`GPL-3.0-only`).

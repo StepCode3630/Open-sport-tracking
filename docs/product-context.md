@@ -16,8 +16,15 @@
 - License the app under the [GNU General Public License version 3](../LICENSE) (`GPL-3.0-only`).
 - Load maps on demand when connected. Let users download a region before or after a ride for offline viewing. This supersedes the earlier trace-only map and no-network assumptions. Recorded activities stay on the device.
 - Show distance, average speed, elevation gain, and other standard metrics by week, month, or custom date range. The release for the period dashboard is open.
-- Add Strava migration after the first personal trial. The accepted Strava scope is an English-language archive, including activities without GPS and available GPX, FIT, and TCX traces. GPX export was agreed earlier. Its release timing is open.
+- GPX export was agreed earlier. Its release timing is open.
 - Extend prepared-route following after the first personal trial. Changing destinations can trigger a recalculation during recording. Calculate routes on the phone after downloading regional routing data, with offline destination search and recalculation within coverage where feasible.
+
+## Planned local activity migration
+
+- After the first personal trial, offer an optional Strava history import on first launch. The user downloads their [Strava account archive](https://support.strava.com/en-us/articles/15401919-how-do-i-export-my-strava-data) from Strava, then selects the ZIP on the phone. The app imports the archive offline without a backend, an app account, or OAuth. This is a one-time transfer of the selected archive.
+- The confirmed scope covers the English-language archive, its activity metadata, activities without GPS, and available GPX, FIT, and TCX tracks.
+- The proposed flow lets users skip onboarding import and return to it from Profile. Before saving, it previews the activities and reports duplicates or entries that cannot be imported. Activities without GPS appear in the history with their available statistics.
+- Consider file-based imports from other providers later. The next provider, additional archive languages, and duplicate handling are open decisions.
 
 ## Survey evidence and hypotheses
 

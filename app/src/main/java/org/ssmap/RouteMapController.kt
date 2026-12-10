@@ -62,7 +62,8 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     private var readingRoute by mutableStateOf(true)
     private var mapError by mutableStateOf(false)
     private var message by mutableStateOf<Int?>(null)
-    private var gpsSignalFound by mutableStateOf<Boolean?>(null)
+    var gpsSignalFound by mutableStateOf<Boolean?>(null)
+        private set
 
     private val openGpx = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) loadRoute(uri)
@@ -136,7 +137,6 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
             readingRoute = readingRoute,
             message = message,
             mapError = mapError,
-            gpsSignalFound = gpsSignalFound,
             downloads = downloads,
             onOpenGpx = { openGpx.launch(arrayOf("*/*")) },
             onLocate = ::requestPosition,

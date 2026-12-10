@@ -81,15 +81,13 @@ internal fun MapIconButton(icon: Int, label: Int, onClick: () -> Unit, modifier:
 }
 
 @Composable
-internal fun GpsSignalBanner(found: Boolean, modifier: Modifier = Modifier) {
+internal fun GpsSignalBanner(found: Boolean) {
     Surface(
-        modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         color = colorResource(if (found) R.color.golden_bronze else R.color.jet_black),
         contentColor = colorResource(if (found) R.color.jet_black else R.color.white),
-        shadowElevation = 2.dp,
     ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(painterResource(if (found) R.drawable.ic_check else R.drawable.ic_locate), null, Modifier.size(18.dp))
             Text(stringResource(if (found) R.string.gps_signal_found else R.string.waiting_for_gps),

@@ -44,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -96,6 +97,7 @@ internal fun TrackerScreen(
     onFinish: () -> Unit,
     onDismissError: () -> Unit,
     onOpenSettings: (Int) -> Unit,
+    mapGpsSignalFound: Boolean?,
     mapContent: @Composable (PaddingValues) -> Unit,
     changeWorkoutSport: suspend (Long, Sport) -> Int,
     deleteWorkout: suspend (Long) -> Int,
@@ -114,6 +116,22 @@ internal fun TrackerScreen(
     val tabState = rememberSaveableStateHolder()
     val justFinished = saved?.history?.firstOrNull { it.id == finishingId }
     val mapTab = tab != AppTab.PROFILE
+    val activeRecording = live?.takeIf { it.workoutId == saved?.open?.id }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val now = produceState(SystemClock.elapsedRealtime(), activeRecording?.segmentStartedAt, lifecycle) {
+        if (activeRecording != null) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                value = SystemClock.elapsedRealtime()
+                delay(500L)
+            }
+        }
+    }
+    val lastFix = activeRecording?.lastFixAt
+    val freshFix by remember(lastFix, now) {
+        derivedStateOf { lastFix != null && now.value - lastFix < 15_000L }
+    }
+    val recordBanner = visibleGpsSignal(freshFix.takeIf { activeRecording != null })
+    val mapBanner = visibleGpsSignal(mapGpsSignalFound)
 
     LaunchedEffect(justFinished?.id, error) {
         if (justFinished != null) {
@@ -131,27 +149,34 @@ internal fun TrackerScreen(
             containerColor = MaterialTheme.colorScheme.surface,
             bottomBar = {
                 val barModifier = if (mapTab) {
-                    Modifier.padding(horizontal = 12.dp).padding(bottom = 8.dp).widthIn(max = 500.dp)
+                    Modifier.padding(horizontal = 12.dp).padding(bottom = 16.dp).widthIn(max = 500.dp)
                         .clip(MaterialTheme.shapes.extraLarge)
                 } else Modifier
                 Box(Modifier.fillMaxWidth().windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
                     contentAlignment = Alignment.Center) {
-                    NavigationBar(modifier = barModifier, windowInsets = WindowInsets(0),
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                        AppTab.entries.forEach { item ->
-                            NavigationBarItem(
-                                selected = tab == item,
-                                onClick = {
-                                    if (tab == item && item == AppTab.PROFILE) selectedId = null
-                                    tab = item
-                                },
-                                icon = { Icon(painterResource(item.icon), contentDescription = null) },
-                                label = { Text(stringResource(item.label)) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                                ),
-                            )
+                    Column(barModifier.fillMaxWidth()) {
+                        val signal = when (tab) {
+                            AppTab.MAP -> mapBanner
+                            AppTab.RECORD -> recordBanner
+                            AppTab.PROFILE -> null
+                        }
+                        if (signal != null) GpsSignalBanner(signal)
+                        NavigationBar(windowInsets = WindowInsets(0), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                            AppTab.entries.forEach { item ->
+                                NavigationBarItem(
+                                    selected = tab == item,
+                                    onClick = {
+                                        if (tab == item && item == AppTab.PROFILE) selectedId = null
+                                        tab = item
+                                    },
+                                    icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                                    label = { Text(stringResource(item.label)) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    ),
+                                )
+                            }
                         }
                     }
                 }
@@ -177,7 +202,7 @@ internal fun TrackerScreen(
                                 StartControls(sport, { showSportPicker = true }, onStart, canStart)
                             }
                         } else {
-                            CurrentWorkout(open, live?.takeIf { it.workoutId == open.id }, observeTrack, insets, onPause, onResume,
+                            CurrentWorkout(open, activeRecording, now.value, freshFix, observeTrack, insets, onPause, onResume,
                                 warning = showWarning) {
                                 finishingId = open.id
                                 onFinish()
@@ -210,6 +235,18 @@ internal fun TrackerScreen(
     }
 }
 
+@Composable
+private fun visibleGpsSignal(found: Boolean?): Boolean? {
+    var showConfirmation by rememberSaveable(found) { mutableStateOf(found == true) }
+    LaunchedEffect(found) {
+        if (showConfirmation) {
+            delay(4_000L)
+            showConfirmation = false
+        }
+    }
+    return found.takeUnless { it == true && !showConfirmation }
+}
+
 private enum class AppTab(val label: Int, val icon: Int) {
     MAP(R.string.tab_map, R.drawable.ic_tab_map),
     RECORD(R.string.record_title, R.drawable.ic_tab_record),
@@ -228,7 +265,6 @@ private fun RecordingMap(
     observeTrack: (Long) -> Flow<List<TrackPoint>>,
     insets: PaddingValues,
     freshFix: Boolean = false,
-    gpsSignalFound: Boolean? = null,
     details: (@Composable () -> Unit)?,
     controls: @Composable () -> Unit,
 ) {
@@ -238,24 +274,23 @@ private fun RecordingMap(
         val availableHeight = (maxHeight - insets.calculateTopPadding() - insets.calculateBottomPadding())
             .coerceAtLeast(0.dp)
         WorkoutMap(workoutId, observeTrack, freshFix = freshFix, mapInsets = insets, bottomOverlay = dockOffset)
-        Column(
+        Surface(
             modifier = Modifier.align(Alignment.BottomCenter).padding(insets).padding(horizontal = 12.dp)
                 .padding(bottom = 8.dp).widthIn(max = 500.dp).fillMaxWidth()
                 .onSizeChanged { dockHeight = it.height },
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 4.dp,
         ) {
-            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 4.dp) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (details != null) {
-                        Column(Modifier.fillMaxWidth().heightIn(max = availableHeight * 0.32f)
-                            .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            details()
-                        }
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (details != null) {
+                    Column(Modifier.fillMaxWidth().heightIn(max = availableHeight * 0.32f)
+                        .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        details()
                     }
-                    controls()
                 }
+                controls()
             }
-            if (gpsSignalFound != null) GpsSignalBanner(gpsSignalFound)
         }
     }
 }
@@ -313,6 +348,8 @@ private fun PrimaryRecordingButton(label: Int, onClick: () -> Unit, modifier: Mo
 private fun CurrentWorkout(
     workout: Workout,
     live: LiveRecording?,
+    now: Long,
+    freshFix: Boolean,
     observeTrack: (Long) -> Flow<List<TrackPoint>>,
     insets: PaddingValues,
     onPause: () -> Unit,
@@ -320,16 +357,6 @@ private fun CurrentWorkout(
     warning: @Composable () -> Unit,
     onFinish: () -> Unit,
 ) {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val now by produceState(SystemClock.elapsedRealtime(), live?.segmentStartedAt, lifecycle) {
-        if (live != null) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                value = SystemClock.elapsedRealtime()
-                delay(500L)
-            }
-        }
-    }
-    val freshFix = live?.lastFixAt?.let { now - it < 15_000 } == true
     val interrupted = live == null && workout.status == WorkoutStatus.RECORDING
     val state = when {
         live != null -> R.string.recording
@@ -339,7 +366,7 @@ private fun CurrentWorkout(
     val activeMillis = if (live == null) workout.activeMillis else
         maxOf(workout.activeMillis, live.activeMillisBeforeSegment + (now - live.segmentStartedAt).coerceAtLeast(0))
 
-    RecordingMap(workout.id, observeTrack, insets, freshFix, gpsSignalFound = freshFix.takeIf { live != null }, details = {
+    RecordingMap(workout.id, observeTrack, insets, freshFix, details = {
         warning()
         Text(stringResource(R.string.recording_status, stringResource(workout.sport.label), stringResource(state)),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

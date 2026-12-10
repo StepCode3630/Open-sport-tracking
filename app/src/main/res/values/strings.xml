@@ -25,6 +25,10 @@
     <string name="live_map_recenter">Recentrer</string>
     <string name="replay_open">Voir le replay 3D</string>
     <string name="replay_title">Replay 3D</string>
+    <string name="flyover_open">Voir le survol 3D</string>
+    <string name="flyover_title">Survol 3D</string>
+    <string name="replay_speed_constant">Vitesse constante (animation)</string>
+    <string name="replay_speed_recorded">Vitesse réelle (données GPS)</string>
     <string name="replay_back">Retour à la sortie</string>
     <string name="replay_loading">Chargement de la sortie…</string>
     <string name="replay_not_enough_points">Tracé GPS insuffisant pour le replay.</string>
@@ -77,7 +81,6 @@
     <string name="gpx_import_loading">Importation…</string>
     <string name="gpx_import_error">Impossible d’importer ce fichier. Vérifie qu’il contient un tracé GPX valide et que le téléphone dispose d’assez d’espace.</string>
     <string name="gpx_import_date">Importée le %1$s</string>
-    <string name="gpx_replay_unavailable">Le replay nécessite une trace GPX horodatée.</string>
     <string name="offline_map_download">Télécharger cette zone</string>
     <string name="offline_maps_title">Cartes hors ligne</string>
     <string name="offline_maps_empty">Aucune zone téléchargée.</string>

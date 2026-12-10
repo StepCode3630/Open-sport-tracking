@@ -52,7 +52,11 @@ class GpxWorkoutTest {
         assertNull(workout.finishedAt)
         assertEquals(0L, workout.activeMillis)
         assertNull(points.last().speedMetersPerSecond)
-        assertEquals(2, points.toWorkoutTrack(imported = workout.imported).segments.single().size)
+        val replay = WorkoutReplay(points, imported = workout.imported, constantSpeed = workout.usesConstantSpeedReplay)
+        assertEquals(2, replay.track.segments.single().size)
+        assertEquals(workout.distanceMeters, replay.at(replay.durationMillis).distanceMeters, 0.001)
+        assertEquals(6.005, replay.at(replay.durationMillis / 2).longitude, 0.00001)
+        assertNull(replay.at(replay.durationMillis).elevationGainMeters)
     }
 
     @Test

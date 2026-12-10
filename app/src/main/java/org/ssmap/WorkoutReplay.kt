@@ -1,5 +1,10 @@
 package org.ssmap
 
+import kotlin.math.roundToLong
+
+internal val Workout.usesConstantSpeedReplay: Boolean
+    get() = imported && activeMillis == 0L
+
 internal data class ReplayFrame(
     val latitude: Double,
     val longitude: Double,
@@ -8,7 +13,11 @@ internal data class ReplayFrame(
     val elevationGainMeters: Double?,
 )
 
-internal class WorkoutReplay(points: List<TrackPoint>, imported: Boolean = false) {
+internal class WorkoutReplay(
+    points: List<TrackPoint>,
+    imported: Boolean = false,
+    val constantSpeed: Boolean = false,
+) {
     private data class Sample(val time: Long, val connected: Boolean, val frame: ReplayFrame)
 
     val track = points.toWorkoutTrack(imported)
@@ -30,8 +39,10 @@ internal class WorkoutReplay(points: List<TrackPoint>, imported: Boolean = false
                 }
             }
             previous = point
-            Sample(point.activeMillis - start, connected,
-                ReplayFrame(point.latitude, point.longitude, distance, point.speedMetersPerSecond, gain))
+            // A millisecond per millimeter lets the same player interpolate by distance.
+            val time = if (constantSpeed) (distance * 1000).roundToLong() else point.activeMillis - start
+            val speed = point.speedMetersPerSecond.takeUnless { constantSpeed }
+            Sample(time, connected, ReplayFrame(point.latitude, point.longitude, distance, speed, gain))
         }
     }
 

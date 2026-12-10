@@ -62,7 +62,7 @@ internal fun WorkoutMap(
     freshFix: Boolean = false,
     onOpenReplay: (() -> Unit)? = null,
     imported: Boolean = false,
-    replayHasTiming: Boolean = true,
+    constantSpeedReplay: Boolean = false,
 ) {
     val context = LocalContext.current
     val previewPadding = with(LocalDensity.current) { 24.dp.roundToPx() }
@@ -171,12 +171,12 @@ internal fun WorkoutMap(
             }
         }
         if (onOpenReplay != null) {
-            Button(onClick = onOpenReplay, enabled = replayHasTiming && track.segments.isNotEmpty(),
+            Button(onClick = onOpenReplay, enabled = track.segments.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Text(stringResource(R.string.replay_open))
+                Text(stringResource(if (constantSpeedReplay) R.string.flyover_open else R.string.replay_open))
             }
-            if (!replayHasTiming) {
-                Text(stringResource(R.string.gpx_replay_unavailable),
+            if (track.segments.isNotEmpty()) {
+                Text(stringResource(if (constantSpeedReplay) R.string.replay_speed_constant else R.string.replay_speed_recorded),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

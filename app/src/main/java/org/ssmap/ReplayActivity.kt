@@ -64,8 +64,9 @@ class ReplayActivity : ComponentActivity() {
                     val workout = dao.finishedWorkout(workoutId)
                     val points = dao.finishedTrackPoints(workoutId)
                     withContext(Dispatchers.Default) {
-                        val replay = WorkoutReplay(points, imported = workout?.imported == true)
-                        if (replay.track.segments.isEmpty() || (workout?.imported == true && replay.durationMillis == 0L)) {
+                        val replay = WorkoutReplay(points, imported = workout?.imported == true,
+                            constantSpeed = workout?.usesConstantSpeedReplay == true)
+                        if (replay.track.segments.isEmpty()) {
                             ReplayLoad.Unavailable
                         } else {
                             ReplayLoad.Ready(replay, MultiLineString.fromLngLats(replay.track.segments).toJson().encodeToByteArray())
@@ -82,7 +83,6 @@ class ReplayActivity : ComponentActivity() {
                     Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = ::finish) { Text(stringResource(R.string.replay_back)) }
-                        Text(stringResource(R.string.replay_title), style = MaterialTheme.typography.headlineSmall)
                         when (val loaded = state) {
                             ReplayLoad.Loading -> Text(stringResource(R.string.replay_loading))
                             ReplayLoad.Unavailable -> Text(stringResource(R.string.replay_not_enough_points))
@@ -104,6 +104,7 @@ class ReplayActivity : ComponentActivity() {
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         val frame = replay.at(time)
         val duration = replay.durationMillis.coerceAtLeast(1L)
+        val showElevation = !replay.constantSpeed || replay.at(duration).elevationGainMeters != null
 
         LaunchedEffect(playing, lifecycle, replay) {
             if (playing) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -124,6 +125,10 @@ class ReplayActivity : ComponentActivity() {
             )
         }
 
+        Text(stringResource(if (replay.constantSpeed) R.string.flyover_title else R.string.replay_title),
+            style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(if (replay.constantSpeed) R.string.replay_speed_constant else R.string.replay_speed_recorded),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         AndroidView(
             factory = { createReplayView(loaded.route) { pageLoaded = true }.also { webView = it } },
             modifier = Modifier.fillMaxWidth().height(380.dp),
@@ -132,18 +137,20 @@ class ReplayActivity : ComponentActivity() {
         )
         Slider(value = time.toFloat() / duration, onValueChange = { time = (it * duration).roundToLong() },
             modifier = Modifier.fillMaxWidth())
-        Text(stringResource(R.string.replay_time, duration(time), duration(replay.durationMillis)),
-            style = MaterialTheme.typography.bodyMedium)
+        if (!replay.constantSpeed) {
+            Text(stringResource(R.string.replay_time, duration(time), duration(replay.durationMillis)),
+                style = MaterialTheme.typography.bodyMedium)
+        }
         if (LocalDensity.current.fontScale < 1.4f) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Metric(R.string.distance, distance(frame.distanceMeters), Modifier.weight(1f))
-                Metric(R.string.current_speed, speed(frame.speedMetersPerSecond), Modifier.weight(1f))
-                Metric(R.string.replay_elevation_gain, elevation(frame), Modifier.weight(1f))
+                if (!replay.constantSpeed) Metric(R.string.current_speed, speed(frame.speedMetersPerSecond), Modifier.weight(1f))
+                if (showElevation) Metric(R.string.replay_elevation_gain, elevation(frame), Modifier.weight(1f))
             }
         } else {
             Metric(R.string.distance, distance(frame.distanceMeters))
-            Metric(R.string.current_speed, speed(frame.speedMetersPerSecond))
-            Metric(R.string.replay_elevation_gain, elevation(frame))
+            if (!replay.constantSpeed) Metric(R.string.current_speed, speed(frame.speedMetersPerSecond))
+            if (showElevation) Metric(R.string.replay_elevation_gain, elevation(frame))
         }
         Button(onClick = {
             if (!playing && time >= duration) time = 0

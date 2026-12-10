@@ -51,11 +51,13 @@ In **Carte**, submit a city or address to **Rechercher un lieu** and select a re
 
 ### Import a GPX workout
 
-In **Profil**, tap **Importer un GPX**, pick a local file, and choose its sport. The app saves it as a completed workout with its track and distance. GPX timestamps provide active time, speed, and the 3D replay when the track has usable timing.
+In **Profil**, tap **Importer un GPX**, pick a local file, and choose its sport. The app saves it as a completed workout with its track and distance. GPX timestamps provide active time and speed when the track has usable timing.
 
 ### Replay a saved workout
 
 Open a workout from **Profil → Sorties** and tap **Voir le replay 3D** below its map. Press **Lire** or drag the timeline. Distance, speed, and elevation gain update as the route plays. Elevation gain uses the recorded GPS altitudes when available. From the workout details, you can also change its sport or confirm deletion of the workout and its GPS points.
+
+For GPX tracks without usable timestamps, **Voir le survol 3D** moves along the track at a constant animation speed. It shows distance and available elevation gain. The workout details and the player label the playback mode.
 
 The route stays on the device. An internet connection loads the basemap and terrain. The player bundles MapLibre GL JS 5.24.1 under its [upstream license](app/src/main/assets/replay/vendor/LICENSE.txt). [OpenFreeMap basemap](https://openfreemap.org/quick_start/) · [Mapterhorn terrain and data credits](https://mapterhorn.com/attribution/)
 

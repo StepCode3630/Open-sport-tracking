@@ -340,7 +340,7 @@ internal fun WorkoutDetails(workout: Workout, observeTrack: (Long) -> Flow<List<
         Heading(stringResource(workout.sport.label))
         Text(workoutDateLabel(workout), color = MaterialTheme.colorScheme.onSurfaceVariant)
         WorkoutMap(workout.id, observeTrack, onOpenReplay = onOpenReplay, imported = workout.imported,
-            replayHasTiming = !workout.imported || workout.activeMillis > 0)
+            constantSpeedReplay = workout.usesConstantSpeedReplay)
         actions()
         val average = workout.activeMillis.takeIf { it > 0 }?.let { workout.distanceMeters / (it / 1000.0) }
         WorkoutMetrics(workoutDuration(workout), workout.distanceMeters, R.string.average_speed, average)

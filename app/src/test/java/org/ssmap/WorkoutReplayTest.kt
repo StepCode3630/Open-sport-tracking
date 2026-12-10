@@ -23,6 +23,27 @@ class WorkoutReplayTest {
             .at(1_000).elevationGainMeters)
     }
 
+    @Test
+    fun fliesAtConstantSpeedAcrossUnevenPointSpacingWithoutMeasuringSegmentGaps() {
+        val replay = WorkoutReplay(listOf(
+            point(0, 0, 6.0, 410.0), point(0, 0, 6.01, 420.0), point(0, 0, 6.03, 430.0),
+            point(1, 0, 6.50, 920.0), point(1, 0, 6.51, 925.0),
+        ), imported = true, constantSpeed = true)
+
+        val total = routeDistance(46.0, 6.0, 46.0, 6.01) +
+            routeDistance(46.0, 6.01, 46.0, 6.03) + routeDistance(46.0, 6.50, 46.0, 6.51)
+        val halfway = replay.at(replay.durationMillis / 2)
+        val end = replay.at(replay.durationMillis)
+
+        assertEquals(2, replay.track.segments.size)
+        assertEquals(total / 2, halfway.distanceMeters, 0.001)
+        assertEquals(6.02, halfway.longitude, 0.00001)
+        assertEquals(total, end.distanceMeters, 0.001)
+        assertEquals(6.51, end.longitude, 0.00001)
+        assertEquals(25.0, end.elevationGainMeters!!, 0.00001)
+        assertNull(halfway.speedMetersPerSecond)
+    }
+
     private fun point(segment: Int, time: Long, longitude: Double, altitude: Double?) = TrackPoint(
         workoutId = 1, segment = segment, recordedAt = time, activeMillis = time, latitude = 46.0,
         longitude = longitude, altitudeMeters = altitude, accuracyMeters = 5f, speedMetersPerSecond = 6.0,

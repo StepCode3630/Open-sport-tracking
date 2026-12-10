@@ -162,17 +162,15 @@ internal fun TrackerScreen(
                     null -> Color.Transparent
                 }
                 val navigationShape = RoundedCornerShape(40.dp)
-                val barModifier = if (mapTab) {
-                    Modifier.padding(horizontal = 12.dp).padding(bottom = 16.dp).widthIn(max = 500.dp)
-                        .clip(navigationShape)
-                } else Modifier
+                val barModifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 16.dp).widthIn(max = 500.dp)
+                    .clip(navigationShape)
                 Box(Modifier.fillMaxWidth().windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
                     contentAlignment = Alignment.Center) {
                     Column(barModifier.fillMaxWidth().background(backdrop)) {
                         if (signal != null) GpsSignalBanner(signal)
                         NavigationBar(
-                            modifier = if (mapTab) Modifier.clip(navigationShape) else Modifier,
+                            modifier = Modifier.clip(navigationShape),
                             windowInsets = WindowInsets(0),
                             containerColor = MaterialTheme.colorScheme.surfaceContainer,
                         ) {

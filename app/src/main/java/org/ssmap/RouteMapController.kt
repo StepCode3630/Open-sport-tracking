@@ -62,6 +62,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     private var readingRoute by mutableStateOf(true)
     private var mapError by mutableStateOf(false)
     private var message by mutableStateOf<Int?>(null)
+    private var gpsSignalFound by mutableStateOf<Boolean?>(null)
 
     private val openGpx = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) loadRoute(uri)
@@ -98,6 +99,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
 
                 override fun onPause(owner: LifecycleOwner) {
                     locations.removeUpdates(this@RouteMapController)
+                    gpsSignalFound = null
                     view.onPause()
                 }
 
@@ -120,6 +122,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                 mapReady = false
                 lifecycle.removeObserver(observer)
                 locations.removeUpdates(this@RouteMapController)
+                gpsSignalFound = null
                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) view.onPause()
                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) view.onStop()
                 view.onDestroy()
@@ -133,6 +136,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
             readingRoute = readingRoute,
             message = message,
             mapError = mapError,
+            gpsSignalFound = gpsSignalFound,
             downloads = downloads,
             onOpenGpx = { openGpx.launch(arrayOf("*/*")) },
             onLocate = ::requestPosition,
@@ -251,9 +255,11 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     private fun startLocating() {
         if (!hasLocationPermission() || !locations.isProviderEnabled(LocationManager.GPS_PROVIDER)) return
         try {
-            message = R.string.waiting_for_gps
             locations.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1_000L, 0f, this, Looper.getMainLooper())
+            message = null
+            gpsSignalFound = false
         } catch (_: SecurityException) {
+            gpsSignalFound = null
             message = R.string.location_required
         }
     }
@@ -263,7 +269,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
 
     override fun onLocationChanged(location: Location) {
         position = location
-        if (message == R.string.waiting_for_gps) message = null
+        gpsSignalFound = true
         updatePosition(location)
         if (centerOnFix && mapReady) {
             centerOnFix = false
@@ -273,8 +279,16 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
 
     override fun onProviderDisabled(provider: String) {
         message = R.string.location_disabled
+        gpsSignalFound = null
         position = null
         map?.style?.drawPosition(null)
+    }
+
+    override fun onProviderEnabled(provider: String) {
+        if (trackingRequested) {
+            if (message == R.string.location_disabled) message = null
+            gpsSignalFound = false
+        }
     }
 
     private fun updatePosition(location: Location) {

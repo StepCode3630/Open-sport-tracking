@@ -1,11 +1,14 @@
 package org.ssmap
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
@@ -15,14 +18,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.maplibre.android.maps.MapView
@@ -68,5 +77,23 @@ internal fun MapIconButton(icon: Int, label: Int, onClick: () -> Unit, modifier:
             contentColor = MaterialTheme.colorScheme.onSurface,
         )) {
         Icon(painterResource(icon), stringResource(label), Modifier.size(24.dp))
+    }
+}
+
+@Composable
+internal fun GpsSignalBanner(found: Boolean, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        shape = MaterialTheme.shapes.medium,
+        color = colorResource(if (found) R.color.golden_bronze else R.color.jet_black),
+        contentColor = colorResource(if (found) R.color.jet_black else R.color.white),
+        shadowElevation = 2.dp,
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(painterResource(if (found) R.drawable.ic_check else R.drawable.ic_locate), null, Modifier.size(18.dp))
+            Text(stringResource(if (found) R.string.gps_signal_found else R.string.waiting_for_gps),
+                style = MaterialTheme.typography.labelLarge)
+        }
     }
 }

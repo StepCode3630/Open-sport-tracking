@@ -228,6 +228,7 @@ private fun RecordingMap(
     observeTrack: (Long) -> Flow<List<TrackPoint>>,
     insets: PaddingValues,
     freshFix: Boolean = false,
+    gpsSignalFound: Boolean? = null,
     details: (@Composable () -> Unit)?,
     controls: @Composable () -> Unit,
 ) {
@@ -237,23 +238,24 @@ private fun RecordingMap(
         val availableHeight = (maxHeight - insets.calculateTopPadding() - insets.calculateBottomPadding())
             .coerceAtLeast(0.dp)
         WorkoutMap(workoutId, observeTrack, freshFix = freshFix, mapInsets = insets, bottomOverlay = dockOffset)
-        Surface(
+        Column(
             modifier = Modifier.align(Alignment.BottomCenter).padding(insets).padding(horizontal = 12.dp)
                 .padding(bottom = 8.dp).widthIn(max = 500.dp).fillMaxWidth()
                 .onSizeChanged { dockHeight = it.height },
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 4.dp,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (details != null) {
-                    Column(Modifier.fillMaxWidth().heightIn(max = availableHeight * 0.32f)
-                        .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        details()
+            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 4.dp) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (details != null) {
+                        Column(Modifier.fillMaxWidth().heightIn(max = availableHeight * 0.32f)
+                            .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            details()
+                        }
                     }
+                    controls()
                 }
-                controls()
             }
+            if (gpsSignalFound != null) GpsSignalBanner(gpsSignalFound)
         }
     }
 }
@@ -330,15 +332,14 @@ private fun CurrentWorkout(
     val freshFix = live?.lastFixAt?.let { now - it < 15_000 } == true
     val interrupted = live == null && workout.status == WorkoutStatus.RECORDING
     val state = when {
-        live != null && freshFix -> R.string.recording
-        live != null -> R.string.waiting_for_gps
+        live != null -> R.string.recording
         interrupted -> R.string.interrupted
         else -> R.string.paused
     }
     val activeMillis = if (live == null) workout.activeMillis else
         maxOf(workout.activeMillis, live.activeMillisBeforeSegment + (now - live.segmentStartedAt).coerceAtLeast(0))
 
-    RecordingMap(workout.id, observeTrack, insets, freshFix, details = {
+    RecordingMap(workout.id, observeTrack, insets, freshFix, gpsSignalFound = freshFix.takeIf { live != null }, details = {
         warning()
         Text(stringResource(R.string.recording_status, stringResource(workout.sport.label), stringResource(state)),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

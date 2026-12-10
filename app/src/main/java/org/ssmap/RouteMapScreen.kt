@@ -60,6 +60,7 @@ internal fun RouteMapScreen(
     readingRoute: Boolean,
     message: Int?,
     mapError: Boolean,
+    gpsSignalFound: Boolean?,
     downloads: OfflineMapsState,
     onOpenGpx: () -> Unit,
     onLocate: () -> Unit,
@@ -74,8 +75,10 @@ internal fun RouteMapScreen(
     var visitedPlace by rememberSaveable { mutableStateOf<String?>(null) }
     var showTools by rememberSaveable { mutableStateOf(false) }
     var toolbarHeight by remember { mutableIntStateOf(0) }
+    var signalHeight by remember { mutableIntStateOf(0) }
     val toolbarOffset = with(LocalDensity.current) { toolbarHeight.toDp() } + 16.dp
-    FrameMapViewport(mapView, insets, topControls = toolbarOffset, bottomControls = 8.dp)
+    val signalOffset = if (gpsSignalFound == null) 0.dp else with(LocalDensity.current) { signalHeight.toDp() } + 12.dp
+    FrameMapViewport(mapView, insets, topControls = toolbarOffset, bottomControls = 8.dp + signalOffset)
     Box(Modifier.fillMaxSize()) {
         AndroidView(factory = { mapView }, modifier = Modifier.matchParentSize())
         Box(Modifier.matchParentSize().padding(insets).padding(12.dp)) {
@@ -130,7 +133,14 @@ internal fun RouteMapScreen(
                     }
                 }
             }
-            MapIconButton(R.drawable.ic_locate, R.string.route_map_locate, onLocate, Modifier.align(Alignment.BottomEnd))
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MapIconButton(R.drawable.ic_locate, R.string.route_map_locate, onLocate, Modifier.align(Alignment.End))
+                if (gpsSignalFound != null) {
+                    GpsSignalBanner(gpsSignalFound,
+                        Modifier.align(Alignment.CenterHorizontally).widthIn(max = 500.dp).onSizeChanged { signalHeight = it.height })
+                }
+            }
         }
     }
 

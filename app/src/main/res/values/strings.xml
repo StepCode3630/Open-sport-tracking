@@ -63,6 +63,7 @@
     <string name="loading">Chargement des sorties…</string>
     <string name="recording">En cours</string>
     <string name="waiting_for_gps">Recherche du signal GPS…</string>
+    <string name="gps_signal_found">Signal GPS trouvé</string>
     <string name="paused">En pause</string>
     <string name="interrupted">Sortie interrompue</string>
     <string name="recovery_message">Les points enregistrés ont été conservés. Tu peux reprendre ou terminer cette sortie.</string>

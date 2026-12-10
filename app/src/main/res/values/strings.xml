@@ -5,6 +5,12 @@
     <string name="sport_walking">Marche</string>
     <string name="record_title">Enregistrer</string>
     <string name="sport_label">Sport</string>
+    <string name="choose_sport">Choisir un sport</string>
+    <string name="search_sport">Rechercher un sport</string>
+    <string name="favorite_sports">Favoris</string>
+    <string name="add_favorite_sport">Ajouter %1$s aux favoris</string>
+    <string name="remove_favorite_sport">Retirer %1$s des favoris</string>
+    <string name="no_matching_sport">Aucun sport trouvé.</string>
     <string name="start_recording">Démarrer</string>
     <string name="pause_recording">Mettre en pause</string>
     <string name="resume_recording">Reprendre</string>

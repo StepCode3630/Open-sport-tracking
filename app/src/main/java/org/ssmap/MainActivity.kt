@@ -12,6 +12,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -42,11 +43,17 @@ class MainActivity : ComponentActivity() {
         }.distinctUntilChanged().catch {
             emit(SavedWorkouts(null, emptyList(), readFailed = true))
         }
+        val preferences = getPreferences(MODE_PRIVATE)
+        val favoriteNames = preferences.getStringSet(FAVORITE_SPORTS, emptySet()).orEmpty()
         setContent {
             TrackerScreen(
                 savedWorkouts = savedWorkouts,
                 liveRecording = app.liveRecording,
                 recordingError = app.recordingError,
+                initialFavorites = Sport.entries.filter { it.name in favoriteNames }.toSet(),
+                onFavoritesChanged = { favorites ->
+                    preferences.edit { putStringSet(FAVORITE_SPORTS, favorites.map { it.name }.toSet()) }
+                },
                 onStart = { sport ->
                     requestRecording(serviceIntent(RecordingService.START).putExtra(RecordingService.SPORT, sport.name))
                 },
@@ -143,5 +150,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val PENDING_ACTION = "pendingAction"
         private const val REQUESTED_NOTIFICATIONS = "requestedNotifications"
+        private const val FAVORITE_SPORTS = "favoriteSports"
     }
 }

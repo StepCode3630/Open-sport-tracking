@@ -44,11 +44,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -80,6 +82,8 @@ internal fun TrackerScreen(
     savedWorkouts: Flow<SavedWorkouts>,
     liveRecording: StateFlow<LiveRecording?>,
     recordingError: StateFlow<Int?>,
+    initialFavorites: Set<Sport>,
+    onFavoritesChanged: (Set<Sport>) -> Unit,
     onStart: (Sport) -> Unit,
     onResume: () -> Unit,
     onPause: () -> Unit,
@@ -92,6 +96,8 @@ internal fun TrackerScreen(
     val live by liveRecording.collectAsStateWithLifecycle()
     val error by recordingError.collectAsStateWithLifecycle()
     var sport by rememberSaveable { mutableStateOf(Sport.CYCLING) }
+    var favorites by remember { mutableStateOf(initialFavorites) }
+    var showSportPicker by rememberSaveable { mutableStateOf(false) }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
     var finishingId by rememberSaveable { mutableStateOf<Long?>(null) }
     val selected = saved?.history?.firstOrNull { it.id == selectedId }
@@ -125,7 +131,10 @@ internal fun TrackerScreen(
                                 item { RecordingWarning(warning, onDismissError, onOpenSettings) }
                             }
                             if (open == null) {
-                                item { StartControls(sport, { sport = it }, onStart, enabled = !state.readFailed) }
+                                item {
+                                    StartControls(sport, favorites, { sport = it }, { showSportPicker = true },
+                                        onStart, enabled = !state.readFailed)
+                                }
                             } else {
                                 item {
                                     CurrentWorkout(open, live?.takeIf { it.workoutId == open.id }, onPause, onResume) {
@@ -177,6 +186,15 @@ internal fun TrackerScreen(
                 }
             }
         }
+        if (showSportPicker && saved?.open == null && selected == null) {
+            SportPicker(sport, favorites, onDismiss = { showSportPicker = false }, onSelect = {
+                sport = it
+                showSportPicker = false
+            }, onToggleFavorite = { choice ->
+                favorites = if (choice in favorites) favorites - choice else favorites + choice
+                onFavoritesChanged(favorites)
+            })
+        }
     }
 }
 
@@ -188,13 +206,29 @@ private fun Heading(text: String, compact: Boolean = false) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StartControls(sport: Sport, onSelect: (Sport) -> Unit, onStart: (Sport) -> Unit, enabled: Boolean) {
+private fun StartControls(
+    sport: Sport,
+    favorites: Set<Sport>,
+    onSelect: (Sport) -> Unit,
+    onOpenPicker: () -> Unit,
+    onStart: (Sport) -> Unit,
+    enabled: Boolean,
+) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.sport_label), style = MaterialTheme.typography.titleMedium)
+            OutlinedButton(onClick = onOpenPicker, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+                Text(stringResource(sport.label), modifier = Modifier.weight(1f))
+                Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.choose_sport),
+                    Modifier.size(20.dp).rotate(90f))
+            }
+            if (favorites.isNotEmpty()) {
+                Text(stringResource(R.string.favorite_sports), style = MaterialTheme.typography.labelLarge)
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Sport.entries.forEach { choice ->
+                Sport.entries.filter { it in favorites }.forEach { choice ->
                     FilterChip(selected = sport == choice, onClick = { onSelect(choice) }, enabled = enabled,
                         label = { Text(stringResource(choice.label)) }, modifier = Modifier.heightIn(min = 48.dp),
                         border = FilterChipDefaults.filterChipBorder(enabled, sport == choice,

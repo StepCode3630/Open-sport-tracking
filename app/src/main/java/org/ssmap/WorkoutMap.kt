@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -55,8 +56,9 @@ import org.maplibre.geojson.Point
 
 @Composable
 internal fun WorkoutMap(
-    workoutId: Long,
+    workoutId: Long?,
     observeTrack: (Long) -> Flow<List<TrackPoint>>,
+    modifier: Modifier = Modifier,
     freshFix: Boolean = false,
     onOpenReplay: (() -> Unit)? = null,
 ) {
@@ -67,7 +69,8 @@ internal fun WorkoutMap(
     val online = mapNetworkAvailable(context.getSystemService(ConnectivityManager::class.java))
     var trackReadFailed by remember(workoutId) { mutableStateOf(false) }
     val track by remember(workoutId) {
-        observeTrack(workoutId).map { it.toWorkoutTrack() }.distinctUntilChanged().flowOn(Dispatchers.Default)
+        (if (workoutId == null) flowOf(emptyList()) else observeTrack(workoutId))
+            .map { it.toWorkoutTrack() }.distinctUntilChanged().flowOn(Dispatchers.Default)
             .onEach { trackReadFailed = false }
             .catch { trackReadFailed = true }
     }.collectAsStateWithLifecycle(initialValue = WorkoutTrack(emptyList(), null))
@@ -146,8 +149,8 @@ internal fun WorkoutMap(
         }
     }
 
-    Column {
-        Box(Modifier.fillMaxWidth().height(280.dp).clip(MaterialTheme.shapes.large)) {
+    Column(modifier.fillMaxWidth()) {
+        Box(if (preview) Modifier.fillMaxWidth().height(280.dp).clip(MaterialTheme.shapes.large) else Modifier.fillMaxSize()) {
             AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
             val warning = when {
                 trackReadFailed -> R.string.live_map_track_unavailable

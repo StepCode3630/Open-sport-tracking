@@ -16,33 +16,40 @@ import android.provider.Settings
 import android.util.AtomicFile
 import android.util.Xml
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.os.BundleCompat
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.MapView
 import org.maplibre.geojson.Point
 import org.xmlpull.v1.XmlPullParserException
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 
-class RouteMapActivity : ComponentActivity(), LocationListener {
-    private val offlineMaps get() = (application as TrackingApp).offlineMaps
-    private val routeFile by lazy { AtomicFile(File(noBackupFilesDir, "prepared-route.gpx")) }
-    private val locations by lazy { getSystemService(LocationManager::class.java) }
-    private lateinit var mapView: MapView
+internal class RouteMapController(private val activity: ComponentActivity) : LocationListener {
+    private val offlineMaps get() = (activity.application as TrackingApp).offlineMaps
+    private val routeFile by lazy { AtomicFile(File(activity.noBackupFilesDir, "prepared-route.gpx")) }
+    private val locations by lazy { activity.getSystemService(LocationManager::class.java) }
+    private var camera: CameraPosition? = null
+    private var routeRestored = false
     private var map: MapLibreMap? = null
     private var route = emptyList<List<RoutePoint>>()
     private var position: Location? = null
@@ -55,91 +62,96 @@ class RouteMapActivity : ComponentActivity(), LocationListener {
     private var mapError by mutableStateOf(false)
     private var message by mutableStateOf<Int?>(null)
 
-    private val openGpx = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    private val openGpx = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) loadRoute(uri)
     }
 
-    private val permission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+    private val permission = activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (hasLocationPermission()) requestPosition() else message = R.string.location_required
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        trackingRequested = savedInstanceState?.getBoolean("locating") == true
-        frameRoute = savedInstanceState == null
+    fun restoreState(state: Bundle?) {
+        camera = state?.let { BundleCompat.getParcelable(it, "exploreCamera", CameraPosition::class.java) }
+        trackingRequested = state?.getBoolean("exploreLocating") == true
+        frameRoute = camera == null
+    }
+
+    fun saveState(state: Bundle) {
+        state.putParcelable("exploreCamera", map?.cameraPosition ?: camera)
+        state.putBoolean("exploreLocating", trackingRequested)
+    }
+
+    @Composable
+    fun Content() {
         val maps = offlineMaps
-        mapView = trackMapView(this)
-        mapView.onCreate(savedInstanceState)
-        mapView.addOnDidFailLoadingMapListener { mapError = true }
-        mapView.getMapAsync { readyMap ->
-            map = readyMap
-            loadStyle()
+        val downloads by maps.state.collectAsStateWithLifecycle()
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        val view = remember { trackMapView(activity).apply { onCreate(null) } }
+        DisposableEffect(view, lifecycle) {
+            val observer = object : DefaultLifecycleObserver {
+                override fun onStart(owner: LifecycleOwner) = view.onStart()
+                override fun onResume(owner: LifecycleOwner) {
+                    view.onResume()
+                    if (trackingRequested) startLocating()
+                }
+
+                override fun onPause(owner: LifecycleOwner) {
+                    locations.removeUpdates(this@RouteMapController)
+                    view.onPause()
+                }
+
+                override fun onStop(owner: LifecycleOwner) = view.onStop()
+            }
+            lifecycle.addObserver(observer)
+            view.addOnDidFailLoadingMapListener { mapError = true }
+            view.getMapAsync { readyMap ->
+                map = readyMap
+                camera?.let { readyMap.moveCamera(CameraUpdateFactory.newCameraPosition(it)) }
+                loadStyle()
+            }
+            if (!routeRestored) {
+                routeRestored = true
+                loadRoute(null)
+            }
+            onDispose {
+                camera = map?.cameraPosition ?: camera
+                map = null
+                mapReady = false
+                lifecycle.removeObserver(observer)
+                locations.removeUpdates(this@RouteMapController)
+                if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) view.onPause()
+                if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) view.onStop()
+                view.onDestroy()
+            }
         }
-        loadRoute(null)
-        setContent {
-            val downloads by maps.state.collectAsStateWithLifecycle()
-            RouteMapScreen(
-                mapView = mapView,
-                mapReady = mapReady,
-                routeLoaded = routeLoaded,
-                readingRoute = readingRoute,
-                message = message,
-                mapError = mapError,
-                downloads = downloads,
-                onBack = ::finish,
-                onOpenGpx = { openGpx.launch(arrayOf("*/*")) },
-                onLocate = ::requestPosition,
-                onDownload = ::downloadViewport,
-                onRetryMap = ::loadStyle,
-                onViewRegion = { region -> region.definition.bounds?.let(::showBounds) },
-                onDeleteRegion = maps::delete,
-            )
-        }
-    }
-
-    override fun onStart() {
-        super.onStart()
-        mapView.onStart()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        mapView.onResume()
-        if (trackingRequested) startLocating()
-    }
-    override fun onPause() {
-        locations.removeUpdates(this)
-        mapView.onPause()
-        super.onPause()
-    }
-
-    override fun onStop() {
-        mapView.onStop()
-        super.onStop()
-    }
-
-    override fun onDestroy() {
-        mapView.onDestroy()
-        super.onDestroy()
-    }
-
-    override fun onLowMemory() {
-        mapView.onLowMemory()
-        super.onLowMemory()
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        mapView.onSaveInstanceState(outState)
-        outState.putBoolean("locating", trackingRequested)
+        RouteMapScreen(
+            mapView = view,
+            mapReady = mapReady,
+            routeLoaded = routeLoaded,
+            readingRoute = readingRoute,
+            message = message,
+            mapError = mapError,
+            downloads = downloads,
+            onOpenGpx = { openGpx.launch(arrayOf("*/*")) },
+            onLocate = ::requestPosition,
+            onDownload = ::downloadViewport,
+            onRetryMap = ::loadStyle,
+            onViewRegion = { region -> region.definition.bounds?.let(::showBounds) },
+            onDeleteRegion = maps::delete,
+            onVisitPlace = { place ->
+                centerOnFix = false
+                frameRoute = false
+                val target = CameraUpdateFactory.newLatLngZoom(LatLng(place.latitude, place.longitude), place.zoom)
+                map?.moveCamera(target)
+            },
+        )
     }
 
     private fun loadStyle() {
         mapError = false
         mapReady = false
         map?.setStyle(MAP_STYLE_URL) { style ->
-            style.addTrackLayers(this)
+            style.addTrackLayers(activity)
             mapReady = true
             updateRoute()
             position?.let(::updatePosition)
@@ -148,7 +160,7 @@ class RouteMapActivity : ComponentActivity(), LocationListener {
 
     private fun loadRoute(uri: Uri?) {
         readingRoute = true
-        lifecycleScope.launch {
+        activity.lifecycleScope.launch {
             try {
                 route = withContext(Dispatchers.IO) {
                     if (uri == null) {
@@ -158,7 +170,7 @@ class RouteMapActivity : ComponentActivity(), LocationListener {
                             emptyList()
                         }
                     } else {
-                        val bytes = contentResolver.openInputStream(uri)?.use(::readGpxBytes) ?: throw IOException()
+                        val bytes = activity.contentResolver.openInputStream(uri)?.use(::readGpxBytes) ?: throw IOException()
                         val parsed = parseGpx(bytes.inputStream(), Xml.newPullParser())
                         val output = routeFile.startWrite()
                         try {
@@ -205,19 +217,19 @@ class RouteMapActivity : ComponentActivity(), LocationListener {
 
     private fun showBounds(bounds: LatLngBounds) {
         if (bounds.isEmptySpan) map?.moveCamera(CameraUpdateFactory.newLatLngZoom(bounds.center, 15.0))
-        else map?.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, (32 * resources.displayMetrics.density).toInt()))
+        else map?.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, (32 * activity.resources.displayMetrics.density).toInt()))
     }
 
     private fun downloadViewport() {
         val readyMap = map ?: return
-        val connectivity = getSystemService(ConnectivityManager::class.java)
+        val connectivity = activity.getSystemService(ConnectivityManager::class.java)
         val network = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
         if (network?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) != true) {
             message = R.string.offline_map_requires_network
             return
         }
         message = null
-        offlineMaps.download(readyMap.projection.visibleRegion.latLngBounds, resources.displayMetrics.density)
+        offlineMaps.download(readyMap.projection.visibleRegion.latLngBounds, activity.resources.displayMetrics.density)
     }
 
     private fun requestPosition() {
@@ -227,7 +239,7 @@ class RouteMapActivity : ComponentActivity(), LocationListener {
             permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         } else if (!locations.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
             message = R.string.location_disabled
-            startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+            activity.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
         } else {
             startLocating()
         }
@@ -245,7 +257,7 @@ class RouteMapActivity : ComponentActivity(), LocationListener {
     }
 
     private fun hasLocationPermission() =
-        checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        activity.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     override fun onLocationChanged(location: Location) {
         position = location

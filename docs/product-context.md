@@ -8,6 +8,7 @@
 - After recording, show the route on a real map and provide activity statistics and charts, including average speed, elevation gain, and where speed and elevation changed. Replay the route on a 3D map with terrain, place names, and changing metrics. Share an image of the route with optional statistics.
 - Show the saved track before the replay button. Load the terrain for the initial replay over the internet. Recorded GPS points and playback statistics stay on the device.
 - For the next trial, open a prepared GPX route and show its line and the current GPS position on the map. Download the area currently visible on the map for offline use.
+- Use three bottom navigation tabs. Map supports online city and address search. Record prioritizes the live map with recording controls in a bottom panel. Profile lists completed workouts and allows changing their sport or deleting them after confirmation.
 
 ## Confirmed product direction
 

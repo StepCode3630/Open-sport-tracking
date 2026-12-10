@@ -76,6 +76,12 @@ interface WorkoutDao {
         "WHERE Workout.id = :workoutId AND Workout.status = 'FINISHED' ORDER BY TrackPoint.id")
     suspend fun finishedTrackPoints(workoutId: Long): List<TrackPoint>
 
+    @Query("UPDATE Workout SET sport = :sport WHERE id = :workoutId AND status = 'FINISHED'")
+    suspend fun updateFinishedSport(workoutId: Long, sport: Sport): Int
+
+    @Query("DELETE FROM Workout WHERE id = :workoutId AND status = 'FINISHED'")
+    suspend fun deleteFinishedWorkout(workoutId: Long): Int
+
     @Insert
     suspend fun insert(workout: Workout): Long
 

@@ -41,15 +41,17 @@ Icon files for previewing outside Android are available as [SVG](docs/branding/o
 
 ### Follow a GPX route offline
 
-1. Open **Carte et itinéraire**, then select **Ouvrir un GPX** and choose a GPX track or route from the Android file picker.
+1. Open **Carte**, then select **Ouvrir un GPX** and choose a GPX track or route from the Android file picker.
 2. While connected, pan and zoom to frame the area you want to save. Press **Télécharger cette zone** and wait for **Zone disponible hors ligne**. Zoom in or save multiple areas for longer routes.
-3. Switch to airplane mode, reopen **Carte et itinéraire**, and use **Cartes hors ligne** to jump to a saved area. Press **Me localiser**, allow precise location, and follow the gold line using the GPS marker.
+3. Switch to airplane mode, reopen **Carte**, and use **Cartes hors ligne** to jump to a saved area. Press **Me localiser**, allow precise location, and follow the gold line using the GPS marker.
 
 The last opened GPX is stored on the phone. Downloaded areas can be removed from **Cartes hors ligne**. The basemap uses MapLibre with OpenFreeMap tiles derived from OpenStreetMap. [Map data and attribution](https://openfreemap.org/quick_start/) · [Offline download terms](https://openfreemap.org/tos/)
 
+In **Carte**, submit a city or address to **Rechercher un lieu** and select a result to center the map. Searches require internet access. Only the entered text is sent to the [Photon search service](https://github.com/komoot/photon#demo-server).
+
 ### Replay a saved workout
 
-Open a workout from **Sorties** and tap **Voir le replay 3D** below its map. Press **Lire** or drag the timeline. Distance, speed, and elevation gain update as the route plays. Elevation gain uses the recorded GPS altitudes when available.
+Open a workout from **Profil → Sorties** and tap **Voir le replay 3D** below its map. Press **Lire** or drag the timeline. Distance, speed, and elevation gain update as the route plays. Elevation gain uses the recorded GPS altitudes when available. From the workout details, you can also change its sport or confirm deletion of the workout and its GPS points.
 
 The route stays on the device. An internet connection loads the basemap and terrain. The player bundles MapLibre GL JS 5.24.1 under its [upstream license](app/src/main/assets/replay/vendor/LICENSE.txt). [OpenFreeMap basemap](https://openfreemap.org/quick_start/) · [Mapterhorn terrain and data credits](https://mapterhorn.com/attribution/)
 

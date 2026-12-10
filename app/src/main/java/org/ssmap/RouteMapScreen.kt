@@ -4,13 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -46,21 +43,23 @@ internal fun RouteMapScreen(
     message: Int?,
     mapError: Boolean,
     downloads: OfflineMapsState,
-    onBack: () -> Unit,
     onOpenGpx: () -> Unit,
     onLocate: () -> Unit,
     onDownload: () -> Unit,
     onRetryMap: () -> Unit,
     onViewRegion: (OfflineRegion) -> Unit,
     onDeleteRegion: (OfflineRegion) -> Unit,
+    onVisitPlace: (MapPlace) -> Unit,
 ) {
     var showRegions by rememberSaveable { mutableStateOf(false) }
+    var showSearch by rememberSaveable { mutableStateOf(false) }
+    var visitedPlace by rememberSaveable { mutableStateOf<String?>(null) }
     TrackingTheme {
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    TextButton(onClick = onBack) { Text(stringResource(R.string.route_map_back)) }
-                    Text(stringResource(R.string.route_map_title), style = MaterialTheme.typography.titleLarge)
+            Column(Modifier.fillMaxSize()) {
+                OutlinedButton(onClick = { showSearch = true }, modifier = Modifier.fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp).heightIn(min = 48.dp)) {
+                    Text(visitedPlace ?: stringResource(R.string.search_place), maxLines = 2)
                 }
                 AndroidView(factory = { mapView }, modifier = Modifier.fillMaxWidth().weight(1f))
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -97,6 +96,13 @@ internal fun RouteMapScreen(
             }
         }
 
+        if (showSearch) {
+            PlaceSearchDialog(onDismiss = { showSearch = false }, onSelect = {
+                visitedPlace = it.label
+                onVisitPlace(it)
+                showSearch = false
+            })
+        }
         if (showRegions) {
             AlertDialog(
                 onDismissRequest = { showRegions = false },

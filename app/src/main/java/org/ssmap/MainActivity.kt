@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 class MainActivity : ComponentActivity() {
     private val app get() = application as TrackingApp
+    private val routeMap = RouteMapController(this)
     private var pendingStart: Intent? = null
 
     private val locationPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -31,6 +32,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        routeMap.restoreState(savedInstanceState)
         val pendingAction = savedInstanceState?.getString(PENDING_ACTION)
         if (pendingAction != null) {
             pendingStart = serviceIntent(pendingAction).putExtra(RecordingService.SPORT,
@@ -63,7 +65,9 @@ class MainActivity : ComponentActivity() {
                 onFinish = { sendCommand(RecordingService.FINISH) },
                 onDismissError = { app.recordingError.value = null },
                 onOpenSettings = ::openSettings,
-                onOpenMap = { startActivity(Intent(this, RouteMapActivity::class.java)) },
+                mapContent = { routeMap.Content() },
+                changeWorkoutSport = dao::updateFinishedSport,
+                deleteWorkout = dao::deleteFinishedWorkout,
                 onOpenReplay = { workoutId ->
                     startActivity(Intent(this, ReplayActivity::class.java).putExtra(ReplayActivity.WORKOUT_ID, workoutId))
                 },
@@ -73,6 +77,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString(PENDING_ACTION, pendingStart?.action)
+        routeMap.saveState(outState)
         outState.putString(RecordingService.SPORT, pendingStart?.getStringExtra(RecordingService.SPORT))
         super.onSaveInstanceState(outState)
     }

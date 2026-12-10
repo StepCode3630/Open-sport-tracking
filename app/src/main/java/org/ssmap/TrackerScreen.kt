@@ -92,6 +92,7 @@ internal fun TrackerScreen(
     onDismissError: () -> Unit,
     onOpenSettings: (Int) -> Unit,
     onOpenMap: () -> Unit,
+    onOpenReplay: (Long) -> Unit,
 ) {
     val saved by savedWorkouts.collectAsStateWithLifecycle(initialValue = null)
     val live by liveRecording.collectAsStateWithLifecycle()
@@ -119,7 +120,8 @@ internal fun TrackerScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (selected != null) {
-                        item { WorkoutDetails(selected, onBack = { selectedId = null }) }
+                        item { WorkoutDetails(selected, observeTrack, onBack = { selectedId = null },
+                            onOpenReplay = { onOpenReplay(selected.id) }) }
                     } else {
                         item { Heading(stringResource(R.string.record_title)) }
                         if (saved == null) {
@@ -297,7 +299,7 @@ private fun CurrentWorkout(
         if (interrupted) Text(stringResource(R.string.recovery_message))
         WorkoutMetrics(activeMillis, workout.distanceMeters, R.string.current_speed,
             live?.speedMetersPerSecond?.takeIf { freshFix })
-        LiveWorkoutMap(workout.id, observeTrack, freshFix)
+        WorkoutMap(workout.id, observeTrack, freshFix)
         PrimaryRecordingButton(
             label = if (live == null) R.string.resume_recording else R.string.pause_recording,
             onClick = if (live == null) onResume else onPause,
@@ -310,7 +312,8 @@ private fun CurrentWorkout(
 }
 
 @Composable
-private fun WorkoutDetails(workout: Workout, onBack: () -> Unit) {
+private fun WorkoutDetails(workout: Workout, observeTrack: (Long) -> Flow<List<TrackPoint>>,
+                           onBack: () -> Unit, onOpenReplay: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 8.dp),
             modifier = Modifier.heightIn(min = 48.dp)) {
@@ -320,6 +323,7 @@ private fun WorkoutDetails(workout: Workout, onBack: () -> Unit) {
         }
         Heading(stringResource(workout.sport.label))
         Text(workoutDate(workout.startedAt), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        WorkoutMap(workout.id, observeTrack, onOpenReplay = onOpenReplay)
         val average = workout.activeMillis.takeIf { it > 0 }?.let { workout.distanceMeters / (it / 1000.0) }
         WorkoutMetrics(workout.activeMillis, workout.distanceMeters, R.string.average_speed, average)
     }
@@ -345,7 +349,7 @@ private fun WorkoutMetrics(activeMillis: Long, meters: Double, speedLabel: Int, 
 }
 
 @Composable
-private fun Metric(label: Int, value: String, modifier: Modifier = Modifier, prominent: Boolean = false) {
+internal fun Metric(label: Int, value: String, modifier: Modifier = Modifier, prominent: Boolean = false) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(label), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -371,10 +375,10 @@ private fun RecordingWarning(warning: Int, dismiss: () -> Unit, openSettings: (I
 }
 
 @Composable
-private fun distance(meters: Double): String = stringResource(R.string.distance_value, decimal(meters / 1000, 2))
+internal fun distance(meters: Double): String = stringResource(R.string.distance_value, decimal(meters / 1000, 2))
 
 @Composable
-private fun speed(metersPerSecond: Double?): String = if (metersPerSecond == null) stringResource(R.string.no_speed)
+internal fun speed(metersPerSecond: Double?): String = if (metersPerSecond == null) stringResource(R.string.no_speed)
     else stringResource(R.string.speed_value, decimal(metersPerSecond * 3.6, 1))
 
 private fun decimal(value: Double, digits: Int): String = NumberFormat.getNumberInstance(Locale.FRENCH).apply {
@@ -382,7 +386,7 @@ private fun decimal(value: Double, digits: Int): String = NumberFormat.getNumber
     maximumFractionDigits = digits
 }.format(value)
 
-private fun duration(millis: Long): String {
+internal fun duration(millis: Long): String {
     val seconds = millis / 1000
     return String.format(Locale.ROOT, "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
 }

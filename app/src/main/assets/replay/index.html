@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://tiles.openfreemap.org https://tiles.mapterhorn.com; img-src 'self' data: blob:; worker-src blob:">
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="replay.css">
+  <script defer src="vendor/maplibre-gl.js"></script>
+  <script defer src="replay.js"></script>
+</head>
+<body>
+  <main id="map" aria-label="Parcours sur une carte en relief"></main>
+  <canvas id="trace" aria-hidden="true"></canvas>
+  <p id="status" role="status">Chargement du relief…</p>
+</body>
+</html>

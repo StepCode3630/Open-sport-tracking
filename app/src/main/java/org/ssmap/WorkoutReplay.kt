@@ -1,0 +1,64 @@
+package org.ssmap
+
+internal data class ReplayFrame(
+    val latitude: Double,
+    val longitude: Double,
+    val distanceMeters: Double,
+    val speedMetersPerSecond: Double?,
+    val elevationGainMeters: Double?,
+)
+
+internal class WorkoutReplay(points: List<TrackPoint>) {
+    private data class Sample(val time: Long, val connected: Boolean, val frame: ReplayFrame)
+
+    val track = points.toWorkoutTrack()
+    private val samples: List<Sample>
+
+    init {
+        var distance = 0.0
+        var gain: Double? = null
+        var previous: TrackPoint? = null
+        val start = points.firstOrNull()?.activeMillis ?: 0L
+        samples = points.map { point ->
+            val last = previous
+            val connected = last != null && last.segment == point.segment &&
+                point.activeMillis - last.activeMillis in 1..MAX_GPS_GAP_MILLIS
+            if (last != null && connected) {
+                distance += routeDistance(last.latitude, last.longitude, point.latitude, point.longitude)
+                if (last.altitudeMeters != null && point.altitudeMeters != null) {
+                    gain = (gain ?: 0.0) + (point.altitudeMeters - last.altitudeMeters).coerceAtLeast(0.0)
+                }
+            }
+            previous = point
+            Sample(point.activeMillis - start, connected,
+                ReplayFrame(point.latitude, point.longitude, distance, point.speedMetersPerSecond, gain))
+        }
+    }
+
+    val durationMillis = samples.lastOrNull()?.time ?: 0L
+
+    fun at(time: Long): ReplayFrame {
+        val index = samples.binarySearch { it.time.compareTo(time) }
+        if (index >= 0) return samples[index].frame
+        val nextIndex = -index - 1
+        if (nextIndex == 0) return samples.first().frame
+        val before = samples[nextIndex - 1]
+        val after = samples.getOrNull(nextIndex) ?: return before.frame
+        if (!after.connected) return before.frame
+        val fraction = (time - before.time).toDouble() / (after.time - before.time)
+        fun blend(start: Double, end: Double) = start + (end - start) * fraction
+        val a = before.frame
+        val b = after.frame
+        return ReplayFrame(
+            latitude = blend(a.latitude, b.latitude),
+            longitude = blend(a.longitude, b.longitude),
+            distanceMeters = blend(a.distanceMeters, b.distanceMeters),
+            speedMetersPerSecond = if (a.speedMetersPerSecond != null && b.speedMetersPerSecond != null) {
+                blend(a.speedMetersPerSecond, b.speedMetersPerSecond)
+            } else a.speedMetersPerSecond,
+            elevationGainMeters = if (a.elevationGainMeters != null && b.elevationGainMeters != null) {
+                blend(a.elevationGainMeters, b.elevationGainMeters)
+            } else a.elevationGainMeters,
+        )
+    }
+}

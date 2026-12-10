@@ -7,6 +7,17 @@
     <string name="live_map_no_basemap">Fond de carte indisponible</string>
     <string name="live_map_track_unavailable">Tracé indisponible</string>
     <string name="live_map_recenter">Recentrer</string>
+    <string name="replay_open">Voir le replay 3D</string>
+    <string name="replay_title">Replay 3D</string>
+    <string name="replay_back">Retour à la sortie</string>
+    <string name="replay_loading">Chargement de la sortie…</string>
+    <string name="replay_not_enough_points">Tracé GPS insuffisant pour le replay.</string>
+    <string name="replay_play">Lire</string>
+    <string name="replay_pause">Mettre le replay en pause</string>
+    <string name="replay_restart">Revoir le replay</string>
+    <string name="replay_time">%1$s / %2$s</string>
+    <string name="replay_elevation_gain">Dénivelé positif</string>
+    <string name="replay_elevation_value">%1$d m</string>
     <string name="sport_label">Sport</string>
     <string name="choose_sport">Choisir un sport</string>
     <string name="search_sport">Rechercher un sport</string>

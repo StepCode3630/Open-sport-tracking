@@ -42,20 +42,22 @@ internal class RecordingSegment(
 
         // A long GPS outage leaves the distance unknown between the two good fixes.
         val connected = gap != null && gap <= MAX_GPS_GAP_MILLIS
-        val step = if (previous != null && connected) distanceBetween(previous, fix) else 0.0
+        val step = if (previous != null && connected) routeDistance(
+            previous.latitude, previous.longitude, fix.latitude, fix.longitude,
+        ) else 0.0
         val speed = fix.speedMetersPerSecond?.takeIf { it.isFinite() && it >= 0 }
             ?: gap?.takeIf { it in 1L..MAX_GPS_GAP_MILLIS }?.let { step / (it / 1000.0) }
         lastFix = fix
         distanceMeters += step
         return SegmentPoint(activeMillis(fix.elapsedMillis), distanceMeters, speed)
     }
+}
 
-    private fun distanceBetween(first: GpsFix, second: GpsFix): Double {
-        val startLat = Math.toRadians(first.latitude)
-        val endLat = Math.toRadians(second.latitude)
-        val halfLat = sin((endLat - startLat) / 2)
-        val halfLon = sin(Math.toRadians(second.longitude - first.longitude) / 2)
-        val haversine = halfLat * halfLat + cos(startLat) * cos(endLat) * halfLon * halfLon
-        return 2 * 6_371_000 * asin(sqrt(haversine.coerceIn(0.0, 1.0)))
-    }
+internal fun routeDistance(fromLat: Double, fromLon: Double, toLat: Double, toLon: Double): Double {
+    val startLat = Math.toRadians(fromLat)
+    val endLat = Math.toRadians(toLat)
+    val halfLat = sin((endLat - startLat) / 2)
+    val halfLon = sin(Math.toRadians(toLon - fromLon) / 2)
+    val haversine = halfLat * halfLat + cos(startLat) * cos(endLat) * halfLon * halfLon
+    return 2 * 6_371_000 * asin(sqrt(haversine.coerceIn(0.0, 1.0)))
 }

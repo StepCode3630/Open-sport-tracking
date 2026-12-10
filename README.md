@@ -47,6 +47,12 @@ Icon files for previewing outside Android are available as [SVG](docs/branding/o
 
 The last opened GPX is stored on the phone. Downloaded areas can be removed from **Cartes hors ligne**. The basemap uses MapLibre with OpenFreeMap tiles derived from OpenStreetMap. [Map data and attribution](https://openfreemap.org/quick_start/) · [Offline download terms](https://openfreemap.org/tos/)
 
+### Replay a saved workout
+
+Open a workout from **Sorties** and tap **Voir le replay 3D** below its map. Press **Lire** or drag the timeline. Distance, speed, and elevation gain update as the route plays. Elevation gain uses the recorded GPS altitudes when available.
+
+The route stays on the device. An internet connection loads the basemap and terrain. The player bundles MapLibre GL JS 5.24.1 under its [upstream license](app/src/main/assets/replay/vendor/LICENSE.txt). [OpenFreeMap basemap](https://openfreemap.org/quick_start/) · [Mapterhorn terrain and data credits](https://mapterhorn.com/attribution/)
+
 ## License
 
 The project's source code is licensed under the [GNU General Public License version 3](LICENSE) (`GPL-3.0-only`).

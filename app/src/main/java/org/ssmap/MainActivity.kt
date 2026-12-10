@@ -64,6 +64,9 @@ class MainActivity : ComponentActivity() {
                 onDismissError = { app.recordingError.value = null },
                 onOpenSettings = ::openSettings,
                 onOpenMap = { startActivity(Intent(this, RouteMapActivity::class.java)) },
+                onOpenReplay = { workoutId ->
+                    startActivity(Intent(this, ReplayActivity::class.java).putExtra(ReplayActivity.WORKOUT_ID, workoutId))
+                },
             )
         }
     }

@@ -72,6 +72,10 @@ interface WorkoutDao {
     @Query("SELECT * FROM TrackPoint WHERE workoutId = :workoutId ORDER BY id")
     fun observeTrackPoints(workoutId: Long): Flow<List<TrackPoint>>
 
+    @Query("SELECT TrackPoint.* FROM TrackPoint JOIN Workout ON Workout.id = TrackPoint.workoutId " +
+        "WHERE Workout.id = :workoutId AND Workout.status = 'FINISHED' ORDER BY TrackPoint.id")
+    suspend fun finishedTrackPoints(workoutId: Long): List<TrackPoint>
+
     @Insert
     suspend fun insert(workout: Workout): Long
 

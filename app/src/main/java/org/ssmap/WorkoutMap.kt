@@ -5,11 +5,13 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Button
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -44,14 +47,21 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.geojson.Point
 
 @Composable
-internal fun LiveWorkoutMap(workoutId: Long, observeTrack: (Long) -> Flow<List<TrackPoint>>, freshFix: Boolean) {
+internal fun WorkoutMap(
+    workoutId: Long,
+    observeTrack: (Long) -> Flow<List<TrackPoint>>,
+    freshFix: Boolean = false,
+    onOpenReplay: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
+    val previewPadding = with(LocalDensity.current) { 24.dp.roundToPx() }
     val offlineMaps = (context.applicationContext as TrackingApp).offlineMaps
     val downloaded by offlineMaps.state.collectAsStateWithLifecycle()
     val online = mapNetworkAvailable(context.getSystemService(ConnectivityManager::class.java))
@@ -62,7 +72,16 @@ internal fun LiveWorkoutMap(workoutId: Long, observeTrack: (Long) -> Flow<List<T
             .catch { trackReadFailed = true }
     }.collectAsStateWithLifecycle(initialValue = WorkoutTrack(emptyList(), null))
     val location = track.position?.let { LatLng(it.latitude(), it.longitude()) }
-    val useBasemap = online || (location != null && downloaded.regions.any { it.definition.bounds?.contains(location) == true })
+    val preview = onOpenReplay != null
+    val routeBounds = remember(preview, track.segments) {
+        if (!preview || track.segments.isEmpty()) null else LatLngBounds.Builder().apply {
+            track.segments.forEach { line -> line.forEach { include(LatLng(it.latitude(), it.longitude())) } }
+        }.build()
+    }
+    val useBasemap = online || downloaded.regions.any { region ->
+        val bounds = region.definition.bounds ?: return@any false
+        if (routeBounds != null) bounds.intersect(routeBounds) != null else location != null && bounds.contains(location)
+    }
     var failedBasemap by remember { mutableStateOf(false) }
     val showBasemap = useBasemap && !failedBasemap
     val background = if (isSystemInDarkTheme()) "#242F40" else "#E5E5E5"
@@ -113,31 +132,45 @@ internal fun LiveWorkoutMap(workoutId: Long, observeTrack: (Long) -> Flow<List<T
     }
     LaunchedEffect(style, track.segments) { style?.drawTrack(track.segments) }
     LaunchedEffect(style, track.position, freshFix) { style?.drawPosition(track.position.takeIf { freshFix }) }
-    LaunchedEffect(map, location, follow) {
+    LaunchedEffect(map, location, follow, routeBounds) {
         val ready = map ?: return@LaunchedEffect
-        if (location != null && (follow || !centered)) {
+        if (routeBounds != null && !centered) {
+            val framing = if (routeBounds.isEmptySpan) CameraUpdateFactory.newLatLngZoom(routeBounds.center, 15.0)
+            else CameraUpdateFactory.newLatLngBounds(routeBounds, previewPadding)
+            ready.moveCamera(framing)
+            centered = true
+        } else if (!preview && location != null && (follow || !centered)) {
             ready.moveCamera(if (centered) CameraUpdateFactory.newLatLng(location)
                 else CameraUpdateFactory.newLatLngZoom(location, 15.0))
             centered = true
         }
     }
 
-    Box(Modifier.fillMaxWidth().height(280.dp).clip(MaterialTheme.shapes.large)) {
-        AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
-        val warning = when {
-            trackReadFailed -> R.string.live_map_track_unavailable
-            !showBasemap -> R.string.live_map_no_basemap
-            else -> null
-        }
-        if (warning != null) {
-            Surface(shape = MaterialTheme.shapes.small, modifier = Modifier.align(Alignment.TopStart).padding(8.dp)) {
-                Text(stringResource(warning), modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                    style = MaterialTheme.typography.bodySmall)
+    Column {
+        Box(Modifier.fillMaxWidth().height(280.dp).clip(MaterialTheme.shapes.large)) {
+            AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
+            val warning = when {
+                trackReadFailed -> R.string.live_map_track_unavailable
+                preview && track.segments.isEmpty() -> R.string.replay_not_enough_points
+                !showBasemap -> R.string.live_map_no_basemap
+                else -> null
+            }
+            if (warning != null) {
+                Surface(shape = MaterialTheme.shapes.small, modifier = Modifier.align(Alignment.TopStart).padding(8.dp)) {
+                    Text(stringResource(warning), modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            if (!preview && !follow && location != null) {
+                Surface(shape = MaterialTheme.shapes.large, modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)) {
+                    TextButton(onClick = { follow = true }) { Text(stringResource(R.string.live_map_recenter)) }
+                }
             }
         }
-        if (!follow && location != null) {
-            Surface(shape = MaterialTheme.shapes.large, modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)) {
-                TextButton(onClick = { follow = true }) { Text(stringResource(R.string.live_map_recenter)) }
+        if (onOpenReplay != null) {
+            Button(onClick = onOpenReplay, enabled = track.segments.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Text(stringResource(R.string.replay_open))
             }
         }
     }

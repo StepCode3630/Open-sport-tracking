@@ -5,10 +5,26 @@ const terrainSource = 'replay-terrain';
 let map;
 let current;
 let terrainFailed = false;
+let following = true;
+let viewportInsets = { top: 0, bottom: 0, left: 0, right: 0 };
 
 window.updateReplayPosition = (longitude, latitude) => {
   current = [longitude, latitude];
-  map?.jumpTo({ center: current });
+  if (following) map?.jumpTo({ center: current });
+  else map?.triggerRepaint();
+};
+
+window.recenterReplayMap = () => {
+  following = true;
+  if (current) map?.jumpTo({ center: current });
+};
+
+window.setReplayInsets = (top, bottom, left, right) => {
+  viewportInsets = { top, bottom, left, right };
+  for (const [edge, value] of Object.entries(viewportInsets)) {
+    document.documentElement.style.setProperty(`--replay-${edge}`, `${value}px`);
+  }
+  map?.setPadding(viewportInsets);
 };
 
 function routeChunks(lines) {
@@ -97,7 +113,11 @@ async function loadReplayMap() {
   }
   map = new maplibregl.Map({
     container: 'map', style, center: current, zoom: 14.5, pitch: online ? 62 : 0,
-    bearing: -20, interactive: false,
+    bearing: -20,
+  });
+  map.setPadding(viewportInsets);
+  map.on('movestart', event => {
+    if (event.originalEvent) following = false;
   });
   const chunks = routeChunks(route.coordinates);
   map.on('render', () => drawTrace(chunks));

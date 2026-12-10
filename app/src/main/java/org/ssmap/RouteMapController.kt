@@ -17,6 +17,7 @@ import android.util.AtomicFile
 import android.util.Xml
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -82,7 +83,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     }
 
     @Composable
-    fun Content() {
+    fun Content(insets: PaddingValues) {
         val maps = offlineMaps
         val downloads by maps.state.collectAsStateWithLifecycle()
         val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -126,6 +127,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
         }
         RouteMapScreen(
             mapView = view,
+            insets = insets,
             mapReady = mapReady,
             routeLoaded = routeLoaded,
             readingRoute = readingRoute,

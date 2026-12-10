@@ -6,6 +6,7 @@ import android.net.NetworkCapabilities
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Button
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -63,6 +64,8 @@ internal fun WorkoutMap(
     onOpenReplay: (() -> Unit)? = null,
     imported: Boolean = false,
     constantSpeedReplay: Boolean = false,
+    mapInsets: PaddingValues = PaddingValues(0.dp),
+    bottomOverlay: Dp = 0.dp,
 ) {
     val context = LocalContext.current
     val previewPadding = with(LocalDensity.current) { 24.dp.roundToPx() }
@@ -93,6 +96,7 @@ internal fun WorkoutMap(
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember(context) { trackMapView(context).apply { onCreate(null) } }
+    if (!preview) FrameMapViewport(mapView, mapInsets, bottomControls = bottomOverlay)
     var map by remember(mapView) { mutableStateOf<MapLibreMap?>(null) }
     var style by remember(mapView) { mutableStateOf<Style?>(null) }
     var follow by rememberSaveable(workoutId) { mutableStateOf(true) }
@@ -158,15 +162,16 @@ internal fun WorkoutMap(
                 !showBasemap -> R.string.live_map_no_basemap
                 else -> null
             }
-            if (warning != null) {
-                Surface(shape = MaterialTheme.shapes.small, modifier = Modifier.align(Alignment.TopStart).padding(8.dp)) {
-                    Text(stringResource(warning), modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.bodySmall)
+            Box(Modifier.matchParentSize().padding(mapInsets).padding(bottom = bottomOverlay)) {
+                if (warning != null) {
+                    Surface(shape = MaterialTheme.shapes.small, modifier = Modifier.align(Alignment.TopStart).padding(8.dp)) {
+                        Text(stringResource(warning), modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.bodySmall)
+                    }
                 }
-            }
-            if (!preview && !follow && location != null) {
-                Surface(shape = MaterialTheme.shapes.large, modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)) {
-                    TextButton(onClick = { follow = true }) { Text(stringResource(R.string.live_map_recenter)) }
+                if (!preview && !follow && location != null) {
+                    MapIconButton(R.drawable.ic_locate, R.string.live_map_recenter, { follow = true },
+                        Modifier.align(Alignment.BottomEnd).padding(8.dp))
                 }
             }
         }

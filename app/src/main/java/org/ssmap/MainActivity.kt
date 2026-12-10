@@ -70,7 +70,7 @@ class MainActivity : ComponentActivity() {
                 onFinish = { sendCommand(RecordingService.FINISH) },
                 onDismissError = { app.recordingError.value = null },
                 onOpenSettings = ::openSettings,
-                mapContent = { routeMap.Content() },
+                mapContent = { insets -> routeMap.Content(insets) },
                 changeWorkoutSport = dao::updateFinishedSport,
                 deleteWorkout = dao::deleteFinishedWorkout,
                 importWorkout = ::importWorkout,

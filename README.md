@@ -41,9 +41,9 @@ Icon files for previewing outside Android are available as [SVG](docs/branding/o
 
 ### Follow a GPX route offline
 
-1. Open **Carte**, then select **Ouvrir un GPX** and choose a GPX track or route from the Android file picker.
-2. While connected, pan and zoom to frame the area you want to save. Press **Télécharger cette zone** and wait for **Zone disponible hors ligne**. Zoom in or save multiple areas for longer routes.
-3. Switch to airplane mode, reopen **Carte**, and use **Cartes hors ligne** to jump to a saved area. Press **Me localiser**, allow precise location, and follow the gold line using the GPS marker.
+1. In **Carte**, open **Outils de carte**, select **Ouvrir un GPX**, and choose a GPX track or route from the Android file picker.
+2. While connected, pan and zoom to frame the area you want to save. In **Outils de carte**, choose **Télécharger cette zone** and wait for **Zone disponible hors ligne**. Zoom in or save multiple areas for longer routes.
+3. Switch to airplane mode and use **Outils de carte → Cartes hors ligne** to jump to a saved area. Press **Me localiser**, allow precise location, and follow the gold line using the GPS marker.
 
 The last opened GPX is stored on the phone. Downloaded areas can be removed from **Cartes hors ligne**. The basemap uses MapLibre with OpenFreeMap tiles derived from OpenStreetMap. [Map data and attribution](https://openfreemap.org/quick_start/) · [Offline download terms](https://openfreemap.org/tos/)
 
@@ -56,6 +56,8 @@ In **Profil**, tap **Importer un GPX**, pick a local file, and choose its sport.
 ### Replay a saved workout
 
 Open a workout from **Profil → Sorties** and tap **Voir le replay 3D** below its map. Press **Lire** or drag the timeline. Distance, speed, and elevation gain update as the route plays. Elevation gain uses the recorded GPS altitudes when available. From the workout details, you can also change its sport or confirm deletion of the workout and its GPS points.
+
+The replay map fills the screen. Use map gestures to explore during playback and tap **Recentrer** to resume following the position marker.
 
 For GPX tracks without usable timestamps, **Voir le survol 3D** moves along the track at a constant animation speed. It shows distance and available elevation gain. The workout details and the player label the playback mode.
 

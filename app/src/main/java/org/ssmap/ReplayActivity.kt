@@ -11,18 +11,24 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -31,14 +37,19 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -79,14 +90,14 @@ class ReplayActivity : ComponentActivity() {
                 }
             }
             TrackingTheme {
-                Surface(Modifier.fillMaxSize()) {
-                    Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = ::finish) { Text(stringResource(R.string.replay_back)) }
-                        when (val loaded = state) {
-                            ReplayLoad.Loading -> Text(stringResource(R.string.replay_loading))
-                            ReplayLoad.Unavailable -> Text(stringResource(R.string.replay_not_enough_points))
-                            is ReplayLoad.Ready -> ReplayPlayer(loaded)
+                when (val loaded = state) {
+                    is ReplayLoad.Ready -> ReplayPlayer(loaded)
+                    else -> Surface(Modifier.fillMaxSize()) {
+                        Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            TextButton(onClick = ::finish) { Text(stringResource(R.string.replay_back)) }
+                            Text(stringResource(if (loaded == ReplayLoad.Loading) R.string.replay_loading
+                                else R.string.replay_not_enough_points))
                         }
                     }
                 }
@@ -125,45 +136,103 @@ class ReplayActivity : ComponentActivity() {
             )
         }
 
-        Text(stringResource(if (replay.constantSpeed) R.string.flyover_title else R.string.replay_title),
-            style = MaterialTheme.typography.headlineSmall)
-        Text(stringResource(if (replay.constantSpeed) R.string.replay_speed_constant else R.string.replay_speed_recorded),
-            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-        AndroidView(
-            factory = { createReplayView(loaded.route) { pageLoaded = true }.also { webView = it } },
-            modifier = Modifier.fillMaxWidth().height(380.dp),
-            onRelease = { it.destroy() },
-            update = {},
-        )
-        Slider(value = time.toFloat() / duration, onValueChange = { time = (it * duration).roundToLong() },
-            modifier = Modifier.fillMaxWidth())
-        if (!replay.constantSpeed) {
-            Text(stringResource(R.string.replay_time, duration(time), duration(replay.durationMillis)),
-                style = MaterialTheme.typography.bodyMedium)
+        val insets = WindowInsets.safeDrawing.asPaddingValues()
+        val direction = LocalLayoutDirection.current
+        var headerHeight by remember { mutableIntStateOf(0) }
+        var panelHeight by remember { mutableIntStateOf(0) }
+        val mapTop = insets.calculateTopPadding().value + with(LocalDensity.current) { headerHeight.toDp().value } + 12f
+        val mapBottom = insets.calculateBottomPadding().value + with(LocalDensity.current) { panelHeight.toDp().value } + 12f
+        val mapLeft = insets.calculateLeftPadding(direction).value
+        val mapRight = insets.calculateRightPadding(direction).value
+        LaunchedEffect(webView, pageLoaded, mapTop, mapBottom, mapLeft, mapRight) {
+            if (pageLoaded) webView?.evaluateJavascript(
+                "window.setReplayInsets?.($mapTop,$mapBottom,$mapLeft,$mapRight)", null,
+            )
         }
-        if (LocalDensity.current.fontScale < 1.4f) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Metric(R.string.distance, distance(frame.distanceMeters), Modifier.weight(1f))
-                if (!replay.constantSpeed) Metric(R.string.current_speed, speed(frame.speedMetersPerSecond), Modifier.weight(1f))
-                if (showElevation) Metric(R.string.replay_elevation_gain, elevation(frame), Modifier.weight(1f))
+
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val metricsLimit = maxHeight * 0.24f
+            AndroidView(
+                factory = { createReplayView(loaded.route) { pageLoaded = true }.also { webView = it } },
+                modifier = Modifier.matchParentSize(),
+                onRelease = { it.destroy() },
+                update = {},
+            )
+            Box(Modifier.matchParentSize().padding(insets).padding(12.dp)) {
+                Row(Modifier.align(Alignment.TopCenter).widthIn(max = 500.dp).fillMaxWidth()
+                    .onSizeChanged { headerHeight = it.height }, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    MapIconButton(R.drawable.ic_arrow_back, R.string.replay_back, ::finish)
+                    Surface(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.large, shadowElevation = 3.dp) {
+                        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Text(stringResource(if (replay.constantSpeed) R.string.flyover_title else R.string.replay_title),
+                                style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(if (replay.constantSpeed) R.string.replay_speed_constant else R.string.replay_speed_recorded),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    MapIconButton(R.drawable.ic_locate, R.string.live_map_recenter,
+                        { webView?.evaluateJavascript("window.recenterReplayMap?.()", null) }, enabled = pageLoaded)
+                }
+                Surface(modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = 500.dp).fillMaxWidth()
+                    .onSizeChanged { panelHeight = it.height }, shape = MaterialTheme.shapes.large, shadowElevation = 4.dp) {
+                    Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            val icon = when {
+                                playing -> R.drawable.ic_replay_pause
+                                time >= duration -> R.drawable.ic_replay_restart
+                                else -> R.drawable.ic_replay_play
+                            }
+                            val label = when {
+                                playing -> R.string.replay_pause
+                                time >= duration -> R.string.replay_restart
+                                else -> R.string.replay_play
+                            }
+                            FilledIconButton(
+                                onClick = {
+                                    if (!playing && time >= duration) time = 0
+                                    playing = !playing
+                                },
+                                enabled = pageLoaded,
+                                modifier = Modifier.size(48.dp),
+                            ) {
+                                Icon(painterResource(icon), stringResource(label), Modifier.size(24.dp))
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Slider(value = time.toFloat() / duration, onValueChange = { time = (it * duration).roundToLong() },
+                                    modifier = Modifier.fillMaxWidth())
+                                if (!replay.constantSpeed) {
+                                    Text(stringResource(R.string.replay_time, duration(time), duration(replay.durationMillis)),
+                                        style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                        Box(Modifier.heightIn(max = metricsLimit).verticalScroll(rememberScrollState()).padding(top = 4.dp)) {
+                            ReplayMetrics(frame, !replay.constantSpeed, showElevation)
+                        }
+                    }
+                }
             }
-        } else {
-            Metric(R.string.distance, distance(frame.distanceMeters))
-            if (!replay.constantSpeed) Metric(R.string.current_speed, speed(frame.speedMetersPerSecond))
-            if (showElevation) Metric(R.string.replay_elevation_gain, elevation(frame))
-        }
-        Button(onClick = {
-            if (!playing && time >= duration) time = 0
-            playing = !playing
-        }, enabled = pageLoaded, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(when {
-                playing -> R.string.replay_pause
-                time >= duration -> R.string.replay_restart
-                else -> R.string.replay_play
-            }))
+            MapSystemBarBackgrounds()
         }
     }
 
+    @Composable
+    private fun ReplayMetrics(frame: ReplayFrame, showSpeed: Boolean, showElevation: Boolean) {
+        if (LocalDensity.current.fontScale < 1.4f) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Metric(R.string.distance, distance(frame.distanceMeters), Modifier.weight(1f))
+                if (showSpeed) Metric(R.string.current_speed, speed(frame.speedMetersPerSecond), Modifier.weight(1f))
+                if (showElevation) Metric(R.string.replay_elevation_gain, elevation(frame), Modifier.weight(1f))
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Metric(R.string.distance, distance(frame.distanceMeters))
+                if (showSpeed) Metric(R.string.current_speed, speed(frame.speedMetersPerSecond))
+                if (showElevation) Metric(R.string.replay_elevation_gain, elevation(frame))
+            }
+        }
+    }
     @Composable
     private fun elevation(frame: ReplayFrame): String = frame.elevationGainMeters?.let {
         stringResource(R.string.replay_elevation_value, it.roundToLong())

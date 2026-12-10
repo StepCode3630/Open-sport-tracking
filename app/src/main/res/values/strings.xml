@@ -8,6 +8,7 @@
     <string name="tab_profile">Profil</string>
     <string name="recording_status">%1$s · %2$s</string>
     <string name="search_place">Rechercher un lieu</string>
+    <string name="map_tools">Outils de carte</string>
     <string name="place_query">Ville ou adresse</string>
     <string name="place_search_submit">Rechercher</string>
     <string name="place_search_loading">Recherche en cours…</string>

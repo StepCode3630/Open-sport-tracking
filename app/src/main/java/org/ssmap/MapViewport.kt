@@ -1,0 +1,72 @@
+package org.ssmap
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import org.maplibre.android.maps.MapView
+
+@Composable
+internal fun FrameMapViewport(
+    view: MapView,
+    insets: PaddingValues,
+    topControls: Dp = 0.dp,
+    bottomControls: Dp = 0.dp,
+) {
+    val direction = LocalLayoutDirection.current
+    with(LocalDensity.current) {
+        val left = insets.calculateLeftPadding(direction).roundToPx()
+        val right = insets.calculateRightPadding(direction).roundToPx()
+        val top = (insets.calculateTopPadding() + topControls).roundToPx()
+        val bottom = (insets.calculateBottomPadding() + bottomControls).roundToPx()
+        val margin = 8.dp.roundToPx()
+        val attributionOffset = 90.dp.roundToPx()
+        LaunchedEffect(view, left, top, right, bottom) {
+            view.getMapAsync { map ->
+                map.setPadding(left, top, right, bottom)
+                map.uiSettings.setLogoMargins(left + margin, 0, right + margin, bottom + margin)
+                map.uiSettings.setAttributionMargins(left + attributionOffset, 0, right + margin, bottom + margin)
+                map.uiSettings.setCompassMargins(left + margin, top + margin, right + margin, 0)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun BoxScope.MapSystemBarBackgrounds() {
+    val color = MaterialTheme.colorScheme.surface
+    Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).align(Alignment.TopCenter).background(color))
+    Box(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars).align(Alignment.BottomCenter).background(color))
+}
+
+@Composable
+internal fun MapIconButton(icon: Int, label: Int, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    FilledTonalIconButton(onClick = onClick, enabled = enabled, modifier = modifier.size(48.dp),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        )) {
+        Icon(painterResource(icon), stringResource(label), Modifier.size(24.dp))
+    }
+}

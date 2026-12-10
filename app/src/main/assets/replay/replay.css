@@ -16,13 +16,26 @@ html, body {
 
 #status {
   position: absolute;
-  top: 8px;
-  left: 8px;
-  max-width: calc(100% - 32px);
+  top: calc(var(--replay-top, 0px) + 8px);
+  left: calc(var(--replay-left, 0px) + 12px);
+  max-width: min(23rem, calc(100% - var(--replay-left, 0px) - var(--replay-right, 0px) - 48px));
   margin: 0;
   padding: 6px 10px;
   border-radius: 6px;
   background: #fff;
   color: #242f40;
   font: 14px system-ui, sans-serif;
+}
+
+.maplibregl-ctrl-bottom-left,
+.maplibregl-ctrl-bottom-right {
+  bottom: var(--replay-bottom, 0px);
+}
+
+.maplibregl-ctrl-bottom-left {
+  left: var(--replay-left, 0px);
+}
+
+.maplibregl-ctrl-bottom-right {
+  right: var(--replay-right, 0px);
 }

@@ -14,13 +14,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,15 +45,18 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -90,7 +96,7 @@ internal fun TrackerScreen(
     onFinish: () -> Unit,
     onDismissError: () -> Unit,
     onOpenSettings: (Int) -> Unit,
-    mapContent: @Composable () -> Unit,
+    mapContent: @Composable (PaddingValues) -> Unit,
     changeWorkoutSport: suspend (Long, Sport) -> Int,
     deleteWorkout: suspend (Long) -> Int,
     importWorkout: suspend (Uri, Sport) -> Long,
@@ -107,6 +113,7 @@ internal fun TrackerScreen(
     var tab by rememberSaveable { mutableStateOf(AppTab.RECORD) }
     val tabState = rememberSaveableStateHolder()
     val justFinished = saved?.history?.firstOrNull { it.id == finishingId }
+    val mapTab = tab != AppTab.PROFILE
 
     LaunchedEffect(justFinished?.id, error) {
         if (justFinished != null) {
@@ -123,27 +130,36 @@ internal fun TrackerScreen(
             contentWindowInsets = WindowInsets.safeDrawing,
             containerColor = MaterialTheme.colorScheme.surface,
             bottomBar = {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                    AppTab.entries.forEach { item ->
-                        NavigationBarItem(
-                            selected = tab == item,
-                            onClick = {
-                                if (tab == item && item == AppTab.PROFILE) selectedId = null
-                                tab = item
-                            },
-                            icon = { Icon(painterResource(item.icon), contentDescription = null) },
-                            label = { Text(stringResource(item.label)) },
-                            colors = NavigationBarItemDefaults.colors(
-                                indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                            ),
-                        )
+                val barModifier = if (mapTab) {
+                    Modifier.padding(horizontal = 12.dp).padding(bottom = 8.dp).widthIn(max = 500.dp)
+                        .clip(MaterialTheme.shapes.extraLarge)
+                } else Modifier
+                Box(Modifier.fillMaxWidth().windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
+                    contentAlignment = Alignment.Center) {
+                    NavigationBar(modifier = barModifier, windowInsets = WindowInsets(0),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                        AppTab.entries.forEach { item ->
+                            NavigationBarItem(
+                                selected = tab == item,
+                                onClick = {
+                                    if (tab == item && item == AppTab.PROFILE) selectedId = null
+                                    tab = item
+                                },
+                                icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                                label = { Text(stringResource(item.label)) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                ),
+                            )
+                        }
                     }
                 }
             },
         ) { insets ->
-            Box(Modifier.fillMaxSize().padding(insets)) {
+            Box(Modifier.fillMaxSize().then(if (mapTab) Modifier else Modifier.padding(insets))) {
                 when (tab) {
-                    AppTab.MAP -> tabState.SaveableStateProvider(tab.name) { mapContent() }
+                    AppTab.MAP -> tabState.SaveableStateProvider(tab.name) { mapContent(insets) }
                     AppTab.RECORD -> {
                         val open = saved?.open
                         val warning = error ?: R.string.recording_error.takeIf { saved?.readFailed == true }
@@ -151,19 +167,17 @@ internal fun TrackerScreen(
                             if (warning != null) RecordingWarning(warning, onDismissError, onOpenSettings)
                         }
                         if (open == null) {
-                            BoxWithConstraints(Modifier.fillMaxSize()) {
-                                val dockLimit = maxHeight * 0.55f
-                                Column {
-                                    WorkoutMap(null, observeTrack, modifier = Modifier.fillMaxWidth().weight(1f))
-                                    Column(Modifier.fillMaxWidth().heightIn(max = dockLimit).verticalScroll(rememberScrollState())) {
-                                        showWarning()
-                                        StartControls(sport, favorites, { sport = it }, { showSportPicker = true },
-                                            onStart, enabled = saved != null && saved?.readFailed != true)
-                                    }
+                            val canStart = saved != null && saved?.readFailed != true
+                            RecordingMap(null, observeTrack, insets, details = if (warning != null || favorites.isNotEmpty()) {
+                                {
+                                    showWarning()
+                                    FavoriteSports(sport, favorites, { sport = it }, canStart)
                                 }
+                            } else null) {
+                                StartControls(sport, { showSportPicker = true }, onStart, canStart)
                             }
                         } else {
-                            CurrentWorkout(open, live?.takeIf { it.workoutId == open.id }, observeTrack, onPause, onResume,
+                            CurrentWorkout(open, live?.takeIf { it.workoutId == open.id }, observeTrack, insets, onPause, onResume,
                                 warning = showWarning) {
                                 finishingId = open.id
                                 onFinish()
@@ -181,6 +195,7 @@ internal fun TrackerScreen(
                         importWorkout = importWorkout,
                     )
                 }
+                if (mapTab) MapSystemBarBackgrounds()
             }
         }
         if (showSportPicker && saved?.open == null && tab == AppTab.RECORD) {
@@ -207,41 +222,71 @@ internal fun Heading(text: String, compact: Boolean = false) {
         style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineLarge)
 }
 
+@Composable
+private fun RecordingMap(
+    workoutId: Long?,
+    observeTrack: (Long) -> Flow<List<TrackPoint>>,
+    insets: PaddingValues,
+    freshFix: Boolean = false,
+    details: (@Composable () -> Unit)?,
+    controls: @Composable () -> Unit,
+) {
+    var dockHeight by remember { mutableIntStateOf(0) }
+    val dockOffset = with(LocalDensity.current) { dockHeight.toDp() } + 24.dp
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val availableHeight = (maxHeight - insets.calculateTopPadding() - insets.calculateBottomPadding())
+            .coerceAtLeast(0.dp)
+        WorkoutMap(workoutId, observeTrack, freshFix = freshFix, mapInsets = insets, bottomOverlay = dockOffset)
+        Surface(
+            modifier = Modifier.align(Alignment.BottomCenter).padding(insets).padding(horizontal = 12.dp)
+                .padding(bottom = 8.dp).widthIn(max = 500.dp).fillMaxWidth()
+                .onSizeChanged { dockHeight = it.height },
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 4.dp,
+        ) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (details != null) {
+                    Column(Modifier.fillMaxWidth().heightIn(max = availableHeight * 0.32f)
+                        .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        details()
+                    }
+                }
+                controls()
+            }
+        }
+    }
+}
+
+@Composable
+private fun StartControls(sport: Sport, onOpenPicker: () -> Unit, onStart: (Sport) -> Unit, enabled: Boolean) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        OutlinedButton(onClick = onOpenPicker, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+            Text(stringResource(sport.label), modifier = Modifier.weight(1f))
+            Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.choose_sport),
+                Modifier.size(20.dp).rotate(90f))
+        }
+        PrimaryRecordingButton(R.string.start_recording, onClick = { onStart(sport) },
+            modifier = Modifier.weight(1f), enabled = enabled)
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StartControls(
-    sport: Sport,
-    favorites: Set<Sport>,
-    onSelect: (Sport) -> Unit,
-    onOpenPicker: () -> Unit,
-    onStart: (Sport) -> Unit,
-    enabled: Boolean,
-) {
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.sport_label), style = MaterialTheme.typography.titleMedium)
-            OutlinedButton(onClick = onOpenPicker, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
-                Text(stringResource(sport.label), modifier = Modifier.weight(1f))
-                Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.choose_sport),
-                    Modifier.size(20.dp).rotate(90f))
-            }
-            if (favorites.isNotEmpty()) {
-                Text(stringResource(R.string.favorite_sports), style = MaterialTheme.typography.labelLarge)
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Sport.entries.filter { it in favorites }.forEach { choice ->
-                    FilterChip(selected = sport == choice, onClick = { onSelect(choice) }, enabled = enabled,
-                        label = { Text(stringResource(choice.label)) }, modifier = Modifier.heightIn(min = 48.dp),
-                        border = FilterChipDefaults.filterChipBorder(enabled, sport == choice,
-                            borderColor = MaterialTheme.colorScheme.outline),
-                        leadingIcon = if (sport == choice) {
-                            { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp)) }
-                        } else null)
-                }
-            }
-            PrimaryRecordingButton(R.string.start_recording, onClick = { onStart(sport) }, enabled = enabled)
+private fun FavoriteSports(sport: Sport, favorites: Set<Sport>, onSelect: (Sport) -> Unit, enabled: Boolean) {
+    if (favorites.isEmpty()) return
+    Text(stringResource(R.string.favorite_sports), style = MaterialTheme.typography.labelLarge)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Sport.entries.filter { it in favorites }.forEach { choice ->
+            FilterChip(selected = sport == choice, onClick = { onSelect(choice) }, enabled = enabled,
+                label = { Text(stringResource(choice.label)) }, modifier = Modifier.heightIn(min = 48.dp),
+                border = FilterChipDefaults.filterChipBorder(enabled, sport == choice,
+                    borderColor = MaterialTheme.colorScheme.outline),
+                leadingIcon = if (sport == choice) {
+                    { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp)) }
+                } else null)
         }
     }
 }
@@ -267,6 +312,7 @@ private fun CurrentWorkout(
     workout: Workout,
     live: LiveRecording?,
     observeTrack: (Long) -> Flow<List<TrackPoint>>,
+    insets: PaddingValues,
     onPause: () -> Unit,
     onResume: () -> Unit,
     warning: @Composable () -> Unit,
@@ -292,36 +338,28 @@ private fun CurrentWorkout(
     val activeMillis = if (live == null) workout.activeMillis else
         maxOf(workout.activeMillis, live.activeMillisBeforeSegment + (now - live.segmentStartedAt).coerceAtLeast(0))
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val dockLimit = maxHeight * 0.55f
-        Column {
-            WorkoutMap(workout.id, observeTrack, modifier = Modifier.fillMaxWidth().weight(1f), freshFix = freshFix)
-            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                Column(Modifier.fillMaxWidth().heightIn(max = dockLimit).verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    warning()
-                    Text(stringResource(R.string.recording_status, stringResource(workout.sport.label), stringResource(state)),
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        style = MaterialTheme.typography.bodyMedium)
-                    if (interrupted) Text(stringResource(R.string.recovery_message))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Metric(R.string.active_time, duration(activeMillis))
-                        Metric(R.string.distance, distance(workout.distanceMeters))
-                        Metric(R.string.current_speed, speed(live?.speedMetersPerSecond?.takeIf { freshFix }))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PrimaryRecordingButton(
-                            label = if (live == null) R.string.resume_recording else R.string.pause_recording,
-                            onClick = if (live == null) onResume else onPause,
-                            modifier = Modifier.weight(1f),
-                        )
-                        OutlinedButton(onClick = onFinish, modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
-                            Text(stringResource(R.string.finish_recording))
-                        }
-                    }
-                }
+    RecordingMap(workout.id, observeTrack, insets, freshFix, details = {
+        warning()
+        Text(stringResource(R.string.recording_status, stringResource(workout.sport.label), stringResource(state)),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.bodyMedium)
+        if (interrupted) Text(stringResource(R.string.recovery_message))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Metric(R.string.active_time, duration(activeMillis))
+            Metric(R.string.distance, distance(workout.distanceMeters))
+            Metric(R.string.current_speed, speed(live?.speedMetersPerSecond?.takeIf { freshFix }))
+        }
+    }) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PrimaryRecordingButton(
+                label = if (live == null) R.string.resume_recording else R.string.pause_recording,
+                onClick = if (live == null) onResume else onPause,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedButton(onClick = onFinish, modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+                Text(stringResource(R.string.finish_recording))
             }
         }
     }

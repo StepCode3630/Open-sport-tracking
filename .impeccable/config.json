@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "app/src/main/assets/replay/index.html"
+        ],
+        "createdAt": "2026-12-10T09:31:18.145Z",
+        "reason": "Agent: the reported selector is in the vendored MapLibre geolocation control stylesheet. The replay never instantiates that control and draws its own position marker without a pulse."
+      }
+    ]
+  }
+}

@@ -12,6 +12,7 @@
 - In Map and Record, draw the map behind the controls and keep the tab bar visible over it. The 3D player fills the screen with its own back, playback, and recenter controls.
 - Import a standalone GPX from Profile and save it on the device as a completed workout.
 - Offer a constant-speed 3D flyover for GPX imports without usable timestamps. Identify recorded GPS speed and constant animation speed in the workout details and the player.
+- Animate GPS banner transitions and the recording controls, including closing the recording panel after a workout is saved.
 
 ## Confirmed product direction
 
@@ -30,10 +31,10 @@
 
 ## Animation proposals
 
-These ideas are saved for later consideration. Their implementation and priorities have not been confirmed.
+These ideas are saved for later consideration. The priorities are suggestions.
 
-- **High — GPS banner:** reveal the banner smoothly, transition from dark blue to gold with a checkmark when a fix arrives, then collapse it after the existing four-second confirmation.
-- **High — recording controls:** briefly transition the controls and statistics between start, pause, and resume states. After finishing, close the panel before opening the workout. Keep actions responsive during transitions.
+- **High — GPS banner (implemented):** reveal the banner smoothly, transition from dark blue to gold with a checkmark when a fix arrives, then collapse it after the existing four-second confirmation.
+- **High — recording controls (implemented):** briefly transition the controls and statistics between start, pause, and resume states. After finishing, close the panel before opening the workout. Keep actions responsive during transitions.
 - **Medium — completed workout:** frame the route on the map and reveal its gold line from start to finish when the workout opens. Keep the statistics immediately accessible.
 - **Medium — map search and location:** move the camera smoothly to a selected place or GPS position and briefly mark the destination. A map gesture interrupts the movement.
 - **Medium — navigation:** move the gold selection indicator to the selected tab and briefly transition the content while keeping navigation in place.

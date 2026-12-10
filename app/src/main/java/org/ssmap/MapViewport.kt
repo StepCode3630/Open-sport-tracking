@@ -1,6 +1,11 @@
 package org.ssmap
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -89,8 +94,14 @@ internal fun GpsSignalBanner(found: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        Icon(painterResource(if (found) R.drawable.ic_check else R.drawable.ic_locate), null, Modifier.size(18.dp), tint = foreground)
-        Text(stringResource(if (found) R.string.gps_signal_found else R.string.waiting_for_gps),
-            color = foreground, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
+        AnimatedContent(targetState = found, transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
+            label = "gps signal") { signalFound ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(if (signalFound) R.drawable.ic_check else R.drawable.ic_locate),
+                    null, Modifier.size(18.dp), tint = foreground)
+                Text(stringResource(if (signalFound) R.string.gps_signal_found else R.string.waiting_for_gps),
+                    color = foreground, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
+            }
+        }
     }
 }

@@ -3,6 +3,16 @@ package org.ssmap
 import android.net.Uri
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +64,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,6 +88,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -115,6 +127,7 @@ internal fun TrackerScreen(
     var showSportPicker by rememberSaveable { mutableStateOf(false) }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
     var finishingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val recordingPanel = remember { MutableTransitionState(true) }
     var tab by rememberSaveable { mutableStateOf(AppTab.RECORD) }
     val tabState = rememberSaveableStateHolder()
     val justFinished = saved?.history?.firstOrNull { it.id == finishingId }
@@ -135,12 +148,22 @@ internal fun TrackerScreen(
     }
     val recordBanner = visibleGpsSignal(freshFix.takeIf { activeRecording != null })
     val mapBanner = visibleGpsSignal(mapGpsSignalFound)
+    var lastOpenWorkout by remember { mutableStateOf<Workout?>(null) }
+    LaunchedEffect(saved?.open) {
+        if (saved?.open != null) lastOpenWorkout = saved?.open
+    }
 
-    LaunchedEffect(justFinished?.id, error) {
+    LaunchedEffect(justFinished?.id, error, tab) {
         if (justFinished != null) {
+            if (tab == AppTab.RECORD) {
+                recordingPanel.targetState = false
+                snapshotFlow { recordingPanel.isIdle && !recordingPanel.currentState }.first { it }
+            }
             selectedId = justFinished.id
             tab = AppTab.PROFILE
+            recordingPanel.targetState = true
         }
+        if (error != null) recordingPanel.targetState = true
         if (justFinished != null || error != null) finishingId = null
     }
     BackHandler(enabled = tab != AppTab.RECORD) {
@@ -156,11 +179,16 @@ internal fun TrackerScreen(
                     AppTab.RECORD -> recordBanner
                     AppTab.PROFILE -> null
                 }
-                val backdrop = when (signal) {
+                val targetBackdrop = when (signal) {
                     true -> colorResource(R.color.golden_bronze)
                     false -> colorResource(R.color.jet_black)
                     null -> Color.Transparent
                 }
+                var lastSignal by remember { mutableStateOf(false) }
+                LaunchedEffect(signal) {
+                    if (signal != null) lastSignal = signal
+                }
+                val backdrop by animateColorAsState(targetBackdrop, animationSpec = tween(220), label = "gps banner color")
                 val navigationShape = RoundedCornerShape(40.dp)
                 val barModifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 16.dp).widthIn(max = 500.dp)
                     .clip(navigationShape)
@@ -168,7 +196,11 @@ internal fun TrackerScreen(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
                     contentAlignment = Alignment.Center) {
                     Column(barModifier.fillMaxWidth().background(backdrop)) {
-                        if (signal != null) GpsSignalBanner(signal)
+                        AnimatedVisibility(visible = signal != null,
+                            enter = expandVertically(tween(220)) + fadeIn(tween(150)),
+                            exit = shrinkVertically(tween(180)) + fadeOut(tween(120))) {
+                            GpsSignalBanner(signal ?: lastSignal)
+                        }
                         NavigationBar(
                             modifier = Modifier.clip(navigationShape),
                             windowInsets = WindowInsets(0),
@@ -197,26 +229,29 @@ internal fun TrackerScreen(
                 when (tab) {
                     AppTab.MAP -> tabState.SaveableStateProvider(tab.name) { mapContent(insets) }
                     AppTab.RECORD -> {
-                        val open = saved?.open
+                        val open = saved?.open ?: lastOpenWorkout?.takeIf { finishingId == it.id }
                         val warning = error ?: R.string.recording_error.takeIf { saved?.readFailed == true }
                         val showWarning: @Composable () -> Unit = {
                             if (warning != null) RecordingWarning(warning, onDismissError, onOpenSettings)
                         }
-                        if (open == null) {
-                            val canStart = saved != null && saved?.readFailed != true
-                            RecordingMap(null, observeTrack, insets, details = if (warning != null || favorites.isNotEmpty()) {
-                                {
-                                    showWarning()
-                                    FavoriteSports(sport, favorites, { sport = it }, canStart)
+                        AnimatedVisibility(visibleState = recordingPanel,
+                            enter = fadeIn(tween(160)), exit = fadeOut(tween(180))) {
+                            if (open == null) {
+                                val canStart = saved != null && saved?.readFailed != true
+                                RecordingMap(null, observeTrack, insets, details = if (warning != null || favorites.isNotEmpty()) {
+                                    {
+                                        showWarning()
+                                        FavoriteSports(sport, favorites, { sport = it }, canStart)
+                                    }
+                                } else null) {
+                                    StartControls(sport, { showSportPicker = true }, onStart, canStart)
                                 }
-                            } else null) {
-                                StartControls(sport, { showSportPicker = true }, onStart, canStart)
-                            }
-                        } else {
-                            CurrentWorkout(open, activeRecording, now.value, freshFix, observeTrack, insets, onPause, onResume,
-                                warning = showWarning) {
-                                finishingId = open.id
-                                onFinish()
+                            } else {
+                                CurrentWorkout(open, activeRecording, now.value, freshFix, observeTrack, insets, onPause, onResume,
+                                    warning = showWarning) {
+                                    finishingId = open.id
+                                    onFinish()
+                                }
                             }
                         }
                     }
@@ -288,7 +323,7 @@ private fun RecordingMap(
         Surface(
             modifier = Modifier.align(Alignment.BottomCenter).padding(insets).padding(horizontal = 12.dp)
                 .padding(bottom = 8.dp).widthIn(max = 500.dp).fillMaxWidth()
-                .onSizeChanged { dockHeight = it.height },
+                .onSizeChanged { dockHeight = it.height }.animateContentSize(tween(220)),
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
             shadowElevation = 4.dp,
@@ -350,7 +385,9 @@ private fun PrimaryRecordingButton(label: Int, onClick: () -> Unit, modifier: Mo
         colors = ButtonDefaults.buttonColors(containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer),
         border = if (enabled) BorderStroke(1.dp, colors.primary) else null,
     ) {
-        Text(stringResource(label))
+        AnimatedContent(targetState = label, label = "recording action") { currentLabel ->
+            Text(stringResource(currentLabel))
+        }
     }
 }
 
@@ -379,9 +416,11 @@ private fun CurrentWorkout(
 
     RecordingMap(workout.id, observeTrack, insets, freshFix, details = {
         warning()
-        Text(stringResource(R.string.recording_status, stringResource(workout.sport.label), stringResource(state)),
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.bodyMedium)
+        AnimatedContent(targetState = state, label = "recording status",
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { currentState ->
+            Text(stringResource(R.string.recording_status, stringResource(workout.sport.label), stringResource(currentState)),
+                style = MaterialTheme.typography.bodyMedium)
+        }
         if (interrupted) Text(stringResource(R.string.recovery_message))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {

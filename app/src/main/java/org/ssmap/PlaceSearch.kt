@@ -55,7 +55,16 @@ import org.maplibre.geojson.Point
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-internal data class MapPlace(val label: String, val latitude: Double, val longitude: Double, val zoom: Double)
+internal data class MapPlace(
+    val label: String,
+    val latitude: Double,
+    val longitude: Double,
+    val zoom: Double,
+    val name: String = label,
+    val address: String = "",
+) {
+    val point: Point get() = Point.fromLngLat(longitude, latitude)
+}
 
 private val searchClient = OkHttpClient.Builder().callTimeout(12, TimeUnit.SECONDS).build()
 
@@ -83,13 +92,17 @@ internal fun parsePlaces(json: String): List<MapPlace> = FeatureCollection.fromJ
         "city", "town", "village" -> 12.0
         else -> 14.0
     }
-    MapPlace(label, point.latitude(), point.longitude(), zoom)
+    val details = listOf(address, listOf(field("postcode"), field("city")).filter(String::isNotBlank).joinToString(" "),
+        field("state"), field("country")).filter { it.isNotBlank() && it != name }.distinct().joinToString(", ")
+    MapPlace(label, point.latitude(), point.longitude(), zoom, name.ifBlank { label }, details)
 }.distinct()
 
 @Composable
 internal fun PlaceSearchBar(
     onSelect: (MapPlace) -> Unit,
     onToolbarHeight: (Int) -> Unit,
+    openForEndpoint: Boolean = false,
+    onDismiss: () -> Unit = {},
     tools: @Composable () -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -108,6 +121,11 @@ internal fun PlaceSearchBar(
         submitted = null
         results = null
         failed = false
+        onDismiss()
+    }
+
+    LaunchedEffect(openForEndpoint) {
+        if (openForEndpoint) expanded = true
     }
 
     fun submit() {
@@ -188,8 +206,8 @@ internal fun PlaceSearchBar(
                     LazyColumn(Modifier.heightIn(max = 260.dp)) {
                         items(results.orEmpty()) { place ->
                             Text(place.label, Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable {
-                                close()
                                 onSelect(place)
+                                close()
                             }.padding(horizontal = 16.dp, vertical = 12.dp))
                         }
                     }

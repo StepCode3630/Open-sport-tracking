@@ -40,11 +40,32 @@ internal fun Style.addTrackLayers(context: Context) {
 }
 
 internal fun Style.drawTrack(segments: List<List<Point>>) {
-    getSourceAs<GeoJsonSource>("route")?.setGeoJson(MultiLineString.fromLngLats(segments))
+    val source = getSourceAs<GeoJsonSource>("route") ?: return
+    if (segments.isEmpty()) source.setGeoJson(FeatureCollection.fromFeatures(emptyArray()))
+    else source.setGeoJson(MultiLineString.fromLngLats(segments))
 }
 
 internal fun Style.drawPosition(position: Point?) {
     val source = getSourceAs<GeoJsonSource>("gps-position") ?: return
     if (position == null) source.setGeoJson(FeatureCollection.fromFeatures(emptyArray()))
     else source.setGeoJson(position)
+}
+
+internal fun Style.addItineraryPins(context: Context) {
+    listOf("itinerary-departure" to R.color.jet_black, "itinerary-arrival" to R.color.golden_bronze)
+        .forEach { (id, color) ->
+            addSource(GeoJsonSource(id))
+            addLayerBelow(CircleLayer(id, id).withProperties(
+                circleColor(context.getColor(color)), circleRadius(8f),
+                circleStrokeColor(context.getColor(R.color.white)), circleStrokeWidth(2f),
+            ), "current-position")
+        }
+}
+
+internal fun Style.drawItineraryPins(departure: Point?, arrival: Point?) {
+    val empty = FeatureCollection.fromFeatures(emptyArray())
+    listOf("itinerary-departure" to departure, "itinerary-arrival" to arrival).forEach { (id, point) ->
+        val source = getSourceAs<GeoJsonSource>(id)
+        if (point == null) source?.setGeoJson(empty) else source?.setGeoJson(point)
+    }
 }

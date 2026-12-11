@@ -102,12 +102,13 @@ interface WorkoutDao {
 }
 
 @Database(
-    entities = [Workout::class, TrackPoint::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    entities = [Workout::class, TrackPoint::class, SavedItinerary::class],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class WorkoutDatabase : RoomDatabase() {
     abstract fun workouts(): WorkoutDao
+    internal abstract fun itineraries(): ItineraryDao
 }
 
 class TrackingApp : Application() {

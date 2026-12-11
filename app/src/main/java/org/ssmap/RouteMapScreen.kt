@@ -1,7 +1,9 @@
 package org.ssmap
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -26,6 +28,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -61,19 +66,39 @@ internal fun RouteMapScreen(
     onRetryMap: () -> Unit,
     onViewRegion: (OfflineRegion) -> Unit,
     onDeleteRegion: (OfflineRegion) -> Unit,
+    planner: ItineraryPlanner,
+    frameRequest: Int,
+    onFrameItinerary: () -> Unit,
     onVisitPlace: (MapPlace) -> Unit,
 ) {
     var showRegions by rememberSaveable { mutableStateOf(false) }
     var showTools by rememberSaveable { mutableStateOf(false) }
     var toolbarHeight by remember { mutableIntStateOf(0) }
+    var panelHeight by remember { mutableIntStateOf(0) }
+    val endpointSearch = planner.picker?.second == EndpointPicker.SEARCH
+    val panelVisible = planner.isOpen && !endpointSearch
     val toolbarOffset = with(LocalDensity.current) { toolbarHeight.toDp() } + 16.dp
-    FrameMapViewport(mapView, insets, topControls = toolbarOffset, bottomControls = 8.dp)
+    val panelOffset = with(LocalDensity.current) { if (panelVisible) panelHeight.toDp() else 0.dp }
+    BackHandler(enabled = panelVisible) {
+        if (planner.picker != null) planner.cancelPicking() else planner.close()
+    }
+    FrameMapViewport(mapView, insets, topControls = toolbarOffset, bottomControls = panelOffset + 8.dp)
+    LaunchedEffect(mapReady, frameRequest, panelHeight > 0, panelVisible) {
+        if (mapReady && panelVisible && panelHeight > 0 && planner.preview != null && !planner.following) {
+            withFrameNanos { }
+            onFrameItinerary()
+        }
+    }
     Box(Modifier.fillMaxSize()) {
         AndroidView(factory = { mapView }, modifier = Modifier.matchParentSize())
-        Box(Modifier.matchParentSize().padding(insets).consumeWindowInsets(insets).imePadding().padding(12.dp)) {
+        BoxWithConstraints(Modifier.matchParentSize().padding(insets).consumeWindowInsets(insets).imePadding().padding(12.dp)) {
+            val panelMaxHeight = maxHeight * 0.56f
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = 500.dp).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PlaceSearchBar(onSelect = onVisitPlace, onToolbarHeight = { toolbarHeight = it }) {
+                PlaceSearchBar(
+                    onSelect = onVisitPlace, onToolbarHeight = { toolbarHeight = it }, openForEndpoint = endpointSearch,
+                    onDismiss = { if (endpointSearch) planner.cancelPicking() },
+                ) {
                     Box {
                         MapIconButton(R.drawable.ic_map_tools, R.string.map_tools, { showTools = true })
                         DropdownMenu(expanded = showTools, onDismissRequest = { showTools = false }) {
@@ -112,7 +137,17 @@ internal fun RouteMapScreen(
                     }
                 }
             }
-            MapIconButton(R.drawable.ic_locate, R.string.route_map_locate, onLocate, Modifier.align(Alignment.BottomEnd))
+            Column(
+                Modifier.align(Alignment.BottomCenter).widthIn(max = 500.dp).fillMaxWidth(),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                MapIconButton(R.drawable.ic_locate, R.string.route_map_locate, onLocate)
+                if (panelVisible) {
+                    ItineraryPanel(planner, Modifier.fillMaxWidth().heightIn(max = panelMaxHeight)
+                        .onSizeChanged { panelHeight = it.height })
+                }
+            }
         }
     }
 

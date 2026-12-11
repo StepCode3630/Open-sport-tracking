@@ -12,6 +12,7 @@
 - In Map and Record, draw the map behind the controls and keep the tab bar visible over it. The 3D player fills the screen with its own back, playback, and recenter controls.
 - Import a standalone GPX from Profile and save it on the device as a completed workout.
 - Offer a constant-speed 3D flyover for GPX imports without usable timestamps. Identify recorded GPS speed and constant animation speed in the workout details and the player.
+- Show a place card with address and straight-line distance in Map. Plan a route from GPS, a place, or a map point, swap endpoints, and calculate online with Bike or On foot profiles during the trial. Save the route on the phone in Profile → Itineraries and reopen it for offline GPS following.
 - Animate GPS banner transitions and the recording controls, including closing the recording panel after a workout is saved.
 
 ## Confirmed product direction
@@ -52,5 +53,5 @@ Prioritizing offline route following for a broader release is a hypothesis from 
 ## Open decisions before implementation
 
 - Decide whether to add terrain downloads for offline 3D playback in a later release.
-- Confirm when to add the period dashboard, route calculation, and GPX export.
+- Confirm when to add the period dashboard, offline route calculation, and GPX export.
 - Evaluate local routing and place search. BRouter is a candidate for cycling routes.

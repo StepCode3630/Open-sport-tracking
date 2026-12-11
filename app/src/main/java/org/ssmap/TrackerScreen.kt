@@ -116,6 +116,8 @@ internal fun TrackerScreen(
     onOpenSettings: (Int) -> Unit,
     mapGpsSignalFound: Boolean?,
     mapContent: @Composable (PaddingValues) -> Unit,
+    itineraries: Flow<List<ItinerarySummary>>,
+    onOpenItinerary: (Long) -> Unit,
     changeWorkoutSport: suspend (Long, Sport) -> Int,
     deleteWorkout: suspend (Long) -> Int,
     importWorkout: suspend (Uri, Sport) -> Long,
@@ -269,6 +271,11 @@ internal fun TrackerScreen(
                         onSelect = { selectedId = it },
                         observeTrack = observeTrack,
                         onOpenReplay = onOpenReplay,
+                        itineraries = itineraries,
+                        onOpenItinerary = { id ->
+                            onOpenItinerary(id)
+                            tab = AppTab.MAP
+                        },
                         changeWorkoutSport = changeWorkoutSport,
                         deleteWorkout = deleteWorkout,
                         importWorkout = importWorkout,

@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
         }.distinctUntilChanged().catch {
             emit(SavedWorkouts(null, emptyList(), readFailed = true))
         }
+        val itineraries = app.database.itineraries().observeList()
         val preferences = getPreferences(MODE_PRIVATE)
         val favoriteNames = preferences.getStringSet(FAVORITE_SPORTS, emptySet()).orEmpty()
         setContent {
@@ -72,6 +73,8 @@ class MainActivity : ComponentActivity() {
                 onOpenSettings = ::openSettings,
                 mapGpsSignalFound = routeMap.gpsSignalFound,
                 mapContent = { insets -> routeMap.Content(insets) },
+                itineraries = itineraries,
+                onOpenItinerary = routeMap::openItinerary,
                 changeWorkoutSport = dao::updateFinishedSport,
                 deleteWorkout = dao::deleteFinishedWorkout,
                 importWorkout = ::importWorkout,

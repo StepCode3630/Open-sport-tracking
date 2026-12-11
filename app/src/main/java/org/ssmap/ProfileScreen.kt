@@ -1,6 +1,7 @@
 package org.ssmap
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -46,6 +47,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -62,10 +64,46 @@ internal fun ProfileScreen(
     onSelect: (Long?) -> Unit,
     observeTrack: (Long) -> Flow<List<TrackPoint>>,
     onOpenReplay: (Long) -> Unit,
+    itineraries: Flow<List<ItinerarySummary>>,
+    onOpenItinerary: (Long) -> Unit,
     changeWorkoutSport: suspend (Long, Sport) -> Int,
     deleteWorkout: suspend (Long) -> Int,
     importWorkout: suspend (Uri, Sport) -> Long,
 ) {
+    var showItineraries by rememberSaveable { mutableStateOf(false) }
+    if (showItineraries) {
+        val routes by itineraries.collectAsStateWithLifecycle(initialValue = null)
+        BackHandler { showItineraries = false }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item {
+                TextButton(onClick = { showItineraries = false }) { Text(stringResource(R.string.tab_profile)) }
+                Heading(stringResource(R.string.itineraries))
+            }
+            when {
+                routes == null -> item { Text(stringResource(R.string.loading)) }
+                routes.orEmpty().isEmpty() -> item { Text(stringResource(R.string.itineraries_empty)) }
+            }
+            items(routes.orEmpty(), key = { it.id }) { route ->
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.itinerary_between, route.departure, route.arrival)) },
+                    supportingContent = {
+                        Text(stringResource(R.string.recording_status, stringResource(route.profile.label),
+                            distance(route.distanceMeters)))
+                    },
+                    trailingContent = {
+                        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null,
+                            modifier = Modifier.size(20.dp))
+                    },
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                        .clickable(role = Role.Button) { onOpenItinerary(route.id) },
+                )
+            }
+        }
+        return
+    }
+
     val selected = saved?.history?.firstOrNull { it.id == selectedId }
     var action by rememberSaveable(selectedId) { mutableStateOf<WorkoutAction?>(null) }
     var newSport by rememberSaveable(selectedId) { mutableStateOf<Sport?>(null) }
@@ -142,6 +180,18 @@ internal fun ProfileScreen(
                 Button(onClick = { openGpx.launch(arrayOf("*/*")) }, enabled = !busy) {
                     Text(stringResource(R.string.gpx_import))
                 }
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.itineraries)) },
+                    trailingContent = {
+                        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null,
+                            modifier = Modifier.size(20.dp))
+                    },
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                        .clickable(role = Role.Button) { showItineraries = true },
+                )
             }
             item { Heading(stringResource(R.string.history), compact = true) }
             if (saved == null) item { Text(stringResource(R.string.loading)) }

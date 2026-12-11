@@ -6,6 +6,7 @@ let map;
 let current;
 let terrainFailed = false;
 let following = true;
+window.replayMotionEnabled = new URLSearchParams(window.location.search).get('motion') !== '0';
 let viewportInsets = { top: 0, bottom: 0, left: 0, right: 0 };
 
 window.updateReplayPosition = (longitude, latitude) => {
@@ -16,7 +17,7 @@ window.updateReplayPosition = (longitude, latitude) => {
 
 window.recenterReplayMap = () => {
   following = true;
-  if (current) map?.jumpTo({ center: current });
+  if (current) map?.easeTo({ center: current, duration: window.replayMotionEnabled ? 700 : 0 });
 };
 
 window.setReplayInsets = (top, bottom, left, right) => {
@@ -112,7 +113,8 @@ async function loadReplayMap() {
     });
   }
   map = new maplibregl.Map({
-    container: 'map', style, center: current, zoom: 14.5, pitch: online ? 62 : 0,
+    container: 'map', style, center: current, zoom: window.replayMotionEnabled ? 12.5 : 14.5,
+    pitch: window.replayMotionEnabled ? 0 : (online ? 62 : 0),
     bearing: -20,
   });
   map.setPadding(viewportInsets);
@@ -129,7 +131,8 @@ async function loadReplayMap() {
     }
   });
   map.once('style.load', () => {
-    window.updateReplayPosition(...current);
+    map.easeTo({ center: current, zoom: 14.5, pitch: online ? 62 : 0,
+      duration: window.replayMotionEnabled ? 900 : 0 });
     if (online) {
       map.once('idle', () => { if (!terrainFailed) statusLabel.hidden = true; });
     } else {

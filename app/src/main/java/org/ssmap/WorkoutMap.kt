@@ -1,6 +1,7 @@
 package org.ssmap
 
 import android.net.ConnectivityManager
+import android.animation.ValueAnimator
 import android.net.Network
 import android.net.NetworkCapabilities
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -139,12 +140,31 @@ internal fun WorkoutMap(
             style = loaded
         }
     }
-    LaunchedEffect(style, track.segments) { style?.drawTrack(track.segments) }
+    LaunchedEffect(style, track.segments) {
+        val loaded = style ?: return@LaunchedEffect
+        if (preview && track.segments.isNotEmpty() && ValueAnimator.areAnimatorsEnabled()) {
+            val count = track.segments.sumOf { it.size }
+            val started = android.os.SystemClock.elapsedRealtime()
+            do {
+                val fraction = ((android.os.SystemClock.elapsedRealtime() - started) / 900f).coerceIn(0f, 1f)
+                var remaining = (count * fraction).toInt()
+                val partial = track.segments.mapNotNull { segment ->
+                    val size = remaining.coerceIn(0, segment.size)
+                    remaining -= size
+                    segment.take(size).takeIf { it.size >= 2 }
+                }
+                loaded.drawTrack(partial)
+                kotlinx.coroutines.delay(32)
+            } while (fraction < 1f)
+        }
+        loaded.drawTrack(track.segments)
+    }
     LaunchedEffect(style, track.position, freshFix) { style?.drawPosition(track.position.takeIf { freshFix }) }
     LaunchedEffect(map, location, follow, routeBounds) {
         val ready = map ?: return@LaunchedEffect
         if (routeBounds != null && !centered) {
-            ready.moveCamera(CameraUpdateFactory.newLatLngBounds(routeBounds, previewPadding))
+            val framing = CameraUpdateFactory.newLatLngBounds(routeBounds, previewPadding)
+            if (ValueAnimator.areAnimatorsEnabled()) ready.animateCamera(framing, 600) else ready.moveCamera(framing)
             centered = true
         } else if (!preview && location != null && (follow || !centered)) {
             ready.moveCamera(if (centered) CameraUpdateFactory.newLatLng(location)

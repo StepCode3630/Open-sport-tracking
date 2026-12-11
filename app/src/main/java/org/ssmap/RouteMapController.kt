@@ -1,6 +1,7 @@
 package org.ssmap
 
 import android.Manifest
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -32,6 +33,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.maplibre.android.camera.CameraPosition
@@ -54,6 +57,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     private var map: MapLibreMap? = null
     private var route = emptyList<List<RoutePoint>>()
     private var position: Location? = null
+    private var placeMarkerJob: Job? = null
     private var trackingRequested = false
     private var centerOnFix = false
     private var frameRoute = true
@@ -148,7 +152,13 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                 centerOnFix = false
                 frameRoute = false
                 val target = CameraUpdateFactory.newLatLngZoom(LatLng(place.latitude, place.longitude), place.zoom)
-                map?.moveCamera(target)
+                if (ValueAnimator.areAnimatorsEnabled()) map?.animateCamera(target, 700) else map?.moveCamera(target)
+                map?.style?.drawPosition(Point.fromLngLat(place.longitude, place.latitude))
+                placeMarkerJob?.cancel()
+                placeMarkerJob = activity.lifecycleScope.launch {
+                    delay(3_000)
+                    map?.style?.drawPosition(position?.let { Point.fromLngLat(it.longitude, it.latitude) })
+                }
             },
         )
     }
@@ -273,7 +283,8 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
         updatePosition(location)
         if (centerOnFix && mapReady) {
             centerOnFix = false
-            map?.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(location.latitude, location.longitude), 15.0))
+            val target = CameraUpdateFactory.newLatLngZoom(LatLng(location.latitude, location.longitude), 15.0)
+            if (ValueAnimator.areAnimatorsEnabled()) map?.animateCamera(target, 700) else map?.moveCamera(target)
         }
     }
 

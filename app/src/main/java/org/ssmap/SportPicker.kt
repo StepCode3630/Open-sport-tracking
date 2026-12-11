@@ -1,6 +1,8 @@
 package org.ssmap
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -56,6 +59,8 @@ internal fun SportPicker(
             }
             items(matches, key = { (sport, _) -> sport.name }) { (sport, label) ->
                 val favorite = sport in favorites
+                val scale by animateFloatAsState(if (favorite) 1f else 0.999f,
+                    animationSpec = keyframes { durationMillis = 220; 1.22f at 100 }, label = "favorite")
                 ListItem(
                     headlineContent = { Text(label) },
                     leadingContent = {
@@ -66,7 +71,8 @@ internal fun SportPicker(
                     trailingContent = {
                         IconToggleButton(checked = favorite, onCheckedChange = { onToggleFavorite(sport) }) {
                             Icon(painterResource(if (favorite) R.drawable.ic_star else R.drawable.ic_star_outline),
-                                stringResource(if (favorite) R.string.remove_favorite_sport else R.string.add_favorite_sport, label))
+                                stringResource(if (favorite) R.string.remove_favorite_sport else R.string.add_favorite_sport, label),
+                                modifier = Modifier.scale(scale))
                         }
                     },
                     modifier = Modifier.selectable(selected = sport == selected, role = Role.RadioButton,

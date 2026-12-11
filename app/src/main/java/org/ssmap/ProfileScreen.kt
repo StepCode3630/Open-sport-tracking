@@ -22,11 +22,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import org.xmlpull.v1.XmlPullParserException
 import java.io.IOException
 
@@ -69,6 +72,13 @@ internal fun ProfileScreen(
     var pendingGpx by rememberSaveable { mutableStateOf<Uri?>(null) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    var importedId by rememberSaveable { mutableStateOf<Long?>(null) }
+    LaunchedEffect(importedId) {
+        if (importedId != null) {
+            delay(4_000)
+            importedId = null
+        }
+    }
     val scope = rememberCoroutineScope()
     val openGpx = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -104,6 +114,10 @@ internal fun ProfileScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (selected != null) {
             item(key = selected.id) {
+                if (selected.id == importedId) {
+                    Text(stringResource(R.string.gpx_import_success), color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                }
                 WorkoutDetails(selected, observeTrack, onBack = { onSelect(null) }, onOpenReplay = { onOpenReplay(selected.id) }) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = {
@@ -178,6 +192,10 @@ internal fun ProfileScreen(
             Column(Modifier.selectableGroup()) {
                 if (currentAction != WorkoutAction.DELETE) {
                     if (importing) Text(stringResource(R.string.gpx_import_sport))
+                    if (importing && busy) {
+                        Text(stringResource(R.string.gpx_import_loading), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                    }
                     Sport.entries.forEach { sport ->
                         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
                             .selectable(newSport == sport, enabled = !busy, role = Role.RadioButton) { newSport = sport },
@@ -212,6 +230,7 @@ internal fun ProfileScreen(
                     }
                     WorkoutAction.IMPORT -> if (gpx != null && sport != null) submit {
                         val id = importWorkout(gpx, sport)
+                        importedId = id
                         pendingGpx = null
                         onSelect(id)
                         true

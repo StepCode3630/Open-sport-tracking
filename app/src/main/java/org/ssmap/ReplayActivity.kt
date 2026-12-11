@@ -1,6 +1,7 @@
 package org.ssmap
 
 import android.annotation.SuppressLint
+import android.animation.ValueAnimator
 import android.os.Bundle
 import android.os.SystemClock
 import android.webkit.WebResourceRequest
@@ -261,10 +262,10 @@ class ReplayActivity : ComponentActivity() {
             }
 
             override fun onPageFinished(view: WebView, url: String) {
-                if (url == REPLAY_URL) onLoaded()
+                if (url.startsWith("$REPLAY_URL?")) onLoaded()
             }
         }
-        loadUrl(REPLAY_URL)
+        loadUrl("$REPLAY_URL?motion=${if (ValueAnimator.areAnimatorsEnabled()) 1 else 0}")
     }
 
     companion object {

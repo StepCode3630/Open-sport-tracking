@@ -8,6 +8,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -70,6 +71,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
@@ -132,6 +134,11 @@ internal fun TrackerScreen(
     val tabState = rememberSaveableStateHolder()
     val justFinished = saved?.history?.firstOrNull { it.id == finishingId }
     val mapTab = tab != AppTab.PROFILE
+    val tabOpacity = remember { Animatable(1f) }
+    LaunchedEffect(tab) {
+        tabOpacity.snapTo(0.65f)
+        tabOpacity.animateTo(1f, tween(180))
+    }
     val activeRecording = live?.takeIf { it.workoutId == saved?.open?.id }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val now = produceState(SystemClock.elapsedRealtime(), activeRecording?.segmentStartedAt, lifecycle) {
@@ -225,7 +232,8 @@ internal fun TrackerScreen(
                 }
             },
         ) { insets ->
-            Box(Modifier.fillMaxSize().then(if (mapTab) Modifier else Modifier.padding(insets))) {
+            Box(Modifier.fillMaxSize().then(if (mapTab) Modifier else Modifier.padding(insets))
+                .graphicsLayer { alpha = tabOpacity.value }) {
                 when (tab) {
                     AppTab.MAP -> tabState.SaveableStateProvider(tab.name) { mapContent(insets) }
                     AppTab.RECORD -> {

@@ -81,6 +81,7 @@
     <string name="gpx_import_sport">Choisis le sport de cette sortie.</string>
     <string name="gpx_import_confirm">Importer la sortie</string>
     <string name="gpx_import_loading">Importation…</string>
+    <string name="gpx_import_success">Sortie importée</string>
     <string name="gpx_import_error">Impossible d’importer ce fichier. Vérifie qu’il contient un tracé GPX valide et que le téléphone dispose d’assez d’espace.</string>
     <string name="gpx_import_date">Importée le %1$s</string>
     <string name="offline_map_download">Télécharger cette zone</string>

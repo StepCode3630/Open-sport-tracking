@@ -205,12 +205,14 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
         position?.let(::updatePosition)
     }
 
-    private fun frameItinerary() {
+    private fun frameItinerary(padding: IntArray) {
         val points = planner.line?.coordinates().orEmpty()
         if (points.size < 2) return
         val bounds = LatLngBounds.Builder()
         points.forEach { bounds.include(LatLng(it.latitude(), it.longitude())) }
-        showBounds(bounds.build())
+        map?.moveCamera(CameraUpdateFactory.newLatLngBounds(
+            bounds.build(), padding[0], padding[1], padding[2], padding[3],
+        ))
     }
 
     private fun loadRoute(uri: Uri?) {

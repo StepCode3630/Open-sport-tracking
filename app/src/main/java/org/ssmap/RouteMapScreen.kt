@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -68,7 +69,7 @@ internal fun RouteMapScreen(
     onDeleteRegion: (OfflineRegion) -> Unit,
     planner: ItineraryPlanner,
     frameRequest: Int,
-    onFrameItinerary: () -> Unit,
+    onFrameItinerary: (IntArray) -> Unit,
     onVisitPlace: (MapPlace) -> Unit,
 ) {
     var showRegions by rememberSaveable { mutableStateOf(false) }
@@ -83,10 +84,19 @@ internal fun RouteMapScreen(
         if (planner.picker != null) planner.cancelPicking() else planner.close()
     }
     FrameMapViewport(mapView, insets, topControls = toolbarOffset, bottomControls = panelOffset + 8.dp)
-    LaunchedEffect(mapReady, frameRequest, panelHeight > 0, panelVisible) {
+    val direction = LocalLayoutDirection.current
+    val density = LocalDensity.current
+    LaunchedEffect(mapReady, frameRequest, panelHeight, toolbarHeight, insets, panelVisible) {
         if (mapReady && panelVisible && panelHeight > 0 && planner.preview != null && !planner.following) {
             withFrameNanos { }
-            onFrameItinerary()
+            onFrameItinerary(with(density) {
+                intArrayOf(
+                    (insets.calculateLeftPadding(direction) + 24.dp).roundToPx(),
+                    (insets.calculateTopPadding() + toolbarOffset + 24.dp).roundToPx(),
+                    (insets.calculateRightPadding(direction) + 24.dp).roundToPx(),
+                    (insets.calculateBottomPadding() + panelOffset + 64.dp).roundToPx(),
+                )
+            })
         }
     }
     Box(Modifier.fillMaxSize()) {

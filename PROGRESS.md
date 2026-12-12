@@ -14,12 +14,12 @@ Base `29f43ee` on main. Preserve existing local changes in `app/build.gradle.kts
 | V1-E | Done | Lead | V0-P (8d8cf8c) | Estimated size in ReplayOptions, remaining time in ReplayActivity, calculations and tests in ReplayVideo and ReplayVideoTest, French strings. Use target bitrate and elapsed time after the first frame to exclude setup. Build and 31 tests passed, lint 0 errors / 16 warnings. |
 | V1-D | Active | Lead | V0-P | Isolated Samsung tests and MP4 verification. Temporary package `org.ssmap.videoevalxrvukis6`, workspace `/tmp/ost-v1.XrVukis6`. Verify installation before resuming and remove this package after testing. |
 | V1-R | Active | Lead + A | V1-A, V1-D | Fixed stopped camera in replay.js, Node test scripts/test-replay-video.cjs passed. V1-E checkpoint b4332a8. Verify interruptions, cache, saving and player recovery. |
-| V2/V3 | Active | Lead + A | V1-R camera | Isolate video map, use frame-driven scenes and dimensions. A owns JS, CSS and Node test. Lead owns Kotlin and Compose. |
-| V4 | Pending | Lead | V3 | Four customizable presets. |
+| V2/V3 | Implemented | Lead + A | V1-R camera | Isolate video map, use frame-driven scenes and dimensions. A owns JS, CSS and Node test. Lead owns Kotlin and Compose. |
+| V4 | Implemented | Lead | V3 | Four customizable presets. |
 | V5A–D | Implemented | B (memories_b) | V1 baseline | Memory*.kt, memories.xml, Room v4. Private bounded JPEG in DB with cascade deletion and no gallery edits. |
 | V5E | Implemented | C (map_c) | V5 data contract | RouteMapController, RouteMapScreen, MapMemories*, map_memories.xml. |
-| V5F/V6 | Pending | Lead + B | V3, V5D | Named presentation settings in Room, photo selection, preview. |
-| V7 | Pending | Lead | V6 | Filter before any render and share the reviewed file. |
+| V5F/V6 | Implemented | Lead + B | V3, V5D | Named presentation settings in Room, photo selection, preview. |
+| V7 | Implemented | Lead | V6 | Filter before any render and share the reviewed file. |
 | V8A/V8B | Waiting | Lead | V1-D | Evaluate lifecycle separately. Implementation conditional on feasibility and user approval. |
 
 ## Decisions and next action
@@ -39,3 +39,8 @@ First campaign stopped by user and test app removed. User resumed and reauthoriz
 
 V5A–D and Room persistence for V6 integrated. MemoryDao, MemoryPhotos, MemoryTrack, MemoryEditor, MemoryGallery, WorkoutDatabase, schema 4, manifest, TrackerScreen, memories.xml, MemoryPhotosTest. Room schema generation, debug APK, all 46 tests and JS checks passed. Lint has 0 errors and 20 warnings (including framework ExifInterface). Verified v3 to v4 generated SQL and cascades on synthetic SQLite data. Device migration, UI and export checks pending. B finished. C fixed off-grid holds, distinct points at equal timestamps and Mercator crossings. A completed JS and prepared isolated Android fixture under newtest. No agents currently writing code.
 - V5E map integration follows bda6453. MapMemories*, RouteMapController and RouteMapScreen, map_memories.xml, MapMemoriesTest. Three filter tests passed. On-device map taps pending.
+
+### Resume after interrupted session
+
+V5E committed cb42b77. Verified existing V1-D B1, B10 and retry B040 with FFprobe decoded counts 450, 900 and 1,800. B040 on the baseline APK took 516.599 s for 60 s of video, 37,471,639 bytes. The interrupted monitor was no longer running. Lead restarted only new trials. Two temporary phone packages to remove: org.ssmap.videoevalxrvukis6 (baseline), org.ssmap.videonewtestxrvu (newtest). V9-D P/L/S/B logs and files under /tmp/ost-v1.XrVukis6/newtest. C assigned V9-UI on the read-only emulator only. V1-D B100, B160, F10, H10 still pending. A and B finished. No push.
+- V9-D Samsung P passed actual Room v3 to v4 migration, reopen, deletion cascade, two presentations and two memories. MP4 720×1280, H.264, 540 frames, 18 s, 63.055 s render. Visual sample confirmed intro, title, logo, highlighted ride, synthetic JPEG with caption, note and summary. V9-UI emulator checks in progress.

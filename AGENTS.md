@@ -6,7 +6,7 @@
 
 Read the [product context](docs/product-context.md) before changing scope. The [survey responses](docs/forms/FormsAnswers.csv) inform priorities. The survey generator is [sondage-google-forms.gs](docs/forms/sondage-google-forms.gs).
 
-For replay video work, read the [execution plan](docs/replay-plan.md) and [progress log](PROGRESS.md) first. Reconcile them with Git, partial changes and test evidence before resuming. Keep the log current at assignments, decisions, test results and checkpoints. Restart only needed agents and preserve verified work.
+For replay video work, read the [execution plan](docs/replay-plan.md) and [progress log](PROGRESS.md) first. Reconcile them with Git, partial changes and test evidence before resuming. Keep the log current at assignments, decisions, test results and checkpoints. Restart only needed agents and preserve verified work. See the [export notes](docs/replay-video.md) for the Android and WebView rendering path, device measurements and MP4 checks.
 
 ## Language
 
@@ -26,6 +26,8 @@ Follow applicable repository instructions and match existing code style. Use rel
 
 - Follow the [README](README.md) for Android SDK and JDK setup, emulator and phone previews, and the GPS smoke test.
 - From the repository root, run `./gradlew :app:assembleDebug` to build the debug APK and `./gradlew :app:testDebugUnitTest :app:lintDebug` to run unit tests and Android Lint.
+- For the [replay assets](app/src/main/assets/replay/), run `node --check app/src/main/assets/replay/replay.js` and `node scripts/test-replay-video.cjs`. The Node tests use a simulated map. Report hardware checks separately.
+- Preserve existing [Room schemas](app/schemas/org.ssmap.WorkoutDatabase/) and verify migrations against stored activities before changing the database version.
 - From the repository root, run `node --check < docs/forms/sondage-google-forms.gs` to check the survey generator's JavaScript syntax. Use Google Apps Script to run the generator.
 
 ## Git and pull requests

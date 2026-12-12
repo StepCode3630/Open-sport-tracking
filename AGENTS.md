@@ -6,6 +6,8 @@
 
 Read the [product context](docs/product-context.md) before changing scope. The [survey responses](docs/forms/FormsAnswers.csv) inform priorities. The survey generator is [sondage-google-forms.gs](docs/forms/sondage-google-forms.gs).
 
+For replay video work, read the [execution plan](docs/replay-plan.md) and [progress log](PROGRESS.md) first. Reconcile them with Git, partial changes and test evidence before resuming. Keep the log current at assignments, decisions, test results and checkpoints. Restart only needed agents and preserve verified work.
+
 ## Language
 
 Use English for repository instructions, code identifiers and comments, tests, technical documentation, commit messages, and pull requests. Preserve the French survey and use French for the initial app interface.

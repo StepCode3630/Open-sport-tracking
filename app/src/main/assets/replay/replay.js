@@ -292,3 +292,50 @@ async function loadReplayMap() {
 loadReplayMap().catch(() => {
   statusLabel.textContent = 'La carte 3D est indisponible sur cet appareil.';
 });
+
+window.prepareReplayImage = details => {
+  window.replayImage = null;
+  following = true;
+  frameRoute(0);
+  // Read WebGL pixels in the render callback, before the drawing buffer is cleared.
+  const deadline = performance.now() + 3000;
+  function capture() {
+    if (!overview || !following) {
+      window.replayImage = '';
+      return;
+    }
+    if (!map.areTilesLoaded() && performance.now() < deadline) {
+      setTimeout(renderPhoto, 100);
+      return;
+    }
+    const photo = document.createElement('canvas');
+    const { top, bottom } = viewportInsets;
+    const height = innerHeight - top - bottom;
+    if (height <= 0) return;
+    photo.width = 1080;
+    const mapHeight = Math.round(photo.width * height / innerWidth);
+    photo.height = mapHeight + 240;
+    const ctx = photo.getContext('2d');
+    ctx.fillStyle = '#242f40';
+    ctx.fillRect(0, 0, photo.width, photo.height);
+    for (const layer of [map.getCanvas(), trace]) {
+      const scale = layer.height / innerHeight;
+      ctx.drawImage(layer, 0, top * scale, layer.width, height * scale, 0, 0, photo.width, mapHeight);
+    }
+    ctx.fillStyle = '#cca43b';
+    ctx.font = 'bold 48px sans-serif';
+    ctx.fillText(details.slice(0, 2).join(' · '), 40, mapHeight + 68, 1000);
+    ctx.fillStyle = '#fff';
+    ctx.font = '38px sans-serif';
+    ctx.fillText(details.slice(2).join('   ·   '), 40, mapHeight + 134, 1000);
+    ctx.font = '22px sans-serif';
+    ctx.fillText('Open sport tracking   ·   OpenFreeMap © OpenMapTiles © OpenStreetMap contributors   ·   Mapterhorn',
+      40, mapHeight + 205, 1000);
+    window.replayImage = photo.toDataURL('image/jpeg', 0.93);
+  }
+  function renderPhoto() {
+    map.once('render', capture);
+    map.triggerRepaint();
+  }
+  renderPhoto();
+};

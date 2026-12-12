@@ -48,6 +48,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -66,6 +67,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.maplibre.geojson.MultiLineString
@@ -220,7 +222,31 @@ class ReplayActivity : ComponentActivity() {
                             ReplayTimeline(replay, time, frame, sliderInteractions) { time = it }
                         }
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            IconButton(onClick = { time = 0 }, enabled = time > 0,
+                            if (finished) {
+                                val scope = rememberCoroutineScope()
+                                var sharing by remember { mutableStateOf(false) }
+                                val details = listOfNotNull(
+                                    stringResource(loaded.sport.label), distance(frame.distanceMeters),
+                                    if (!replay.constantSpeed) duration(duration) else null,
+                                    if (!replay.constantSpeed) speed(frame.distanceMeters * 1000 / duration) else null,
+                                    if (showElevation) getString(R.string.replay_share_gain, elevation(frame)) else null,
+                                )
+                                TextButton(
+                                    onClick = {
+                                        val view = webView ?: return@TextButton
+                                        sharing = true
+                                        scope.launch {
+                                            try {
+                                                shareReplay(view, details)
+                                            } finally {
+                                                sharing = false
+                                            }
+                                        }
+                                    },
+                                    enabled = mapReady && !sharing,
+                                    modifier = Modifier.align(Alignment.CenterStart),
+                                ) { Text(stringResource(R.string.replay_share)) }
+                            } else IconButton(onClick = { time = 0 }, enabled = time > 0,
                                 modifier = Modifier.align(Alignment.CenterStart)) {
                                 Icon(painterResource(R.drawable.ic_replay_restart), stringResource(R.string.replay_reset))
                             }

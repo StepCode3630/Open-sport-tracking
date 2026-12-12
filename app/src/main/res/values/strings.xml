@@ -140,4 +140,7 @@
     <string name="offline_map_unavailable">Fond de carte indisponible. Vérifie ta connexion ou ouvre une zone téléchargée.</string>
     <string name="offline_map_retry">Recharger la carte</string>
     <string name="replay_finished">Bilan de la sortie</string>
+    <string name="replay_share">Partager</string>
+    <string name="replay_share_gain">D+ %1$s</string>
+    <string name="replay_share_error">Impossible de préparer l’image. Réessaie après le chargement de la carte.</string>
 </resources>

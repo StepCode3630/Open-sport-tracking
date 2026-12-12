@@ -18,8 +18,18 @@ function showFailure(message) {
 let following = true;
 let overhead = false;
 let events;
+let videoPort;
 window.addEventListener('message', event => {
-  if (event.data !== 'replay' || !event.ports.length) return;
+  if (!event.ports.length) return;
+  if (event.data === 'video') {
+    const port = event.ports[0];
+    videoPort = port;
+    port.onmessage = ({ data }) => {
+      if (videoPort === port) renderVideoFrame(port, ...JSON.parse(data));
+    };
+    return;
+  }
+  if (event.data !== 'replay') return;
   events = event.ports[0];
   if (ready) events.postMessage('ready');
 });
@@ -460,13 +470,14 @@ window.prepareReplayImage = details => {
 
 // Render on the player's map to reuse its tile cache. Only one frame is in flight.
 let video;
-window.renderVideoFrame = (center, behind, ahead, section, routeProgress, meters) => {
-  if (!ready || !pitch || !retry.hidden) return false;
+window.videoStats = () => [Math.round(video.mapMs), Math.round(video.jpegMs)];
+function renderVideoFrame(port, center, behind, ahead, section, routeProgress, meters) {
+  if (!ready || !pitch || !retry.hidden) return port.postMessage('');
   if (!video) {
     beginVideo();
   }
   const session = video;
-  window.videoFrame = null;
+  const started = performance.now();
   current = center;
   progress = routeProgress;
   const camera = cameraTarget(center, behind, ahead, section, 0);
@@ -482,7 +493,7 @@ window.renderVideoFrame = (center, behind, ahead, section, routeProgress, meters
   function capture() {
     if (session !== video) return;
     if (!retry.hidden) {
-      window.videoFrame = '';
+      port.postMessage('');
       return;
     }
     if (!map.areTilesLoaded()) {
@@ -497,6 +508,8 @@ window.renderVideoFrame = (center, behind, ahead, section, routeProgress, meters
       map.setCenterElevation(elevation);
       return;
     }
+    const composed = performance.now();
+    session.mapMs += composed - started;
     const ctx = session.canvas.getContext('2d');
     for (const layer of [map.getCanvas(), trace]) ctx.drawImage(layer, 0, 0, 720, 1280);
     ctx.fillStyle = '#242f40';
@@ -509,19 +522,20 @@ window.renderVideoFrame = (center, behind, ahead, section, routeProgress, meters
     ctx.fillText((meters / 1000).toFixed(2).replace('.', ',') + ' km', 52, 82, 226);
     ctx.font = '18px sans-serif';
     ctx.fillText('OpenFreeMap © OpenMapTiles © OpenStreetMap contributors · Mapterhorn', 40, 1243, 640);
-    window.videoFrame = session.canvas.toDataURL('image/jpeg', 0.94);
+    const jpeg = session.canvas.toDataURL('image/jpeg', 0.94);
+    session.jpegMs += performance.now() - composed;
+    port.postMessage(jpeg);
   }
   map.once('render', capture);
   map.triggerRepaint();
-  return true;
-};
+}
 
 function beginVideo() {
   const canvas = document.createElement('canvas');
   canvas.width = 720;
   canvas.height = 1280;
   video = {
-    canvas, current, progress, following, ratio: map.getPixelRatio(),
+    mapMs: 0, jpegMs: 0, canvas, current, progress, following, ratio: map.getPixelRatio(),
     camera: { center: map.getCenter(), bearing: map.getBearing(), zoom: map.getZoom(), pitch: map.getPitch() },
   };
   following = false;
@@ -533,10 +547,11 @@ function beginVideo() {
 }
 
 window.finishVideo = () => {
+  videoPort?.close();
+  videoPort = null;
   if (!video) return;
   const saved = video;
   video = null;
-  window.videoFrame = null;
   current = saved.current;
   progress = saved.progress;
   following = saved.following;

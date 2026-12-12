@@ -61,16 +61,16 @@ Items 1–9 are available in the interactive player. Item 10 reached the [foregr
 
 ### Video and memories beyond the prototype
 
-- Confirmed direction: local generation, Android sharing, fully customizable presets, multiple independent presentations per workout, an optional logo, and optional endpoint hiding (off by default). Background or locked-screen generation depends on performance tests. Audio may follow later.
+- Confirmed direction: adapt video duration to route distance, let users prioritize quality or speed, and support local generation, Android sharing, fully customizable presets, multiple independent presentations per workout, an optional logo, and optional endpoint hiding (off by default). Background or locked-screen generation depends on performance tests. Audio may follow later.
 - Add photos after a workout, suggest photos with permission, and store optimized local copies. Support text-only memories, show memories on the main map with filters, and make them optional in both interactive playback and exported videos. Personal video clips and capture during recording are deferred.
 
 **Proposals and open questions**
 
-- Compare cinematic, performance, minimal and memories presets. Possible controls include duration, landscape or square output, 1080p, map theme, camera, line color, metrics, highlights and transitions. An overview, descent, follow sequence and closing summary were proposed. No production defaults are fixed.
+- Compare cinematic, performance, minimal and memories presets. The distance-to-duration formula, duration limits and encoding settings for each quality choice are open. Possible controls include a manual duration override, landscape or square output, 1080p, map theme, camera, line color, metrics, highlights and transitions. An overview, descent, follow sequence and closing summary were proposed. No production defaults are fixed.
 - Match photo capture time and time zone to `TrackPoint.recordedAt`. Active time excludes pauses. Untimed GPX imports may contain placeholder timestamps. Consider GPS matching and manual placement, with user review for pauses, loops and repeated locations. Keep gallery originals untouched and reuse private copies across presentations.
 - Possible filters include workout, sport, date range, category and media type. Confirm photo display duration, how it affects total clip length, and the scope of masking across overview frames, captions and memories.
 
-**Suggested sequence.** Benchmark the prototype on a phone first. Then consider local memory management, suggestions and placement, gallery and notes, map filters, interactive replay, saved presentations and the editor. Revisit background generation after profiling. Confirm the next scope with the user before implementation.
+**Suggested sequence.** Repeat the [initial phone comparison](replay-video.md#phone-comparison) on longer routes. Then consider local memory management, suggestions and placement, gallery and notes, map filters, interactive replay, saved presentations and the editor. Revisit background generation after profiling. Confirm the next scope with the user before implementation.
 
 ## Survey evidence and hypotheses
 

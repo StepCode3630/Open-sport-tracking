@@ -4,7 +4,7 @@ This foreground Android prototype tests whether the existing 3D player can gener
 
 ## Resume here
 
-Commit `6bbc562` implements the prototype. The next recommended check is a physical phone benchmark. Keep the five-second output as a baseline. Record device, Android and WebView versions, network, time from export tap to picker, peak memory, battery and thermal observations. Compare first and repeated runs. Also try a long ride, a recording with pauses and an untimed GPX. Distinguish failures during map loading, encoding and saving. No phone performance target has been agreed.
+Commit `6bbc562` introduced the prototype. The [first phone comparison](#phone-comparison) covers one short synthetic ride. Repeat on longer routes and other devices. Keep the five-second output as a baseline. Record device, Android and WebView versions, network, time from export tap to picker, peak memory, battery and thermal observations. Compare first and repeated runs. Also try a long ride, a recording with pauses and an untimed GPX. Distinguish failures during map loading, encoding and saving. No phone performance target has been agreed.
 
 - [ReplayActivity](../app/src/main/java/org/ssmap/ReplayActivity.kt) owns the job and picker. Its `onStop` cancels rendering. Background export would also need a rendering strategy independent of the visible WebView.
 - [ReplayVideo](../app/src/main/java/org/ssmap/ReplayVideo.kt) controls frame timing and encoding. [WorkoutReplay](../app/src/main/java/org/ssmap/WorkoutReplay.kt) supplies positions. Keep the export clock independent of the real-time player.
@@ -16,12 +16,12 @@ Commit `6bbc562` implements the prototype. The next recommended check is a physi
 1. `ReplayOptions.kt` exposes the export after the map initializes. `ReplayActivity.kt` pauses playback, keeps the screen awake, and displays frame progress and cancellation. Stopping the activity cancels rendering. The player returns to its previous position, paused.
 2. `ReplayVideo.kt` samples `WorkoutReplay.at` at 150 positions including both endpoints. Frame i samples the workout at `round(durationMillis × i / 149)`. Encoded timestamps are `floor(i × 1,000,000 / 30)` microseconds. Loading delays never advance the video clock. Untimed GPX tracks inherit the existing distance-based timeline. Camera lookahead stays within each recorded section.
 3. `replay.js` and `replay.css` temporarily size the existing MapLibre viewport to 360 × 640 CSS pixels at pixel ratio 2. Camera turns and zoom changes are smoothed per frame. The camera samples terrain height again after tile loading. Each render composites WebGL and the progressive trace into a 720 × 1280 canvas with distance and attribution. Only these layers enter the video. The player controls and phone screen are never captured.
-4. The WebView returns one JPEG at a time using the JavaScript evaluation helper shared with `ReplayShare.kt`. The worker decodes the image, converts RGB to limited-range BT.601 YUV 4:2:0 respecting plane strides, and feeds [MediaCodec](https://developer.android.com/reference/android/media/MediaCodec) at a target 5 Mbit/s. [MediaMuxer](https://developer.android.com/reference/android/media/MediaMuxer) writes one AVC track to a private cache file. The worker checks for 150 output samples before opening Android's document picker.
+4. Each export opens a dedicated WebMessagePort. The WebView sends each JPEG as soon as it is ready. Android requests the next frame before decoding the current one, allowing at most one JPEG to wait in the channel. Closing the port isolates cancelled exports. The worker converts RGB to limited-range BT.601 YUV 4:2:0 with cached plane strides, batches contiguous luma writes by row, and feeds [MediaCodec](https://developer.android.com/reference/android/media/MediaCodec) at a target 5 Mbit/s. [MediaMuxer](https://developer.android.com/reference/android/media/MediaMuxer) writes one AVC track to a private cache file. The worker checks for 150 output samples before opening Android's document picker.
 5. The app copies the finished file to the selected URI. Completion, cancellation and handled failures remove the temporary file. A new export removes leftover flyover files older than 24 hours. A failed destination write may leave an incomplete document at the selected location.
 
 ## Boundaries
 
-- Only rendering and encoding are local. The usual map and terrain providers receive tile requests. A trace-only offline replay cannot produce this 3D clip. Map errors or a 15-second frame timeout abort rendering. Encoder queue waits are limited to five seconds.
+- Only rendering and encoding are local. The usual map and terrain providers receive tile requests. A trace-only offline replay cannot produce this 3D clip. Map errors or a 15-second wait for a frame abort rendering. Encoder queue waits are limited to five seconds.
 - The entire route is visible, including home locations. Choose a local destination to avoid sending the result to a cloud storage provider. No new permission, dependency, server, or database migration is involved.
 - The prototype uses a fixed follow camera and retains the player's route color. It has no audio, editor, optional masking, memories, sharing shortcut, or background service. Changing orientation can stop the activity.
 - JPEG transfer, CPU color conversion and tile loading cost time. Measure memory, temperature and energy on physical devices before increasing resolution or supporting long exports.
@@ -35,7 +35,7 @@ Run from the repository root.
 node --check app/src/main/assets/replay/replay.js
 ```
 
-`ReplayVideoTest.kt` checks frame count, endpoint inclusion, monotonic route sampling and timestamp spacing. For a device test, use a non-sensitive recorded or imported route. Follow the README export steps and save to Downloads. With FFmpeg tools installed, replace SERIAL with the test device ID.
+`ReplayVideoTest.kt` checks frame count, endpoint inclusion, monotonic route sampling, timestamp spacing and camera sampling around a pause. For a device test, use a non-sensitive recorded or imported route. Follow the README export steps and save to Downloads. With FFmpeg tools installed, replace SERIAL with the test device ID.
 
 ```sh
 adb -s SERIAL pull /sdcard/Download/survol.mp4 /tmp/survol.mp4
@@ -78,4 +78,22 @@ Copy the printed file to the test device with `adb -s SERIAL push FILE /sdcard/D
 - A temporary Pixel 10 Pro XL emulator used a synthetic cycling workout near Lausanne (301 points, ten minutes, 1.58 km computed from the trace). The first export showed the marker drifting out of view near the finish. Sampling center elevation explicitly and correcting it after tile loading fixed the framing.
 - The corrected export saved through Android Downloads. FFprobe decoded 150 H.264 frames at 720 × 1280, 30 fps, 5.000 seconds, with no audio stream. The MP4 occupied 3,031,780 bytes. A pixel check found the dark marker at (360, 740) in every frame. Visual checks showed 0.00, 0.74 and 1.58 km at frames 0, 74 and 149.
 - Rendering took roughly two minutes on the software-rendered emulator. This is not a phone benchmark. Cancelling a subsequent render removed the temporary file, left Downloads unchanged and allowed interactive playback to resume.
-- Physical devices, long routes, untimed GPX video output, provider failures, network interruptions and battery use remain unverified.
+- The emulator checks predate the phone comparison below.
+
+## Phone comparison
+
+On 2026-12-12, a Samsung Galaxy S26+ running Android 17 and WebView 159.0.8154.58 exported the same synthetic recorded ride described above once per build. A temporary debug app with a separate package started each run five seconds after map initialization, with fresh app storage. Both builds used the Exynos hardware H.264 encoder and the local Gradle 9.6.0 setup. The baseline used the original polling implementation with timing probes. The optimized build used the message channel, overlapping rendering and encoding, and batched luma writes.
+
+| Measurement in milliseconds | Baseline | Optimized |
+| --- | ---: | ---: |
+| Export start through MP4 finalization | 27,555 | 13,781 |
+| Frame capture including WebView communication | 19,372 | 13,523 |
+| Map rendering and tile waits within capture | 7,982 | 7,060 |
+| Composition and JPEG within capture | 2,995 | 2,615 |
+| JPEG decoding and pixel extraction | 1,534 | 1,363 |
+| RGB to YUV conversion | 6,006 | 2,115 |
+| Codec queue, draining and muxer writes | 452 | 285 |
+
+Both files decoded to 150 H.264 frames at 720 × 1280, 30 fps and 5.000 seconds. Frames 0, 74 and 149 showed 0.00, 0.74 and 1.58 km. The optimized clip kept the marker at (360, 740) throughout. Whole-video SSIM was 0.99286. The comparison excludes the picker and destination copy. Network conditions were uncontrolled. The earlier user report of about 45 seconds was a separate trial. Long routes, untimed GPX output, network interruptions, battery, memory and thermal impact still need device checks.
+
+Read the latest successful export with `adb -s SERIAL logcat -d -s ReplayVideo:I`. Times are in milliseconds. `totalMs` ends at muxer stop. `captureMs` covers request to JPEG delivery and includes `mapAndJpegMs` (map time, then composition and JPEG time). `waitMs` measures worker time waiting for the next JPEG and requesting the following frame. Capture overlaps `decodeMs`, `convertMs` and `codecMs`, so the columns do not add up to the total. No coordinates or image data are logged.

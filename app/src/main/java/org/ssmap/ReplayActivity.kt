@@ -5,6 +5,7 @@ import android.animation.ValueAnimator
 import android.content.res.Configuration
 import android.os.Bundle
 import android.os.SystemClock
+import android.text.format.DateUtils
 import android.webkit.WebMessage
 import android.webkit.WebMessagePort
 import android.webkit.WebResourceRequest
@@ -89,6 +90,7 @@ import kotlin.math.roundToLong
 class ReplayActivity : ComponentActivity() {
     private var videoJob by mutableStateOf<Job?>(null)
     private var videoProgress by mutableIntStateOf(0)
+    private var remainingSeconds by mutableStateOf<Long?>(null)
     private var pendingVideo by mutableStateOf<String?>(null)
     private val createVideo = registerForActivityResult(ActivityResultContracts.CreateDocument("video/mp4")) { uri ->
         val file = pendingVideo?.let { File(cacheDir, it) } ?: return@registerForActivityResult
@@ -114,6 +116,7 @@ class ReplayActivity : ComponentActivity() {
 
     private fun exportVideo(view: WebView, replay: WorkoutReplay, video: VideoExport) {
         videoProgress = 0
+        remainingSeconds = null
         videoJob = lifecycleScope.launch(Dispatchers.Main) {
             var file: File? = null
             view.keepScreenOn = true
@@ -126,7 +129,13 @@ class ReplayActivity : ComponentActivity() {
                     file = File.createTempFile("flyover-", ".mp4", cacheDir)
                 }
                 val output = checkNotNull(file)
-                exportReplayVideo(view, replay, video, output) { videoProgress = it }
+                var firstFrameAt = 0L
+                exportReplayVideo(view, replay, video, output) { completed ->
+                    val now = SystemClock.elapsedRealtime()
+                    if (completed == 1) firstFrameAt = now
+                    videoProgress = completed
+                    remainingSeconds = video.remainingSeconds(completed, now - firstFrameAt)
+                }
                 pendingVideo = output.name
                 createVideo.launch("survol.mp4")
                 file = null
@@ -454,6 +463,9 @@ class ReplayActivity : ComponentActivity() {
                             style = MaterialTheme.typography.titleLarge)
                         LinearProgressIndicator(progress = { videoProgress.toFloat() / video.frames },
                             modifier = Modifier.fillMaxWidth())
+                        remainingSeconds?.let {
+                            Text(stringResource(R.string.video_remaining, DateUtils.formatElapsedTime(it)))
+                        }
                         Text(stringResource(R.string.video_keep_open))
                         TextButton(onClick = { videoJob?.cancel() }) { Text(stringResource(R.string.cancel)) }
                     }

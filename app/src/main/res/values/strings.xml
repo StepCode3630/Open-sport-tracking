@@ -171,6 +171,8 @@
     <string name="video_balanced">Équilibré</string>
     <string name="video_high">Qualité</string>
     <string name="video_export">Exporter en MP4</string>
+    <string name="video_size">Taille estimée · %1$.1f Mo</string>
+    <string name="video_remaining">Temps restant estimé · %1$s</string>
     <string name="video_details">Portrait %1$d × %2$d · %3$d images/s · Sans son. Tout le parcours sera visible, départ et arrivée compris. Internet requis pour le relief.</string>
     <string name="video_progress">Création du MP4 · %1$d/%2$d</string>
     <string name="video_keep_open">Garde cet écran ouvert jusqu’au choix de l’emplacement. Quitter le replay annule la création.</string>

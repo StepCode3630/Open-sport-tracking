@@ -10,14 +10,20 @@ Base `29f43ee` on main. Preserve existing local changes in `app/build.gradle.kts
 |---|---|---|---|---|
 | V0 | Done | Lead | — | Foreground MP4, overlap and adaptive modes through `29f43ee`. Build passed, 29 unit tests passed, lint 0 errors / 16 warnings, JS syntax passed. Short device benchmark in export checks. |
 | V0-P | Done | Lead | V0 | Approved plan in docs/replay-plan.md, this log and restart instructions in AGENTS.md. |
-| V1-A | Active | A (video_a) | V0 | Read-only review of replay timing, pauses, GPX and cancellation. Lead verifies findings. |
-| V1-E | Pending | Lead | V0-P | Estimated size in ReplayOptions, remaining time in ReplayActivity, calculations and tests in ReplayVideo and ReplayVideoTest, French strings. |
-| V1-D | Pending | Lead | V0-P | Isolated Samsung tests and MP4 verification. No test app installed by this run yet. |
+| V1-A | Done | A (video_a) | V0 | Read-only review of replay timing, pauses, GPX and cancellation. Confirmed stopped camera inherited player target. |
+| V1-E | Done | Lead | V0-P (8d8cf8c) | Estimated size in ReplayOptions, remaining time in ReplayActivity, calculations and tests in ReplayVideo and ReplayVideoTest, French strings. Use target bitrate and elapsed time after the first frame to exclude setup. Build and 31 tests passed, lint 0 errors / 16 warnings. |
+| V1-D | Active | Lead | V0-P | Isolated Samsung tests and MP4 verification. Temporary package `org.ssmap.videoevalxrvukis6`, workspace `/tmp/ost-v1.XrVukis6`. Verify installation before resuming and remove this package after testing. |
 | V1-R | Pending | Lead | V1-A, V1-D | Address reproduced reliability issues before speed changes. Verify interruptions, cache, saving and player recovery. |
-| V2–V8 | Waiting | Lead | See plan | Product decisions before each lot. B and C inactive. |
+| V2/V3 | Active | Lead + A | V1-R camera | Isolate video map, use frame-driven scenes and dimensions. A owns JS, CSS and Node test. Lead owns Kotlin and Compose. |
+| V4 | Pending | Lead | V3 | Four customizable presets. |
+| V5A–D | Active | B (memories_b) | V1 baseline | Memory*.kt, memories.xml, Room v4. Private bounded JPEG in DB with cascade deletion and no gallery edits. |
+| V5E | Active | C (map_c) | V5 data contract | RouteMapController, RouteMapScreen, MapMemories*, map_memories.xml. |
+| V5F/V6 | Pending | Lead + B | V3, V5D | Named presentation settings in Room, photo selection, preview. |
+| V7 | Pending | Lead | V6 | Filter before any render and share the reviewed file. |
+| V8A/V8B | Waiting | Lead | V1-D | Evaluate lifecycle separately. Implementation conditional on feasibility and user approval. |
 
 ## Decisions and next action
 
 The user approved the eight-lot plan and incremental handoffs. V1 prioritizes reliability on long rides, then speed at unchanged quality. Show approximate size before export and remaining render time during export. Full Samsung campaign authorized for this lot only, separate temporary app, synthetic data, map network and performance measurements, uninstall afterwards. Never change the user's app, workouts or network settings.
 
-Next prepare V1-E and V1-D. Record any temporary package, outstanding cleanup and verified cases here. Long runs, interruptions, device resource use and the new estimates are unverified.
+First campaign stopped by user and test app removed. User resumed and reauthorized the campaign and isolated synthetic follow-up tests including backgrounding, never lock the phone. Reinstalled for V1-D. B1 passed cancellation, cleanup and MP4 probe (450 frames, 40.642 s). B1 is the reference with cancellation, B10 untimed GPX, B40 a pause and GPS gap, B100 and B160 long tracks. F10 and H10 cover other modes. Check completed MP4 files and logs before repeating. Device results still pending.

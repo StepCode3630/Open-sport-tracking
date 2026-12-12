@@ -83,3 +83,13 @@ Prioritizing offline route following for a broader release is a hypothesis from 
 - Decide whether to add terrain downloads for offline 3D playback in a later release.
 - Confirm when to add the period dashboard and offline route calculation.
 - Evaluate local routing and place search. BRouter is a candidate for cycling routes.
+
+### Approved replay video milestones
+
+The [execution plan](replay-plan.md) and [handoff](../PROGRESS.md) supersede the suggested order above. Prioritize reliability on long rides, then speed without reducing quality. Show estimated size and remaining render time.
+
+- Include overview with sport, known date and distance, descent, follow with highlights, ascent and summary within the automatic duration. Timing and transitions are delegated.
+- Offer portrait, landscape and square, theme, line color and thickness, camera, transitions, metrics, highlights, optional app logo and the four customizable presets above. Defaults are delegated.
+- Store optimized private photos per workout. Suggest with permission, confirm placement, allow manual placement, notes, gallery and all five proposed filters. Remove copies with the workout or memory. Memories are off by default and individually selected. Reserve three seconds each within the automatic clip and show the selection limit.
+- Create, edit, duplicate and delete named presentations per workout. Play the actual rendered MP4 before saving or sharing that same file.
+- Optional privacy radii of 200, 500 or 1,000 m around both endpoints exclude every passage through either zone. Recalculate statistics, exclude all memories, and keep the underlying basemap. Default off.

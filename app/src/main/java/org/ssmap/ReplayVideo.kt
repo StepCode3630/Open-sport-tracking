@@ -38,6 +38,13 @@ internal enum class VideoQuality(
 internal class VideoExport(val quality: VideoQuality, distanceMeters: Double) {
     val seconds = (30 * sqrt(distanceMeters / 10_000)).roundToInt().coerceIn(15, 120)
     val frames = seconds * quality.fps
+    val estimatedMegabytes = seconds * quality.bitRate / 8_000_000.0
+
+    fun remainingSeconds(completed: Int, millisSinceFirstFrame: Long): Long? {
+        if (completed !in quality.fps until frames || millisSinceFirstFrame < 1000) return null
+        val remainingMillis = millisSinceFirstFrame * (frames - completed) / (completed - 1)
+        return (remainingMillis + 999) / 1000
+    }
 
     fun videoTime(index: Int, duration: Long): Long =
         (duration.toDouble() * index / (frames - 1)).roundToLong()

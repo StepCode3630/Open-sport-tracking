@@ -67,6 +67,8 @@ internal fun ReplayOptions(
                         label = { Text(stringResource(quality.label)) })
                 }
             }
+            Text(stringResource(R.string.video_size, video.estimatedMegabytes),
+                style = MaterialTheme.typography.bodyMedium)
             Text(stringResource(R.string.video_details, video.quality.width, video.quality.height, video.quality.fps),
                 style = MaterialTheme.typography.bodySmall)
             Button(onClick = { onExport?.invoke() }, enabled = onExport != null,

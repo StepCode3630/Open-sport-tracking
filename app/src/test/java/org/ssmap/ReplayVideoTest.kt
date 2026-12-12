@@ -1,10 +1,29 @@
 package org.ssmap
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReplayVideoTest {
+    @Test
+    fun estimatesDecimalMegabytesFromTargetBitrateAndDuration() {
+        assertEquals(3.75, VideoExport(VideoQuality.FAST, 1_580.0).estimatedMegabytes, 0.001)
+        assertEquals(18.75, VideoExport(VideoQuality.BALANCED, 10_000.0).estimatedMegabytes, 0.001)
+        assertEquals(150.0, VideoExport(VideoQuality.HIGH, 160_000.0).estimatedMegabytes, 0.001)
+    }
+
+    @Test
+    fun estimatesRemainingTimeAfterWarmupAndHidesItAtCompletion() {
+        val video = VideoExport(VideoQuality.BALANCED, 10_000.0)
+        assertNull(video.remainingSeconds(1, 0))
+        assertNull(video.remainingSeconds(29, 5_000))
+        assertNull(video.remainingSeconds(31, 900))
+        assertEquals(87L, video.remainingSeconds(31, 3_000))
+        assertEquals(1L, video.remainingSeconds(899, 89_800))
+        assertNull(video.remainingSeconds(900, 89_900))
+    }
+
     @Test
     fun frameRequestsKeepCameraSamplesOnTheSameSideOfAPause() {
         fun point(segment: Int, time: Long, lon: Double) = TrackPoint(

@@ -70,7 +70,7 @@
     <string name="replay_pause">Mettre le replay en pause</string>
     <string name="replay_restart">Revoir le replay</string>
     <string name="replay_seek">Position dans le parcours</string>
-    <string name="replay_altitude">Altitude · %1$s</string>
+    <string name="replay_chart">Graphique</string>
     <string name="replay_pace">Modifier la durée du replay, %1$s</string>
     <string name="replay_duration">Durée du replay</string>
     <string name="replay_seconds">%1$d s</string>

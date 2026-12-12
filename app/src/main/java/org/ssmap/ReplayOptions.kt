@@ -41,6 +41,8 @@ internal fun ReplayOptions(
     replay: WorkoutReplay,
     metrics: List<ReplayMetric>,
     camera: ReplayCamera,
+    profile: ReplayMetric?,
+    onProfile: (ReplayMetric) -> Unit,
     showHighlights: Boolean,
     onShowHighlights: (Boolean) -> Unit,
     onHighlight: (ReplayHighlight) -> Unit,
@@ -55,6 +57,15 @@ internal fun ReplayOptions(
                 ReplayCamera.entries.forEach { mode ->
                     FilterChip(selected = mode == camera, onClick = { onCamera(mode) },
                         label = { Text(stringResource(mode.label)) })
+                }
+            }
+            if (replay.profiles.size > 1) {
+                Text(stringResource(R.string.replay_chart), style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    replay.profiles.forEach { metric ->
+                        FilterChip(selected = profile == metric, onClick = { onProfile(metric) },
+                            label = { Text(stringResource(metric.label)) })
+                    }
                 }
             }
             if (replay.highlights.isNotEmpty()) {

@@ -69,6 +69,7 @@ class WorkoutReplayTest {
     @Test
     fun missingAltitudeRemainsUnknown() {
         val replay = WorkoutReplay(listOf(point(0, 0, 6.0, null), point(0, 1_000, 6.01, 42.0)))
+        assertEquals(listOf(ReplayMetric.SPEED), replay.profiles)
         assertNull(replay.at(500).altitudeMeters)
         assertNull(replay.at(1_000).elevationGainMeters)
     }
@@ -89,6 +90,7 @@ class WorkoutReplayTest {
         assertEquals(false, ReplayMetric.AVERAGE in replay.availableMetrics)
         assertEquals(false, replay.highlights.any { it.label == R.string.replay_fastest })
         assertEquals(false, ReplayPace.REAL_TIME in replay.availablePaces)
+        assertEquals(listOf(ReplayMetric.ALTITUDE), replay.profiles)
         assertEquals(2, replay.track.segments.size)
         assertEquals(425.0, halfway.altitudeMeters!!, 0.001)
         assertEquals(1.5, halfway.routeProgress, 0.001)

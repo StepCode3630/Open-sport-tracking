@@ -152,6 +152,7 @@ class ReplayActivity : ComponentActivity() {
                 time > 0 && time >= it.time && time - it.time < 1800 * rate
             }
         } else null
+        var profile by rememberSaveable { mutableStateOf(replay.profiles.firstOrNull()) }
         var optionsOpen by rememberSaveable { mutableStateOf(false) }
         var metrics by remember(replay) {
             val saved = getPreferences(MODE_PRIVATE).getStringSet("metrics", null)
@@ -160,7 +161,8 @@ class ReplayActivity : ComponentActivity() {
         val overview = finished || (time == 0L && !playing && !dragging && focused == null)
         LaunchedEffect(finished) { if (finished) controlsVisible = true }
         if (optionsOpen) {
-            ReplayOptions(replay, metrics, camera, showHighlights, onShowHighlights = {
+            ReplayOptions(replay, metrics, camera, profile, onProfile = { profile = it },
+                showHighlights = showHighlights, onShowHighlights = {
                 showHighlights = it
                 getPreferences(MODE_PRIVATE).edit { putBoolean("highlights", it) }
             }, onHighlight = {
@@ -273,7 +275,10 @@ class ReplayActivity : ComponentActivity() {
                         Column(Modifier.heightIn(max = (panelLimit - 56.dp).coerceAtLeast(64.dp)).verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             ReplayMetrics(replay, frame, time, metrics, finished) { optionsOpen = true }
-                            ReplayTimeline(replay, time, frame, sliderInteractions) { selectedHighlight = null; time = it }
+                            ReplayTimeline(replay, time, frame, profile, dragging, sliderInteractions) {
+                                selectedHighlight = null
+                                time = it
+                            }
                         }
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                             if (finished) {

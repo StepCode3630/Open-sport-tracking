@@ -34,6 +34,12 @@ internal data class ReplayFrame(
     val grade: Double? = null,
 )
 
+internal fun ReplayFrame.profileValue(metric: ReplayMetric): Double? = when (metric) {
+    ReplayMetric.SPEED -> speedMetersPerSecond
+    ReplayMetric.ALTITUDE -> altitudeMeters
+    else -> null
+}
+
 internal data class ReplayHighlight(val label: Int, val time: Long, val value: Double)
 
 internal class WorkoutReplay(
@@ -99,6 +105,13 @@ internal class WorkoutReplay(
             ReplayMetric.ALTITUDE -> samples.any { it.frame.altitudeMeters != null }
             ReplayMetric.GRADE -> samples.any { it.frame.grade != null }
             else -> true
+        }
+    }
+    val profiles = listOf(ReplayMetric.ALTITUDE, ReplayMetric.SPEED).filter { metric ->
+        samples.indices.any { i ->
+            val sample = samples[i]
+            sample.connected && sample.time > samples[i - 1].time &&
+                sample.frame.profileValue(metric) != null && samples[i - 1].frame.profileValue(metric) != null
         }
     }
     val defaultMetrics = availableMetrics.takeWhile { it <= ReplayMetric.GAIN }

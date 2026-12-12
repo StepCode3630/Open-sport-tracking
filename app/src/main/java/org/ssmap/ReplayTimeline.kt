@@ -32,6 +32,8 @@ internal fun ReplayTimeline(
     replay: WorkoutReplay,
     time: Long,
     frame: ReplayFrame,
+    profile: ReplayMetric?,
+    dragging: Boolean,
     interactions: MutableInteractionSource,
     seek: (Long) -> Unit,
 ) {
@@ -40,20 +42,24 @@ internal fun ReplayTimeline(
     val onChange = { value: Float -> seek((value.toDouble() * duration).roundToLong()) }
     val label = stringResource(R.string.replay_seek)
     val modifier = Modifier.fillMaxWidth().semantics { contentDescription = label }
-    val showProfile = replay.at(duration).elevationGainMeters != null
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        if (showProfile) {
-            val altitude = frame.altitudeMeters?.let {
-                stringResource(R.string.replay_elevation_value, it.roundToLong())
-            } ?: stringResource(R.string.no_speed)
-            Text(stringResource(R.string.replay_altitude, altitude), style = MaterialTheme.typography.labelMedium)
+        if (profile != null) {
+            val value = if (profile == ReplayMetric.SPEED) speed(frame.speedMetersPerSecond) else {
+                frame.altitudeMeters?.let { stringResource(R.string.replay_elevation_value, it.roundToLong()) }
+                    ?: stringResource(R.string.no_speed)
+            }
+            Text(stringResource(R.string.replay_summary, stringResource(profile.label), value),
+                style = MaterialTheme.typography.labelMedium)
+        }
+        if (dragging && frame.grade != null) {
+            Text(stringResource(R.string.replay_grade_value, frame.grade), style = MaterialTheme.typography.labelMedium)
         }
         if (!replay.constantSpeed) {
             Text(stringResource(R.string.replay_time, duration(time), duration(duration)),
                 style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"))
         }
     }
-    if (!showProfile) {
+    if (profile == null) {
         Slider(progress, onChange, modifier, interactionSource = interactions)
         return
     }
@@ -66,8 +72,8 @@ internal fun ReplayTimeline(
         thumb = { Box(Modifier.size(4.dp, 48.dp).background(colors.onSurface, CircleShape)) },
         track = { state ->
             Box(Modifier.fillMaxWidth().height(44.dp).drawWithCache {
-                val low = replay.samples.minOf { it.frame.altitudeMeters ?: Double.POSITIVE_INFINITY }
-                val high = replay.samples.maxOf { it.frame.altitudeMeters ?: Double.NEGATIVE_INFINITY }
+                val low = replay.samples.minOf { it.frame.profileValue(profile) ?: Double.POSITIVE_INFINITY }
+                val high = replay.samples.maxOf { it.frame.profileValue(profile) ?: Double.NEGATIVE_INFINITY }
                 val range = (high - low).coerceAtLeast(1.0)
                 val line = Path()
                 val area = Path()
@@ -82,7 +88,7 @@ internal fun ReplayTimeline(
                     drawing = false
                 }
                 for (sample in replay.samples) {
-                    val height = sample.frame.altitudeMeters
+                    val height = sample.frame.profileValue(profile)
                     if (!sample.connected || height == null) finishSection()
                     if (height == null) continue
                     val x = size.width * sample.time / duration

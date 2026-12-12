@@ -3,6 +3,7 @@ package org.ssmap
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -12,6 +13,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -25,16 +27,31 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToLong
 
-@OptIn(ExperimentalMaterial3Api::class)
+internal enum class ReplayCamera(val label: Int) {
+    CINEMATIC(R.string.replay_cinematic),
+    OVERHEAD(R.string.replay_overhead),
+    FREE(R.string.replay_free),
+}
+
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun ReplayOptions(
     replay: WorkoutReplay,
     metrics: List<ReplayMetric>,
+    camera: ReplayCamera,
+    onCamera: (ReplayCamera) -> Unit,
     onMetrics: (List<ReplayMetric>) -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp)) {
+            Text(stringResource(R.string.replay_camera), style = MaterialTheme.typography.titleMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ReplayCamera.entries.forEach { mode ->
+                    FilterChip(selected = mode == camera, onClick = { onCamera(mode) },
+                        label = { Text(stringResource(mode.label)) })
+                }
+            }
             Text(stringResource(R.string.replay_metrics, metrics.size), style = MaterialTheme.typography.titleMedium)
             replay.availableMetrics.forEach { metric ->
                 val selected = metric in metrics

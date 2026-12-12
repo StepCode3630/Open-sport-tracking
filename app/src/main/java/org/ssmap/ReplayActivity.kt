@@ -2,13 +2,17 @@ package org.ssmap
 
 import android.annotation.SuppressLint
 import android.animation.ValueAnimator
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
+import android.webkit.WebMessage
+import android.webkit.WebMessagePort
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -124,12 +128,11 @@ class ReplayActivity : ComponentActivity() {
         var webView by remember { mutableStateOf<WebView?>(null) }
         var pageLoaded by remember { mutableStateOf(false) }
         var mapReady by remember { mutableStateOf(false) }
-        LaunchedEffect(pageLoaded, webView) {
-            if (!pageLoaded) return@LaunchedEffect
-            while (!mapReady) {
-                webView?.evaluateJavascript("typeof ready !== 'undefined' && ready") { mapReady = it == "true" }
-                delay(150)
-            }
+        var camera by rememberSaveable { mutableStateOf(ReplayCamera.CINEMATIC) }
+        var controlsVisible by remember { mutableStateOf(true) }
+        BackHandler(!controlsVisible) { controlsVisible = true }
+        LaunchedEffect(pageLoaded, webView, camera) {
+            if (pageLoaded) webView?.evaluateJavascript("window.setReplayCamera('${camera.name}')", null)
         }
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         val frame = replay.at(time)
@@ -147,8 +150,9 @@ class ReplayActivity : ComponentActivity() {
         }
         val finished = time >= duration && !dragging
         val overview = finished || (time == 0L && !playing && !dragging)
+        LaunchedEffect(finished) { if (finished) controlsVisible = true }
         if (optionsOpen) {
-            ReplayOptions(replay, metrics, onMetrics = { selection ->
+            ReplayOptions(replay, metrics, camera, onCamera = { camera = it }, onMetrics = { selection ->
                 metrics = selection
                 getPreferences(MODE_PRIVATE).edit { putStringSet("metrics", selection.map { it.name }.toSet()) }
             }, onDismiss = { optionsOpen = false })
@@ -190,8 +194,8 @@ class ReplayActivity : ComponentActivity() {
         val direction = LocalLayoutDirection.current
         var headerHeight by remember { mutableIntStateOf(0) }
         var panelHeight by remember { mutableIntStateOf(0) }
-        val mapTop = insets.calculateTopPadding().value + with(LocalDensity.current) { headerHeight.toDp().value } + 12f
-        val mapBottom = insets.calculateBottomPadding().value + with(LocalDensity.current) { panelHeight.toDp().value } + 12f
+        val mapTop = insets.calculateTopPadding().value + with(LocalDensity.current) { if (controlsVisible) headerHeight.toDp().value else 0f } + 12f
+        val mapBottom = insets.calculateBottomPadding().value + with(LocalDensity.current) { if (controlsVisible) panelHeight.toDp().value else 0f } + 12f
         val mapLeft = insets.calculateLeftPadding(direction).value
         val mapRight = insets.calculateRightPadding(direction).value
         LaunchedEffect(webView, pageLoaded, mapTop, mapBottom, mapLeft, mapRight) {
@@ -203,12 +207,21 @@ class ReplayActivity : ComponentActivity() {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val panelLimit = maxHeight * 0.45f
             AndroidView(
-                factory = { createReplayView(loaded.route) { pageLoaded = true }.also { webView = it } },
+                factory = {
+                    createReplayView(loaded.route) { event ->
+                        when (event) {
+                            "loaded" -> pageLoaded = true
+                            "ready" -> mapReady = true
+                            "free" -> camera = ReplayCamera.FREE
+                            "toggle" -> controlsVisible = !controlsVisible
+                        }
+                    }.also { webView = it }
+                },
                 modifier = Modifier.matchParentSize(),
                 onRelease = { it.destroy() },
                 update = {},
             )
-            Box(Modifier.matchParentSize().padding(insets).padding(12.dp)) {
+            if (controlsVisible) Box(Modifier.matchParentSize().padding(insets).padding(12.dp)) {
                 Row(Modifier.align(Alignment.TopCenter).widthIn(max = 500.dp).fillMaxWidth()
                     .onSizeChanged { headerHeight = it.height }, horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -224,7 +237,10 @@ class ReplayActivity : ComponentActivity() {
                     }
                     MapIconButton(R.drawable.ic_map_tools, R.string.replay_options, { optionsOpen = true })
                     MapIconButton(R.drawable.ic_locate, R.string.live_map_recenter,
-                        { webView?.evaluateJavascript("window.recenterReplayMap?.()", null) }, enabled = pageLoaded)
+                        {
+                            if (camera == ReplayCamera.FREE) camera = ReplayCamera.CINEMATIC
+                            else webView?.evaluateJavascript("window.recenterReplayMap?.()", null)
+                        }, enabled = mapReady)
                 }
                 Surface(modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = 500.dp).fillMaxWidth()
                     .onSizeChanged { panelHeight = it.height }, shape = MaterialTheme.shapes.extraLarge, shadowElevation = 4.dp) {
@@ -332,7 +348,7 @@ class ReplayActivity : ComponentActivity() {
     } ?: stringResource(R.string.no_speed)
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun createReplayView(route: ByteArray, onLoaded: () -> Unit) = WebView(this).apply {
+    private fun createReplayView(route: ByteArray, onEvent: (String) -> Unit) = WebView(this).apply {
         settings.javaScriptEnabled = true
         settings.allowFileAccess = false
         settings.allowContentAccess = false
@@ -354,7 +370,15 @@ class ReplayActivity : ComponentActivity() {
             }
 
             override fun onPageFinished(view: WebView, url: String) {
-                if (url.startsWith("$REPLAY_URL?")) onLoaded()
+                if (!url.startsWith("$REPLAY_URL?")) return
+                val ports = view.createWebMessageChannel()
+                ports[0].setWebMessageCallback(object : WebMessagePort.WebMessageCallback() {
+                    override fun onMessage(port: WebMessagePort, message: WebMessage) {
+                        message.data?.let(onEvent)
+                    }
+                })
+                view.postWebMessage(WebMessage("replay", arrayOf(ports[1])), Uri.parse("https://appassets.androidplatform.net"))
+                onEvent("loaded")
             }
         }
         loadUrl("$REPLAY_URL?motion=${if (ValueAnimator.areAnimatorsEnabled()) 1 else 0}")

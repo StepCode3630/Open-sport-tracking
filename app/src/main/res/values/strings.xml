@@ -149,4 +149,8 @@
     <string name="replay_grade">Pente</string>
     <string name="replay_grade_value">%1$+.1f %%</string>
     <string name="replay_remaining">Reste à parcourir</string>
+    <string name="replay_camera">Caméra</string>
+    <string name="replay_cinematic">Cinématique</string>
+    <string name="replay_overhead">Vue du dessus</string>
+    <string name="replay_free">Libre</string>
 </resources>

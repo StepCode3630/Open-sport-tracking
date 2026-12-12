@@ -7,6 +7,13 @@ let current;
 let progress = 0;
 let terrainFailed = false;
 let following = true;
+let overhead = false;
+let events;
+window.addEventListener('message', event => {
+  if (event.data !== 'replay' || !event.ports.length) return;
+  events = event.ports[0];
+  if (ready) events.postMessage('ready');
+});
 window.replayMotionEnabled = new URLSearchParams(window.location.search).get('motion') !== '0';
 let viewportInsets = { top: 0, bottom: 0, left: 0, right: 0 };
 
@@ -36,7 +43,8 @@ function followFrame(now) {
   if (overview || !following || transitioning || !ready || !target) return;
   const elapsed = Math.max(1, Math.min(80, now - lastFrame));
   lastFrame = now;
-  const turn = (target.bearing - map.getBearing() + 540) % 360 - 180;
+  const bearing = overhead ? 0 : target.bearing;
+  const turn = (bearing - map.getBearing() + 540) % 360 - 180;
   const zoomDelta = target.zoom - map.getZoom();
   const remaining = Math.max(0, target.arrival - now);
   const fraction = elapsed / (remaining + elapsed);
@@ -46,7 +54,7 @@ function followFrame(now) {
   const maxTurn = elapsed * 0.09;
   map.jumpTo({
     center: current,
-    bearing: settled ? target.bearing : map.getBearing() +
+    bearing: settled ? bearing : map.getBearing() +
       Math.max(-maxTurn, Math.min(maxTurn, turn * (1 - Math.exp(-elapsed / 240)))),
     zoom: settled ? target.zoom : map.getZoom() + zoomDelta * (1 - Math.exp(-elapsed / 550)),
   });
@@ -79,7 +87,7 @@ window.updateReplayPosition = (center, behind, ahead, section, time, routeProgre
     current = center;
     if (overview || !ready || !following || transitioning) map?.triggerRepaint();
     else if (!window.replayMotionEnabled) map.jumpTo({ center });
-    else map.jumpTo({ center, bearing: target.bearing, zoom: target.zoom });
+    else map.jumpTo({ center, bearing: overhead ? 0 : target.bearing, zoom: target.zoom });
     return;
   }
   startFollowing();
@@ -95,7 +103,7 @@ function frameRoute(duration) {
     if (camera) map.easeTo({ ...camera, pitch: 0, duration: motion ? duration : 0 });
     return;
   }
-  const bearing = motion && target ? target.bearing : -20;
+  const bearing = overhead ? 0 : (motion && target ? target.bearing : -20);
   const zoom = motion && target ? target.zoom : 14.5;
   map.stop();
   transitioning = true;
@@ -103,8 +111,27 @@ function frameRoute(duration) {
     transitioning = false;
     if (motion) startFollowing();
   });
-  map.easeTo({ center: current, bearing, zoom, pitch, duration: motion ? duration : 0 });
+  map.easeTo({ center: current, bearing, zoom, pitch: overhead ? 0 : pitch, duration: motion ? duration : 0 });
 }
+
+function releaseCamera() {
+  if (!following) return;
+  following = false;
+  events?.postMessage('free');
+}
+
+window.setReplayCamera = mode => {
+  const follow = mode !== 'FREE';
+  const northUp = mode === 'OVERHEAD';
+  if (following === follow && overhead === northUp) return;
+  following = follow;
+  overhead = northUp;
+  if (!ready) return;
+  if (following) {
+    applyPadding();
+    frameRoute(650);
+  }
+};
 
 window.recenterReplayMap = () => {
   following = true;
@@ -113,7 +140,7 @@ window.recenterReplayMap = () => {
 
 function applyPadding() {
   const { top, bottom } = viewportInsets;
-  const lead = !overview && window.replayMotionEnabled ? Math.max(0, innerHeight - top - bottom) * 0.2 : 0;
+  const lead = !overview && !overhead && window.replayMotionEnabled ? Math.max(0, innerHeight - top - bottom) * 0.2 : 0;
   map.setPadding({ ...viewportInsets, top: top + lead });
 }
 
@@ -262,10 +289,11 @@ async function loadReplayMap() {
   applyPadding();
   // Yield before the next animation frame can interrupt MapLibre's drag handler.
   map.getCanvas().addEventListener('pointermove', event => {
-    if (event.buttons) following = false;
+    if (event.buttons) releaseCamera();
   });
+  map.on('click', () => events?.postMessage('toggle'));
   map.on('movestart', event => {
-    if (event.originalEvent) following = false;
+    if (event.originalEvent) releaseCamera();
   });
   const chunks = routeChunks(route.coordinates);
   routeBounds = new maplibregl.LngLatBounds();
@@ -280,6 +308,7 @@ async function loadReplayMap() {
   });
   map.once('style.load', () => {
     ready = true;
+    events?.postMessage('ready');
     frameRoute(0);
     if (online) {
       map.once('idle', () => { if (!terrainFailed) statusLabel.hidden = true; });
@@ -295,12 +324,14 @@ loadReplayMap().catch(() => {
 
 window.prepareReplayImage = details => {
   window.replayImage = null;
+  const wasFollowing = following;
   following = true;
   frameRoute(0);
+  following = wasFollowing;
   // Read WebGL pixels in the render callback, before the drawing buffer is cleared.
   const deadline = performance.now() + 3000;
   function capture() {
-    if (!overview || !following) {
+    if (!overview) {
       window.replayImage = '';
       return;
     }

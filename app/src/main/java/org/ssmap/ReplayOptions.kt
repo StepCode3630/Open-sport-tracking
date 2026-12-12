@@ -1,0 +1,101 @@
+package org.ssmap
+
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import kotlin.math.roundToLong
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ReplayOptions(
+    replay: WorkoutReplay,
+    metrics: List<ReplayMetric>,
+    onMetrics: (List<ReplayMetric>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp)) {
+            Text(stringResource(R.string.replay_metrics, metrics.size), style = MaterialTheme.typography.titleMedium)
+            replay.availableMetrics.forEach { metric ->
+                val selected = metric in metrics
+                val enabled = if (selected) metrics.size > 1 else metrics.size < 3
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(selected, enabled, Role.Checkbox) {
+                        onMetrics(if (it) (metrics + metric).sorted() else metrics - metric)
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Checkbox(selected, onCheckedChange = null, enabled = enabled)
+                    Text(stringResource(metric.label))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ReplayMetrics(
+    replay: WorkoutReplay,
+    frame: ReplayFrame,
+    time: Long,
+    metrics: List<ReplayMetric>,
+    finished: Boolean,
+    edit: () -> Unit,
+) {
+    val displayed = if (finished) listOf(ReplayMetric.DISTANCE, ReplayMetric.AVERAGE, ReplayMetric.GAIN)
+        .filter { it in replay.availableMetrics } else metrics
+    val unknown = stringResource(R.string.no_speed)
+    @Composable
+    fun Readout(metric: ReplayMetric, modifier: Modifier = Modifier) {
+        val value = when (metric) {
+            ReplayMetric.DISTANCE -> distance(frame.distanceMeters)
+            ReplayMetric.REMAINING -> distance(replay.samples.last().frame.distanceMeters - frame.distanceMeters)
+            ReplayMetric.SPEED -> speed(frame.speedMetersPerSecond)
+            ReplayMetric.AVERAGE -> speed(if (time > 0) frame.distanceMeters * 1000 / time else null)
+            ReplayMetric.ELAPSED -> duration(time)
+            ReplayMetric.GRADE -> frame.grade?.let { stringResource(R.string.replay_grade_value, it) } ?: unknown
+            ReplayMetric.GAIN, ReplayMetric.ALTITUDE -> {
+                val height = if (metric == ReplayMetric.GAIN) frame.elevationGainMeters else frame.altitudeMeters
+                height?.let { stringResource(R.string.replay_elevation_value, it.roundToLong()) } ?: unknown
+            }
+        }
+        Column(modifier) {
+            Text(stringResource(metric.label), style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
+        }
+    }
+    val modifier = if (finished) Modifier else Modifier.combinedClickable(
+        onClickLabel = stringResource(R.string.replay_options), onClick = edit, onLongClick = edit,
+    )
+    if (LocalDensity.current.fontScale < 1.4f) {
+        Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            displayed.forEach { Readout(it, Modifier.weight(1f)) }
+        }
+    } else {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            displayed.forEach { Readout(it) }
+        }
+    }
+}

@@ -11,6 +11,17 @@ internal enum class ReplayPace(val seconds: Int?) {
     fun rate(durationMillis: Long): Double = seconds?.let { durationMillis / (it * 1000.0) } ?: 1.0
 }
 
+internal enum class ReplayMetric(val label: Int) {
+    DISTANCE(R.string.distance),
+    SPEED(R.string.current_speed),
+    GAIN(R.string.replay_elevation_gain),
+    ALTITUDE(R.string.replay_height),
+    GRADE(R.string.replay_grade),
+    REMAINING(R.string.replay_remaining),
+    AVERAGE(R.string.average_speed),
+    ELAPSED(R.string.active_time),
+}
+
 internal data class ReplayFrame(
     val latitude: Double,
     val longitude: Double,
@@ -20,6 +31,7 @@ internal data class ReplayFrame(
     val section: Int,
     val routeProgress: Double,
     val altitudeMeters: Double?,
+    val grade: Double? = null,
 )
 
 internal class WorkoutReplay(
@@ -39,11 +51,13 @@ internal class WorkoutReplay(
         var gain: Double? = null
         var previous: TrackPoint? = null
         val start = points.firstOrNull()?.activeMillis ?: 0L
-        samples = points.map { point ->
+        val result = ArrayList<Sample>(points.size)
+        var slopeStart = 0
+        points.forEach { point ->
             val last = previous
             val onTrack = last != null && last.connectsTo(point, imported)
             // Count edges in the rendered track, which omits duplicates and isolated points.
-            if (onTrack && last != null && (last.latitude != point.latitude || last.longitude != point.longitude)) {
+            if (onTrack && (last.latitude != point.latitude || last.longitude != point.longitude)) {
                 routeProgress++
             }
             val connected = last != null && onTrack &&
@@ -59,9 +73,33 @@ internal class WorkoutReplay(
             // A millisecond per millimeter lets the same player interpolate by distance.
             val time = if (constantSpeed) (distance * 1000).roundToLong() else point.activeMillis - start
             val speed = point.speedMetersPerSecond.takeUnless { constantSpeed }
-            Sample(time, connected, ReplayFrame(point.latitude, point.longitude, distance, speed, gain, section, routeProgress, point.altitudeMeters))
+            // Average over the last 50 m and restart at gaps to limit GPS noise.
+            if (!connected || point.altitudeMeters == null) slopeStart = result.size
+            while (slopeStart < result.size && (result[slopeStart].frame.altitudeMeters == null ||
+                    result[slopeStart].frame.distanceMeters < distance - 50)) slopeStart++
+            val base = result.getOrNull(slopeStart)?.frame
+            val grade = if (base?.altitudeMeters != null && point.altitudeMeters != null &&
+                distance - base.distanceMeters >= 20) {
+                100 * (point.altitudeMeters - base.altitudeMeters) / (distance - base.distanceMeters)
+            } else null
+            val frame = ReplayFrame(point.latitude, point.longitude, distance, speed, gain, section,
+                routeProgress, point.altitudeMeters, grade)
+            result.add(Sample(time, connected, frame))
+        }
+        samples = result
+    }
+
+    val availableMetrics = ReplayMetric.entries.filter { metric ->
+        when (metric) {
+            ReplayMetric.SPEED -> !constantSpeed && samples.any { it.frame.speedMetersPerSecond != null }
+            ReplayMetric.ELAPSED, ReplayMetric.AVERAGE -> !constantSpeed
+            ReplayMetric.GAIN -> samples.lastOrNull()?.frame?.elevationGainMeters != null
+            ReplayMetric.ALTITUDE -> samples.any { it.frame.altitudeMeters != null }
+            ReplayMetric.GRADE -> samples.any { it.frame.grade != null }
+            else -> true
         }
     }
+    val defaultMetrics = availableMetrics.takeWhile { it <= ReplayMetric.GAIN }
 
     val availablePaces = ReplayPace.entries.filter { !constantSpeed || it != ReplayPace.REAL_TIME }
     val durationMillis = samples.lastOrNull()?.time ?: 0L
@@ -86,6 +124,7 @@ internal class WorkoutReplay(
             altitudeMeters = if (a.altitudeMeters != null && b.altitudeMeters != null) {
                 blend(a.altitudeMeters, b.altitudeMeters)
             } else null,
+            grade = if (a.grade != null && b.grade != null) blend(a.grade, b.grade) else a.grade,
             section = a.section,
             routeProgress = blend(a.routeProgress, b.routeProgress),
             latitude = blend(a.latitude, b.latitude),

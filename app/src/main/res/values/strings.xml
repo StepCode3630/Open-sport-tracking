@@ -143,4 +143,10 @@
     <string name="replay_share">Partager</string>
     <string name="replay_share_gain">D+ %1$s</string>
     <string name="replay_share_error">Impossible de préparer l’image. Réessaie après le chargement de la carte.</string>
+    <string name="replay_options">Options du replay</string>
+    <string name="replay_metrics">Statistiques · %1$d/3</string>
+    <string name="replay_height">Altitude</string>
+    <string name="replay_grade">Pente</string>
+    <string name="replay_grade_value">%1$+.1f %%</string>
+    <string name="replay_remaining">Reste à parcourir</string>
 </resources>

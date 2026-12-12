@@ -62,6 +62,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -139,10 +140,21 @@ class ReplayActivity : ComponentActivity() {
         val dragging by sliderInteractions.collectIsDraggedAsState()
         val showElevation = replay.at(duration).elevationGainMeters != null
 
+        var optionsOpen by rememberSaveable { mutableStateOf(false) }
+        var metrics by remember(replay) {
+            val saved = getPreferences(MODE_PRIVATE).getStringSet("metrics", null)
+            mutableStateOf(replay.availableMetrics.filter { saved?.contains(it.name) == true }.ifEmpty { replay.defaultMetrics })
+        }
         val finished = time >= duration && !dragging
         val overview = finished || (time == 0L && !playing && !dragging)
-        LaunchedEffect(playing, dragging, lifecycle, replay, rate, mapReady) {
-            if (playing && !dragging && mapReady) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+        if (optionsOpen) {
+            ReplayOptions(replay, metrics, onMetrics = { selection ->
+                metrics = selection
+                getPreferences(MODE_PRIVATE).edit { putStringSet("metrics", selection.map { it.name }.toSet()) }
+            }, onDismiss = { optionsOpen = false })
+        }
+        LaunchedEffect(playing, dragging, lifecycle, replay, rate, mapReady, optionsOpen) {
+            if (playing && !dragging && mapReady && !optionsOpen) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 if (time == 0L && ValueAnimator.areAnimatorsEnabled()) delay(900)
                 var remainder = 0.0
                 var last = SystemClock.elapsedRealtime()
@@ -210,6 +222,7 @@ class ReplayActivity : ComponentActivity() {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                         }
                     }
+                    MapIconButton(R.drawable.ic_map_tools, R.string.replay_options, { optionsOpen = true })
                     MapIconButton(R.drawable.ic_locate, R.string.live_map_recenter,
                         { webView?.evaluateJavascript("window.recenterReplayMap?.()", null) }, enabled = pageLoaded)
                 }
@@ -218,7 +231,7 @@ class ReplayActivity : ComponentActivity() {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Column(Modifier.heightIn(max = (panelLimit - 56.dp).coerceAtLeast(64.dp)).verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            ReplayMetrics(frame, !replay.constantSpeed, showElevation, if (finished) duration else null)
+                            ReplayMetrics(replay, frame, time, metrics, finished) { optionsOpen = true }
                             ReplayTimeline(replay, time, frame, sliderInteractions) { time = it }
                         }
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -309,33 +322,6 @@ class ReplayActivity : ComponentActivity() {
                         expanded = false
                     },
                 )
-            }
-        }
-    }
-
-    @Composable
-    private fun ReplayMetrics(frame: ReplayFrame, showSpeed: Boolean, showElevation: Boolean, totalTime: Long?) {
-        val speedLabel = if (totalTime == null) R.string.current_speed else R.string.average_speed
-        val velocity = if (totalTime == null) frame.speedMetersPerSecond else frame.distanceMeters * 1000 / totalTime
-        @Composable
-        fun Readout(label: Int, value: String, modifier: Modifier = Modifier) {
-            Column(modifier) {
-                Text(stringResource(label), style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(value, style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
-            }
-        }
-        if (LocalDensity.current.fontScale < 1.4f) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Readout(R.string.distance, distance(frame.distanceMeters), Modifier.weight(1f))
-                if (showSpeed) Readout(speedLabel, speed(velocity), Modifier.weight(1f))
-                if (showElevation) Readout(R.string.replay_elevation_gain, elevation(frame), Modifier.weight(1f))
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Readout(R.string.distance, distance(frame.distanceMeters))
-                if (showSpeed) Readout(speedLabel, speed(velocity))
-                if (showElevation) Readout(R.string.replay_elevation_gain, elevation(frame))
             }
         }
     }

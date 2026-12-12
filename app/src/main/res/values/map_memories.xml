@@ -1,0 +1,22 @@
+<resources>
+    <string name="map_memories">Souvenirs</string>
+    <string name="map_memories_failed">Impossible de charger les souvenirs. Réessaie.</string>
+    <string name="map_memories_empty">Ajoute une photo ou une note à une sortie dans Profil pour la retrouver sur la carte.</string>
+    <string name="map_memories_workout">Sortie</string>
+    <string name="map_memories_from">Du %1$s</string>
+    <string name="map_memories_until">Au %1$s</string>
+    <string name="map_memories_category">Catégorie</string>
+    <string name="map_memories_uncategorized">Sans catégorie</string>
+    <string name="map_memories_media">Média</string>
+    <string name="map_memories_photos">Photos</string>
+    <string name="map_memories_notes">Notes seules</string>
+    <string name="map_memories_dates_invalid">La fin de la période doit suivre le début ou tomber le même jour.</string>
+    <string name="map_memories_no_match">Aucun souvenir ne correspond aux filtres.</string>
+    <string name="map_memories_list">Voir la liste (%1$d)</string>
+    <string name="map_memories_reset">Réinitialiser les filtres</string>
+    <string name="map_memories_show">Afficher sur la carte</string>
+    <string name="map_memories_hide">Masquer</string>
+    <string name="map_memories_all">Sans filtre</string>
+    <string name="map_memories_choice">%1$s · %2$s</string>
+    <string name="map_memories_clear">Effacer</string>
+</resources>

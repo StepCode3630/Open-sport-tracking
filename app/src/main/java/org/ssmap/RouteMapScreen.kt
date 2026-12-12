@@ -62,6 +62,7 @@ internal fun RouteMapScreen(
     mapError: Boolean,
     downloads: OfflineMapsState,
     onOpenGpx: () -> Unit,
+    onMemories: () -> Unit,
     onLocate: () -> Unit,
     onDownload: () -> Unit,
     onRetryMap: () -> Unit,
@@ -118,6 +119,8 @@ internal fun RouteMapScreen(
                                 onClick = { showTools = false; onDownload() }, enabled = mapReady && !downloads.downloading)
                             DropdownMenuItem(text = { Text(stringResource(R.string.offline_maps_title)) },
                                 onClick = { showTools = false; showRegions = true })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.map_memories)) },
+                                onClick = { showTools = false; onMemories() })
                         }
                     }
                 }

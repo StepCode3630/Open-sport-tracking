@@ -16,8 +16,8 @@ Base `29f43ee` on main. Preserve existing local changes in `app/build.gradle.kts
 | V1-R | Active | Lead + A | V1-A, V1-D | Fixed stopped camera in replay.js, Node test scripts/test-replay-video.cjs passed. V1-E checkpoint b4332a8. Verify interruptions, cache, saving and player recovery. |
 | V2/V3 | Active | Lead + A | V1-R camera | Isolate video map, use frame-driven scenes and dimensions. A owns JS, CSS and Node test. Lead owns Kotlin and Compose. |
 | V4 | Pending | Lead | V3 | Four customizable presets. |
-| V5A–D | Active | B (memories_b) | V1 baseline | Memory*.kt, memories.xml, Room v4. Private bounded JPEG in DB with cascade deletion and no gallery edits. |
-| V5E | Active | C (map_c) | V5 data contract | RouteMapController, RouteMapScreen, MapMemories*, map_memories.xml. |
+| V5A–D | Implemented | B (memories_b) | V1 baseline | Memory*.kt, memories.xml, Room v4. Private bounded JPEG in DB with cascade deletion and no gallery edits. |
+| V5E | Implemented | C (map_c) | V5 data contract | RouteMapController, RouteMapScreen, MapMemories*, map_memories.xml. |
 | V5F/V6 | Pending | Lead + B | V3, V5D | Named presentation settings in Room, photo selection, preview. |
 | V7 | Pending | Lead | V6 | Filter before any render and share the reviewed file. |
 | V8A/V8B | Waiting | Lead | V1-D | Evaluate lifecycle separately. Implementation conditional on feasibility and user approval. |
@@ -38,3 +38,4 @@ First campaign stopped by user and test app removed. User resumed and reauthoriz
 ### V5 data checkpoint
 
 V5A–D and Room persistence for V6 integrated. MemoryDao, MemoryPhotos, MemoryTrack, MemoryEditor, MemoryGallery, WorkoutDatabase, schema 4, manifest, TrackerScreen, memories.xml, MemoryPhotosTest. Room schema generation, debug APK, all 46 tests and JS checks passed. Lint has 0 errors and 20 warnings (including framework ExifInterface). Verified v3 to v4 generated SQL and cascades on synthetic SQLite data. Device migration, UI and export checks pending. B finished. C fixed off-grid holds, distinct points at equal timestamps and Mercator crossings. A completed JS and prepared isolated Android fixture under newtest. No agents currently writing code.
+- V5E map integration follows bda6453. MapMemories*, RouteMapController and RouteMapScreen, map_memories.xml, MapMemoriesTest. Three filter tests passed. On-device map taps pending.

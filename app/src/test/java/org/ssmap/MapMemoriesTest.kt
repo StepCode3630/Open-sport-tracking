@@ -1,0 +1,56 @@
+package org.ssmap
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.maplibre.geojson.Point
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+class MapMemoriesTest {
+    private val zone = ZoneId.of("Europe/Zurich")
+    private val day = LocalDate.of(2026, 3, 29)
+    private val ride = Workout(1, Sport.CYCLING, Instant.parse("2026-03-28T23:00:00Z").toEpochMilli(),
+        status = WorkoutStatus.FINISHED)
+    private val run = ride.copy(id = 2, sport = Sport.RUNNING, startedAt = Instant.parse("2026-03-29T21:59:59Z").toEpochMilli())
+    private val walk = ride.copy(id = 3, sport = Sport.WALKING, startedAt = Instant.parse("2026-03-29T22:00:00Z").toEpochMilli())
+    private val workouts = listOf(ride, run, walk).associateBy { it.id }
+    private val photo = WorkoutMemory(10, ride.id, 5, 46.0, 6.0, "Private caption", "Lac", true)
+    private val note = photo.copy(id = 11, hasPhoto = false, category = "")
+    private val memories = listOf(photo, note, photo.copy(id = 12, workoutId = run.id), note.copy(id = 13, workoutId = walk.id))
+
+    private fun ids(filter: MapMemoryFilter) = filter.select(memories, workouts, zone).map { it.id }
+
+    @Test
+    fun combinesFiltersAndKeepsUncategorizedNotesDistinctFromCaptionedPhotos() {
+        val filter = MapMemoryFilter(ride.id, Sport.CYCLING, day, day, "Lac", true)
+        assertEquals(listOf(10L), ids(filter))
+        assertTrue(ids(filter.copy(sport = Sport.RUNNING)).isEmpty())
+        assertTrue(ids(filter.copy(workoutId = run.id)).isEmpty())
+        assertTrue(ids(filter.copy(category = "")).isEmpty())
+        assertTrue(ids(filter.copy(hasPhoto = false)).isEmpty())
+        assertEquals(listOf(11L, 13L), ids(MapMemoryFilter(category = "", hasPhoto = false)))
+        assertEquals(listOf(10L, 11L, 12L, 13L), ids(MapMemoryFilter()))
+        assertTrue(MapMemoryFilter().select(memories, emptyMap(), zone).isEmpty())
+    }
+
+    @Test
+    fun includesBothLocalDateBoundariesOnTheDayClocksAdvance() {
+        assertEquals(listOf(10L, 11L, 12L), ids(MapMemoryFilter(from = day, until = day)))
+        assertEquals(listOf(13L), ids(MapMemoryFilter(from = day.plusDays(1))))
+        assertTrue(ids(MapMemoryFilter(until = day.minusDays(1))).isEmpty())
+        assertTrue(ids(MapMemoryFilter(from = day.plusDays(1), until = day)).isEmpty())
+    }
+
+    @Test
+    fun pinsAtTheSameLocationCarrySeparateIdsWithoutPrivateText() {
+        val pins = memoryPins(listOf(photo, note)).features()!!
+        assertEquals(listOf("10", "11"), pins.map { it.getStringProperty("id") })
+        pins.forEach {
+            assertEquals(setOf("id"), it.properties()!!.keySet())
+            assertEquals(Point.fromLngLat(6.0, 46.0), it.geometry())
+        }
+        assertTrue(memoryPins(emptyList()).features()!!.isEmpty())
+    }
+}

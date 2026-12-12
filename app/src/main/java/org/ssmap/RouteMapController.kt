@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.os.BundleCompat
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -49,6 +50,7 @@ import java.io.FileNotFoundException
 import java.io.IOException
 
 internal class RouteMapController(private val activity: ComponentActivity) : LocationListener {
+    private val database get() = (activity.application as TrackingApp).database
     private val offlineMaps get() = (activity.application as TrackingApp).offlineMaps
     private val routeFile by lazy { AtomicFile(File(activity.noBackupFilesDir, "prepared-route.gpx")) }
     private val locations by lazy { activity.getSystemService(LocationManager::class.java) }
@@ -71,7 +73,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
 
     private val planner by lazy {
         ItineraryPlanner(
-            (activity.application as TrackingApp).database.itineraries(), activity.lifecycleScope,
+            database.itineraries(), activity.lifecycleScope,
             activity.getString(R.string.itinerary_gps), onUseGps = { requestPosition(center = false) },
             onFollow = { requestPosition(center = true) }, onMapChanged = ::updateRoute,
             onFrame = { frameRequest++ },
@@ -105,6 +107,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
         val downloads by maps.state.collectAsStateWithLifecycle()
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         val view = remember { trackMapView(activity).apply { onCreate(null) } }
+        var showMemories by rememberSaveable { mutableStateOf(false) }
         DisposableEffect(view, lifecycle) {
             val observer = object : DefaultLifecycleObserver {
                 override fun onStart(owner: LifecycleOwner) = view.onStart()
@@ -170,6 +173,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
             mapError = mapError,
             downloads = downloads,
             onOpenGpx = { openGpx.launch(arrayOf("*/*")) },
+            onMemories = { showMemories = true },
             onLocate = { requestPosition() },
             onDownload = ::downloadViewport,
             onRetryMap = ::loadStyle,
@@ -189,6 +193,11 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                 if (ValueAnimator.areAnimatorsEnabled()) map?.animateCamera(target, 700) else map?.moveCamera(target)
             },
         )
+        MapMemories(database, map.takeIf { mapReady }, planner, showMemories, onDismiss = { showMemories = false }) { bounds ->
+            centerOnFix = false
+            frameRoute = false
+            showBounds(bounds)
+        }
     }
 
     private fun loadStyle() {
@@ -199,6 +208,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
 
     private fun onStyleLoaded(style: Style) {
         style.addTrackLayers(activity)
+        style.addMemoryPins(activity)
         style.addItineraryPins(activity)
         mapReady = true
         updateRoute()
@@ -277,8 +287,11 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     }
 
     private fun showBounds(bounds: LatLngBounds) {
-        if (bounds.isEmptySpan) map?.moveCamera(CameraUpdateFactory.newLatLngZoom(bounds.center, 15.0))
-        else map?.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, (32 * activity.resources.displayMetrics.density).toInt()))
+        if (bounds.latitudeSpan == 0.0 && bounds.longitudeSpan == 0.0) {
+            map?.moveCamera(CameraUpdateFactory.newLatLngZoom(bounds.center, 15.0))
+        } else {
+            map?.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, (32 * activity.resources.displayMetrics.density).toInt()))
+        }
     }
 
     private fun downloadViewport() {

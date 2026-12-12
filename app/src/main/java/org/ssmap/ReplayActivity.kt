@@ -2,7 +2,7 @@ package org.ssmap
 
 import android.annotation.SuppressLint
 import android.animation.ValueAnimator
-import android.net.Uri
+import android.content.res.Configuration
 import android.os.Bundle
 import android.os.SystemClock
 import android.webkit.WebMessage
@@ -47,6 +47,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +68,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.edit
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -129,6 +131,7 @@ class ReplayActivity : ComponentActivity() {
         val replay = loaded.replay
         var time by rememberSaveable { mutableLongStateOf(0L) }
         var playing by rememberSaveable { mutableStateOf(false) }
+        var reload by remember { mutableIntStateOf(0) }
         var webView by remember { mutableStateOf<WebView?>(null) }
         var pageLoaded by remember { mutableStateOf(false) }
         var mapReady by remember { mutableStateOf(false) }
@@ -234,21 +237,28 @@ class ReplayActivity : ComponentActivity() {
 
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val panelLimit = maxHeight * 0.45f
-            AndroidView(
-                factory = {
-                    createReplayView(loaded.route) { event ->
-                        when (event) {
-                            "loaded" -> pageLoaded = true
-                            "ready" -> mapReady = true
-                            "free" -> camera = ReplayCamera.FREE
-                            "toggle" -> controlsVisible = !controlsVisible
-                        }
-                    }.also { webView = it }
-                },
-                modifier = Modifier.matchParentSize(),
-                onRelease = { it.destroy() },
-                update = {},
-            )
+            key(reload) {
+                AndroidView(
+                    factory = {
+                        createReplayView(loaded.route) { event ->
+                            when (event) {
+                                "loaded" -> pageLoaded = true
+                                "ready" -> mapReady = true
+                                "retry" -> {
+                                    mapReady = false
+                                    pageLoaded = false
+                                    reload++
+                                }
+                                "free" -> camera = ReplayCamera.FREE
+                                "toggle" -> controlsVisible = !controlsVisible
+                            }
+                        }.also { webView = it }
+                    },
+                    modifier = Modifier.matchParentSize(),
+                    onRelease = { it.destroy() },
+                    update = {},
+                )
+            }
             if (controlsVisible) Box(Modifier.matchParentSize().padding(insets).padding(12.dp)) {
                 Row(Modifier.align(Alignment.TopCenter).widthIn(max = 500.dp).fillMaxWidth()
                     .onSizeChanged { headerHeight = it.height }, horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -272,7 +282,7 @@ class ReplayActivity : ComponentActivity() {
                 }
                 if (highlight != null) {
                     Surface(Modifier.align(Alignment.BottomCenter)
-                        .padding(bottom = with(LocalDensity.current) { panelHeight.toDp() } + 8.dp),
+                        .padding(bottom = with(LocalDensity.current) { panelHeight.toDp() } + 64.dp),
                         color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.large) {
                         Text(stringResource(R.string.replay_summary, stringResource(highlight.label), highlightValue(highlight)),
                             Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
@@ -417,11 +427,12 @@ class ReplayActivity : ComponentActivity() {
                         message.data?.let(onEvent)
                     }
                 })
-                view.postWebMessage(WebMessage("replay", arrayOf(ports[1])), Uri.parse("https://appassets.androidplatform.net"))
+                view.postWebMessage(WebMessage("replay", arrayOf(ports[1])), "https://appassets.androidplatform.net".toUri())
                 onEvent("loaded")
             }
         }
-        loadUrl("$REPLAY_URL?motion=${if (ValueAnimator.areAnimatorsEnabled()) 1 else 0}")
+        val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        loadUrl("$REPLAY_URL?motion=${if (ValueAnimator.areAnimatorsEnabled()) 1 else 0}&dark=${if (dark) 1 else 0}")
     }
 
     companion object {

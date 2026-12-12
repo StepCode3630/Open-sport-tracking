@@ -12,6 +12,9 @@
 <body>
   <main id="map" aria-label="Parcours sur une carte en relief"></main>
   <canvas id="trace" aria-hidden="true"></canvas>
-  <p id="status" role="status">Chargement du relief…</p>
+  <div id="status" role="status">
+    <span>Chargement du relief…</span>
+    <button id="retry" type="button" hidden>Réessayer</button>
+  </div>
 </body>
 </html>

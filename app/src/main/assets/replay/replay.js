@@ -5,7 +5,16 @@ const terrainSource = 'replay-terrain';
 let map;
 let current;
 let progress = 0;
-let terrainFailed = false;
+const dark = new URLSearchParams(location.search).get('dark') === '1';
+document.documentElement.classList.toggle('dark', dark);
+const retry = document.getElementById('retry');
+retry.onclick = () => events?.postMessage('retry');
+
+function showFailure(message) {
+  statusLabel.hidden = false;
+  statusLabel.querySelector('span').textContent = message;
+  retry.hidden = false;
+}
 let following = true;
 let overhead = false;
 let events;
@@ -273,6 +282,51 @@ function drawFinish({ x, y }) {
   }
 }
 
+function styleTerrainMap(style) {
+  const ink = dark ? '#f4f6fb' : '#242f40';
+  const halo = dark ? '#182432' : '#ffffff';
+  style.layers = style.layers.filter(layer =>
+    !['building-3d', 'road_one_way_arrow', 'road_one_way_arrow_opposite'].includes(layer.id) &&
+    !(dark && layer.type === 'raster'));
+  for (const layer of style.layers) {
+    const source = layer['source-layer'];
+    const paint = layer.paint ??= {};
+    if (layer.type === 'line' && source === 'transportation') paint['line-opacity'] = 0.55;
+    if (layer.type === 'symbol' && ['poi', 'transportation_name'].includes(source)) {
+      layer.minzoom = Math.max(15, layer.minzoom || 0);
+    }
+    if (source === 'poi' && layer.layout) delete layer.layout['icon-image'];
+    if (layer.layout?.['text-field']) {
+      paint['text-color'] = ink;
+      paint['text-halo-color'] = halo;
+      paint['text-halo-width'] = 1.4;
+    }
+    if (!dark) continue;
+    if (layer.type === 'background') paint['background-color'] = '#242f40';
+    if (layer.type === 'fill') {
+      delete paint['fill-pattern'];
+      paint['fill-color'] = source === 'water' ? '#12324c' :
+        ['landcover', 'park'].includes(source) ? '#28483f' : '#354354';
+      paint['fill-outline-color'] = paint['fill-color'];
+    }
+    if (layer.type === 'line') {
+      paint['line-color'] = source === 'waterway' ? '#407391' : '#637286';
+    }
+  }
+  if (style.sources.openmaptiles && style.glyphs) {
+    style.layers.push({
+      id: 'replay-summits', source: 'openmaptiles', 'source-layer': 'mountain_peak',
+      type: 'symbol', minzoom: 11, filter: ['has', 'name'],
+      layout: {
+        'text-field': ['concat', ['get', 'name'], ['case', ['has', 'ele'],
+          ['concat', ' · ', ['to-string', ['get', 'ele']], ' m'], '']],
+        'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-padding': 6,
+      },
+      paint: { 'text-color': ink, 'text-halo-color': halo, 'text-halo-width': 1.5 },
+    });
+  }
+}
+
 async function loadReplayMap() {
   const routeResponse = await fetch('route.json');
   if (!routeResponse.ok) throw new Error('Route unavailable');
@@ -290,11 +344,12 @@ async function loadReplayMap() {
     online = false;
     style = {
       version: 8, sources: {},
-      layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#e5e5e5' } }],
+      layers: [{ id: 'background', type: 'background', paint: { 'background-color': dark ? '#242f40' : '#e5e5e5' } }],
     };
   }
 
   if (online) {
+    styleTerrainMap(style);
     const elevation = {
       type: 'raster-dem', url: 'https://tiles.mapterhorn.com/tilejson.json',
       encoding: 'terrarium', tileSize: 512, maxzoom: 14,
@@ -304,12 +359,16 @@ async function loadReplayMap() {
     style.terrain = { source: terrainSource, exaggeration: 1.2 };
     const firstLabel = style.layers.findIndex(({ type }) => type === 'symbol');
     style.layers.splice(firstLabel < 0 ? style.layers.length : firstLabel, 0, {
-      id: 'terrain-shading', type: 'hillshade', source: 'replay-shading', paint: { 'hillshade-exaggeration': 0.4 },
+      id: 'terrain-shading', type: 'hillshade', source: 'replay-shading', paint: {
+        'hillshade-exaggeration': 0.5,
+        'hillshade-shadow-color': dark ? '#101824' : '#445369',
+        'hillshade-highlight-color': dark ? '#576777' : '#fff8e5',
+      },
     });
   }
   pitch = online ? 62 : 0;
   map = new maplibregl.Map({
-    container: 'map', style, center: current, zoom: window.replayMotionEnabled ? 12.5 : 14.5,
+    container: 'map', style, attributionControl: { compact: true }, center: current, zoom: window.replayMotionEnabled ? 12.5 : 14.5,
     pitch: window.replayMotionEnabled ? 0 : (online ? 62 : 0),
     bearing: -20,
   });
@@ -327,26 +386,27 @@ async function loadReplayMap() {
   chunks.forEach(chunk => routeBounds.extend(chunk.bounds));
   map.on('render', () => drawTrace(chunks));
   map.on('error', ({ sourceId }) => {
-    if (sourceId === terrainSource || !map.isStyleLoaded()) {
-      terrainFailed = true;
-      statusLabel.hidden = false;
-      statusLabel.textContent = 'Relief indisponible.';
-    }
+    if (sourceId === terrainSource || sourceId === 'replay-shading') showFailure('Relief indisponible.');
+    else if (sourceId === 'openmaptiles') showFailure('Fond de carte indisponible.');
   });
   map.once('style.load', () => {
     ready = true;
     events?.postMessage('ready');
-    frameRoute(0);
+    if (following) frameRoute(0);
+    else {
+      const camera = map.cameraForBounds(routeBounds, { padding: 30, maxZoom: 16 });
+      if (camera) map.jumpTo({ ...camera, pitch: 0 });
+    }
     if (online) {
-      map.once('idle', () => { if (!terrainFailed) statusLabel.hidden = true; });
+      if (retry.hidden) statusLabel.hidden = true;
     } else {
-      statusLabel.textContent = 'Connecte-toi à Internet pour afficher le relief.';
+      showFailure('Carte hors ligne. Tracé seul.');
     }
   });
 }
 
 loadReplayMap().catch(() => {
-  statusLabel.textContent = 'La carte 3D est indisponible sur cet appareil.';
+  showFailure('La carte 3D est indisponible sur cet appareil.');
 });
 
 window.prepareReplayImage = details => {

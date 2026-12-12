@@ -39,3 +39,31 @@ html, body {
 .maplibregl-ctrl-bottom-right {
   right: var(--replay-right, 0px);
 }
+
+.dark body, .dark #status {
+  background: #242f40;
+  color: #fff;
+}
+
+#retry {
+  min-height: 44px;
+  padding: 0 10px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-weight: bold;
+  text-decoration: underline;
+}
+
+.dark .maplibregl-ctrl-attrib {
+  background-color: #242f40;
+  color: #fff;
+}
+
+.dark .maplibregl-ctrl-attrib a {
+  color: #fff;
+}
+
+.dark .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}

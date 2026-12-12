@@ -13,7 +13,7 @@ Base `29f43ee` on main. Preserve existing local changes in `app/build.gradle.kts
 | V1-A | Done | A (video_a) | V0 | Read-only review of replay timing, pauses, GPX and cancellation. Confirmed stopped camera inherited player target. |
 | V1-E | Done | Lead | V0-P (8d8cf8c) | Estimated size in ReplayOptions, remaining time in ReplayActivity, calculations and tests in ReplayVideo and ReplayVideoTest, French strings. Use target bitrate and elapsed time after the first frame to exclude setup. Build and 31 tests passed, lint 0 errors / 16 warnings. |
 | V1-D | Active | Lead | V0-P | Isolated Samsung tests and MP4 verification. Temporary package `org.ssmap.videoevalxrvukis6`, workspace `/tmp/ost-v1.XrVukis6`. Verify installation before resuming and remove this package after testing. |
-| V1-R | Pending | Lead | V1-A, V1-D | Address reproduced reliability issues before speed changes. Verify interruptions, cache, saving and player recovery. |
+| V1-R | Active | Lead + A | V1-A, V1-D | Fixed stopped camera in replay.js, Node test scripts/test-replay-video.cjs passed. V1-E checkpoint b4332a8. Verify interruptions, cache, saving and player recovery. |
 | V2/V3 | Active | Lead + A | V1-R camera | Isolate video map, use frame-driven scenes and dimensions. A owns JS, CSS and Node test. Lead owns Kotlin and Compose. |
 | V4 | Pending | Lead | V3 | Four customizable presets. |
 | V5A–D | Active | B (memories_b) | V1 baseline | Memory*.kt, memories.xml, Room v4. Private bounded JPEG in DB with cascade deletion and no gallery edits. |

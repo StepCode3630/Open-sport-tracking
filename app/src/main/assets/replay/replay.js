@@ -51,8 +51,8 @@ let animation;
 let lastFrame;
 let transitioning = false;
 
-function cameraTarget(center, behind, ahead, section, time) {
-  const previous = target?.section === section ? target : null;
+function cameraTarget(center, behind, ahead, section, time, last) {
+  const previous = last?.section === section ? last : null;
   const east = (ahead[0] - behind[0]) * Math.cos(center[1] * Math.PI / 180);
   const north = ahead[1] - behind[1];
   const span = Math.hypot(east, north) * 111320;
@@ -94,7 +94,7 @@ function startFollowing() {
 
 window.updateReplayPosition = (center, behind, ahead, section, time, routeProgress, showOverview = false) => {
   const cut = !target || section !== target.section || time < target.time || time - target.time > 300;
-  target = cameraTarget(center, behind, ahead, section, time);
+  target = cameraTarget(center, behind, ahead, section, time, target);
   target.progress = routeProgress;
   target.arrival = performance.now() + (cut ? 0 : 55);
   if (overview !== showOverview) {
@@ -480,15 +480,15 @@ function renderVideoFrame(port, center, behind, ahead, section, routeProgress, m
   const started = performance.now();
   current = center;
   progress = routeProgress;
-  const camera = cameraTarget(center, behind, ahead, section, 0);
-  if (session.section === section) {
+  const camera = cameraTarget(center, behind, ahead, section, 0, session.lastCamera);
+  if (session.lastCamera?.section === section) {
     const turn = (camera.bearing - map.getBearing() + 540) % 360 - 180;
     const step = 30 / fps;
     const maxTurn = 3 * step;
     camera.bearing = map.getBearing() + Math.max(-maxTurn, Math.min(maxTurn, turn * (1 - 0.85 ** step)));
     camera.zoom = map.getZoom() + (camera.zoom - map.getZoom()) * (1 - 0.88 ** step);
   }
-  session.section = section;
+  session.lastCamera = camera;
   map.jumpTo({ center, bearing: camera.bearing, zoom: camera.zoom, pitch,
     elevation: map.queryTerrainElevation(center) ?? 0 });
   let adjusted = false;

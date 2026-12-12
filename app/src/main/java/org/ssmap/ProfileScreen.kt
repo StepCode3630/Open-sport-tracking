@@ -68,6 +68,7 @@ internal fun ProfileScreen(
     onOpenItinerary: (Long) -> Unit,
     changeWorkoutSport: suspend (Long, Sport) -> Int,
     deleteWorkout: suspend (Long) -> Int,
+    onExportWorkout: (Workout) -> Unit,
     importWorkout: suspend (Uri, Sport) -> Long,
 ) {
     var showItineraries by rememberSaveable { mutableStateOf(false) }
@@ -156,7 +157,8 @@ internal fun ProfileScreen(
                     Text(stringResource(R.string.gpx_import_success), color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
-                WorkoutDetails(selected, observeTrack, onBack = { onSelect(null) }, onOpenReplay = { onOpenReplay(selected.id) }) {
+                WorkoutDetails(selected, observeTrack, onBack = { onSelect(null) }, onOpenReplay = { onOpenReplay(selected.id) },
+                    onExport = { onExportWorkout(selected) }) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = {
                             newSport = selected.sport

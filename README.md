@@ -51,6 +51,10 @@ In **Carte**, submit a city or address to **Rechercher un lieu** and select a re
 
 To plan a route, select a place, open **Itinéraire**, and choose a GPS location, a search result, or a point on the map for either endpoint. Use **Inverser les points** to swap them and choose **Vélo** or **À pied** before calculating. Online calculation sends the two coordinates to the [FOSSGIS routing service](https://routing.openstreetmap.de/about.html). A saved route can be reopened from **Profil → Itinéraires** and followed by GPS without a new calculation. Download the relevant map area to see the basemap offline.
 
+### Export a GPX workout
+
+In **Profil**, open a finished workout, tap **Exporter en GPX**, and choose a filename and destination. The GPX 1.1 file includes the track, sport, available elevations, and recorded timestamps. Pauses and GPS gaps start new segments. Constant-speed imports are exported without timestamps.
+
 ### Import a GPX workout
 
 In **Profil**, tap **Importer un GPX**, pick a local file, and choose its sport. The app saves it as a completed workout with its track and distance. GPX timestamps provide active time and speed when the track has usable timing.

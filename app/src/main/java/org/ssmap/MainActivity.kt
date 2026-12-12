@@ -9,12 +9,16 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Xml
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
+import androidx.lifecycle.lifecycleScope
 import androidx.room.withTransaction
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -27,6 +31,13 @@ class MainActivity : ComponentActivity() {
     private val routeMap = RouteMapController(this)
     private var pendingStart: Intent? = null
 
+    private var pendingExport: Long? = null
+    private val createGpx = registerForActivityResult(ActivityResultContracts.CreateDocument("application/gpx+xml")) { uri ->
+        val id = pendingExport
+        pendingExport = null
+        if (uri != null && id != null) exportWorkout(id, uri)
+    }
+
     private val locationPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (hasPreciseLocation()) askForNotificationsOrStart() else reportLocationPermission()
     }
@@ -38,6 +49,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         routeMap.restoreState(savedInstanceState)
+        pendingExport = savedInstanceState?.getLong(PENDING_EXPORT)?.takeIf { it > 0 }
         val pendingAction = savedInstanceState?.getString(PENDING_ACTION)
         if (pendingAction != null) {
             pendingStart = serviceIntent(pendingAction).putExtra(RecordingService.SPORT,
@@ -78,10 +90,37 @@ class MainActivity : ComponentActivity() {
                 changeWorkoutSport = dao::updateFinishedSport,
                 deleteWorkout = dao::deleteFinishedWorkout,
                 importWorkout = ::importWorkout,
+                onExportWorkout = { workout ->
+                    pendingExport = workout.id
+                    createGpx.launch(workout.gpxFileName())
+                },
                 onOpenReplay = { workoutId ->
                     startActivity(Intent(this, ReplayActivity::class.java).putExtra(ReplayActivity.WORKOUT_ID, workoutId))
                 },
             )
+        }
+    }
+
+    private fun exportWorkout(id: Long, uri: Uri) {
+        lifecycleScope.launch {
+            val message = try {
+                withContext(Dispatchers.IO) {
+                    val dao = app.database.workouts()
+                    val workout = checkNotNull(dao.finishedWorkout(id))
+                    val points = dao.finishedTrackPoints(id)
+                    check(points.isNotEmpty())
+                    val stream = contentResolver.openOutputStream(uri, "wt") ?: throw IOException()
+                    stream.buffered().use { writeGpx(workout, points, it, Xml.newSerializer()) }
+                }
+                R.string.gpx_export_success
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: IOException) {
+                R.string.gpx_export_error
+            } catch (_: RuntimeException) {
+                R.string.gpx_export_error
+            }
+            Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -100,6 +139,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        pendingExport?.let { outState.putLong(PENDING_EXPORT, it) }
         outState.putString(PENDING_ACTION, pendingStart?.action)
         routeMap.saveState(outState)
         outState.putString(RecordingService.SPORT, pendingStart?.getStringExtra(RecordingService.SPORT))
@@ -181,6 +221,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val PENDING_EXPORT = "pendingExport"
         private const val PENDING_ACTION = "pendingAction"
         private const val REQUESTED_NOTIFICATIONS = "requestedNotifications"
         private const val FAVORITE_SPORTS = "favoriteSports"

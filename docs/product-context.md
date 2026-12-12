@@ -20,7 +20,7 @@
 - License the app under the [GNU General Public License version 3](../LICENSE) (`GPL-3.0-only`).
 - Load maps on demand when connected. Let users download a region before or after a ride for offline viewing. This supersedes the earlier trace-only map and no-network assumptions. Recorded activities stay on the device.
 - Show distance, average speed, elevation gain, and other standard metrics by week, month, or custom date range. The release for the period dashboard is open.
-- GPX export was agreed earlier. Its release timing is open.
+- Export finished workouts as GPX 1.1 tracks from Profile using the Android document picker. Preserve track breaks and omit placeholder timestamps for untimed imports.
 - Extend prepared-route following after the first personal trial. Changing destinations can trigger a recalculation during recording. Calculate routes on the phone after downloading regional routing data, with offline destination search and recalculation within coverage where feasible.
 
 ## Planned local activity migration
@@ -68,5 +68,5 @@ Prioritizing offline route following for a broader release is a hypothesis from 
 ## Open decisions before implementation
 
 - Decide whether to add terrain downloads for offline 3D playback in a later release.
-- Confirm when to add the period dashboard, offline route calculation, and GPX export.
+- Confirm when to add the period dashboard and offline route calculation.
 - Evaluate local routing and place search. BRouter is a candidate for cycling routes.

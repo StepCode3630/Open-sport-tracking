@@ -120,6 +120,7 @@ internal fun TrackerScreen(
     onOpenItinerary: (Long) -> Unit,
     changeWorkoutSport: suspend (Long, Sport) -> Int,
     deleteWorkout: suspend (Long) -> Int,
+    onExportWorkout: (Workout) -> Unit,
     importWorkout: suspend (Uri, Sport) -> Long,
     onOpenReplay: (Long) -> Unit,
 ) {
@@ -279,6 +280,7 @@ internal fun TrackerScreen(
                         changeWorkoutSport = changeWorkoutSport,
                         deleteWorkout = deleteWorkout,
                         importWorkout = importWorkout,
+                        onExportWorkout = onExportWorkout,
                     )
                 }
                 if (mapTab) MapSystemBarBackgrounds()
@@ -460,7 +462,8 @@ private fun CurrentWorkout(
 
 @Composable
 internal fun WorkoutDetails(workout: Workout, observeTrack: (Long) -> Flow<List<TrackPoint>>,
-                            onBack: () -> Unit, onOpenReplay: () -> Unit, actions: @Composable () -> Unit) {
+                            onBack: () -> Unit, onOpenReplay: () -> Unit,
+                            onExport: () -> Unit, actions: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 8.dp),
             modifier = Modifier.heightIn(min = 48.dp)) {
@@ -471,7 +474,7 @@ internal fun WorkoutDetails(workout: Workout, observeTrack: (Long) -> Flow<List<
         Heading(stringResource(workout.sport.label))
         Text(workoutDateLabel(workout), color = MaterialTheme.colorScheme.onSurfaceVariant)
         WorkoutMap(workout.id, observeTrack, onOpenReplay = onOpenReplay, imported = workout.imported,
-            constantSpeedReplay = workout.usesConstantSpeedReplay)
+            constantSpeedReplay = workout.usesConstantSpeedReplay, onExport = onExport)
         actions()
         val average = workout.activeMillis.takeIf { it > 0 }?.let { workout.distanceMeters / (it / 1000.0) }
         WorkoutMetrics(workoutDuration(workout), workout.distanceMeters, R.string.average_speed, average)

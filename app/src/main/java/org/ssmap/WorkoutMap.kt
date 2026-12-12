@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,6 +64,7 @@ internal fun WorkoutMap(
     modifier: Modifier = Modifier,
     freshFix: Boolean = false,
     onOpenReplay: (() -> Unit)? = null,
+    onExport: (() -> Unit)? = null,
     imported: Boolean = false,
     constantSpeedReplay: Boolean = false,
     mapInsets: PaddingValues = PaddingValues(0.dp),
@@ -203,6 +205,12 @@ internal fun WorkoutMap(
             if (track.segments.isNotEmpty()) {
                 Text(stringResource(if (constantSpeedReplay) R.string.replay_speed_constant else R.string.replay_speed_recorded),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (onExport != null) {
+            OutlinedButton(onClick = onExport, enabled = track.position != null && !trackReadFailed,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Text(stringResource(R.string.gpx_export))
             }
         }
     }

@@ -118,6 +118,9 @@
     <string name="gpx_open">Ouvrir un GPX</string>
     <string name="gpx_loaded">Itinéraire GPX chargé</string>
     <string name="gpx_error">Impossible de lire ce GPX. Choisis un fichier contenant un tracé ou un itinéraire valide.</string>
+    <string name="gpx_export">Exporter en GPX</string>
+    <string name="gpx_export_success">Fichier GPX enregistré.</string>
+    <string name="gpx_export_error">Échec de l’export GPX. Vérifie l’emplacement et réessaie.</string>
     <string name="gpx_import">Importer un GPX</string>
     <string name="gpx_import_sport">Choisis le sport de cette sortie.</string>
     <string name="gpx_import_confirm">Importer la sortie</string>

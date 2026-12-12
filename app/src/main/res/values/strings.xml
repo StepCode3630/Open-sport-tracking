@@ -58,9 +58,9 @@
     <string name="live_map_track_unavailable">Tracé indisponible</string>
     <string name="live_map_recenter">Recentrer</string>
     <string name="replay_open">Voir le replay 3D</string>
-    <string name="replay_title">Replay 3D</string>
+    <string name="replay_summary">%1$s · %2$s</string>
     <string name="flyover_open">Voir le survol 3D</string>
-    <string name="flyover_title">Survol 3D</string>
+    <string name="replay_reset">Revenir au départ</string>
     <string name="replay_speed_constant">Vitesse constante (animation)</string>
     <string name="replay_speed_recorded">Vitesse réelle (données GPS)</string>
     <string name="replay_back">Retour à la sortie</string>

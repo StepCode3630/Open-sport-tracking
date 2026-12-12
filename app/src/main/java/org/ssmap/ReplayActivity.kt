@@ -32,6 +32,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -79,10 +81,10 @@ class ReplayActivity : ComponentActivity() {
                     withContext(Dispatchers.Default) {
                         val replay = WorkoutReplay(points, imported = workout?.imported == true,
                             constantSpeed = workout?.usesConstantSpeedReplay == true)
-                        if (replay.track.segments.isEmpty()) {
+                        if (workout == null || replay.track.segments.isEmpty()) {
                             ReplayLoad.Unavailable
                         } else {
-                            ReplayLoad.Ready(replay, MultiLineString.fromLngLats(replay.track.segments).toJson().encodeToByteArray())
+                            ReplayLoad.Ready(workout.sport, replay, MultiLineString.fromLngLats(replay.track.segments).toJson().encodeToByteArray())
                         }
                     }
                 } catch (error: CancellationException) {
@@ -165,7 +167,7 @@ class ReplayActivity : ComponentActivity() {
         }
 
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val metricsLimit = maxHeight * 0.24f
+            val panelLimit = maxHeight * 0.45f
             AndroidView(
                 factory = { createReplayView(loaded.route) { pageLoaded = true }.also { webView = it } },
                 modifier = Modifier.matchParentSize(),
@@ -179,7 +181,8 @@ class ReplayActivity : ComponentActivity() {
                     MapIconButton(R.drawable.ic_arrow_back, R.string.replay_back, ::finish)
                     Surface(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.large, shadowElevation = 3.dp) {
                         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                            Text(stringResource(if (replay.constantSpeed) R.string.flyover_title else R.string.replay_title),
+                            Text(stringResource(R.string.replay_summary, stringResource(loaded.sport.label),
+                                distance(replay.at(duration).distanceMeters)),
                                 style = MaterialTheme.typography.titleMedium)
                             Text(stringResource(if (replay.constantSpeed) R.string.replay_speed_constant else R.string.replay_speed_recorded),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
@@ -189,18 +192,17 @@ class ReplayActivity : ComponentActivity() {
                         { webView?.evaluateJavascript("window.recenterReplayMap?.()", null) }, enabled = pageLoaded)
                 }
                 Surface(modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = 500.dp).fillMaxWidth()
-                    .onSizeChanged { panelHeight = it.height }, shape = MaterialTheme.shapes.large, shadowElevation = 4.dp) {
-                    Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            val icon = when {
-                                playing -> R.drawable.ic_replay_pause
-                                time >= duration -> R.drawable.ic_replay_restart
-                                else -> R.drawable.ic_replay_play
-                            }
-                            val label = when {
-                                playing -> R.string.replay_pause
-                                time >= duration -> R.string.replay_restart
-                                else -> R.string.replay_play
+                    .onSizeChanged { panelHeight = it.height }, shape = MaterialTheme.shapes.extraLarge, shadowElevation = 4.dp) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Column(Modifier.heightIn(max = (panelLimit - 56.dp).coerceAtLeast(64.dp)).verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            ReplayMetrics(frame, !replay.constantSpeed, showElevation)
+                            ReplayTimeline(replay, time, frame, sliderInteractions) { time = it }
+                        }
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            IconButton(onClick = { time = 0 }, enabled = time > 0,
+                                modifier = Modifier.align(Alignment.CenterStart)) {
+                                Icon(painterResource(R.drawable.ic_replay_restart), stringResource(R.string.replay_reset))
                             }
                             FilledIconButton(
                                 onClick = {
@@ -208,20 +210,27 @@ class ReplayActivity : ComponentActivity() {
                                     playing = !playing
                                 },
                                 enabled = pageLoaded,
-                                modifier = Modifier.size(48.dp),
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                ),
+                                modifier = Modifier.size(56.dp),
                             ) {
-                                Icon(painterResource(icon), stringResource(label), Modifier.size(24.dp))
+                                val icon = if (playing) R.drawable.ic_replay_pause else R.drawable.ic_replay_play
+                                val label = when {
+                                    playing -> R.string.replay_pause
+                                    time >= duration -> R.string.replay_restart
+                                    else -> R.string.replay_play
+                                }
+                                Icon(painterResource(icon), stringResource(label), Modifier.size(28.dp))
                             }
-                            Column(Modifier.weight(1f)) {
-                                ReplayTimeline(replay, time, frame, sliderInteractions) { time = it }
-                                if (!replay.constantSpeed) {
-                                    Text(stringResource(R.string.replay_time, duration(time), duration(replay.durationMillis)),
-                                        style = MaterialTheme.typography.bodySmall)
+                            if (!replay.constantSpeed) {
+                                Column(Modifier.align(Alignment.CenterEnd), horizontalAlignment = Alignment.End) {
+                                    Text(duration(time), style = MaterialTheme.typography.labelLarge)
+                                    Text(duration(duration), style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
-                        }
-                        Box(Modifier.heightIn(max = metricsLimit).verticalScroll(rememberScrollState()).padding(top = 4.dp)) {
-                            ReplayMetrics(frame, !replay.constantSpeed, showElevation)
                         }
                     }
                 }
@@ -232,20 +241,29 @@ class ReplayActivity : ComponentActivity() {
 
     @Composable
     private fun ReplayMetrics(frame: ReplayFrame, showSpeed: Boolean, showElevation: Boolean) {
+        @Composable
+        fun Readout(label: Int, value: String, modifier: Modifier = Modifier) {
+            Column(modifier) {
+                Text(stringResource(label), style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(value, style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
+            }
+        }
         if (LocalDensity.current.fontScale < 1.4f) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Metric(R.string.distance, distance(frame.distanceMeters), Modifier.weight(1f))
-                if (showSpeed) Metric(R.string.current_speed, speed(frame.speedMetersPerSecond), Modifier.weight(1f))
-                if (showElevation) Metric(R.string.replay_elevation_gain, elevation(frame), Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Readout(R.string.distance, distance(frame.distanceMeters), Modifier.weight(1f))
+                if (showSpeed) Readout(R.string.current_speed, speed(frame.speedMetersPerSecond), Modifier.weight(1f))
+                if (showElevation) Readout(R.string.replay_elevation_gain, elevation(frame), Modifier.weight(1f))
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Metric(R.string.distance, distance(frame.distanceMeters))
-                if (showSpeed) Metric(R.string.current_speed, speed(frame.speedMetersPerSecond))
-                if (showElevation) Metric(R.string.replay_elevation_gain, elevation(frame))
+                Readout(R.string.distance, distance(frame.distanceMeters))
+                if (showSpeed) Readout(R.string.current_speed, speed(frame.speedMetersPerSecond))
+                if (showElevation) Readout(R.string.replay_elevation_gain, elevation(frame))
             }
         }
     }
+
     @Composable
     private fun elevation(frame: ReplayFrame): String = frame.elevationGainMeters?.let {
         stringResource(R.string.replay_elevation_value, it.roundToLong())
@@ -294,5 +312,5 @@ class ReplayActivity : ComponentActivity() {
 private sealed interface ReplayLoad {
     data object Loading : ReplayLoad
     data object Unavailable : ReplayLoad
-    data class Ready(val replay: WorkoutReplay, val route: ByteArray) : ReplayLoad
+    data class Ready(val sport: Sport, val replay: WorkoutReplay, val route: ByteArray) : ReplayLoad
 }

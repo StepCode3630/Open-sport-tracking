@@ -119,6 +119,26 @@ internal class WorkoutReplay(
     val availablePaces = ReplayPace.entries.filter { !constantSpeed || it != ReplayPace.REAL_TIME }
     val durationMillis = samples.lastOrNull()?.time ?: 0L
 
+    // One band per drawn edge. Zero keeps the default gold for missing measurements.
+    fun colorBands(metric: ReplayMetric): String = buildString {
+        val average = (samples.lastOrNull()?.frame?.distanceMeters ?: 0.0) * 1000 / durationMillis.coerceAtLeast(1)
+        for (sample in samples) {
+            val frame = sample.frame
+            if (frame.routeProgress <= length) continue
+            val value = when (metric) {
+                ReplayMetric.GRADE -> frame.grade?.div(3.0)
+                ReplayMetric.SPEED -> frame.speedMetersPerSecond?.let { (it / average - 1) / 0.2 }
+                else -> null
+            }
+            append(when {
+                value == null || !sample.connected -> '0'
+                value < -1 -> '1'
+                value > 1 -> '3'
+                else -> '2'
+            })
+        }
+    }
+
     val highlights = buildList {
         val half = (samples.lastOrNull()?.frame?.distanceMeters ?: 0.0) / 2
         if (half <= 0 || durationMillis <= 0) return@buildList

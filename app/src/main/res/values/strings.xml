@@ -158,4 +158,8 @@
     <string name="replay_fastest">Vitesse maximale</string>
     <string name="replay_summit">Point culminant</string>
     <string name="replay_steepest">Pente maximale</string>
+    <string name="replay_line">Couleur du tracé parcouru</string>
+    <string name="replay_gold">Doré</string>
+    <string name="replay_speed_key">Bleu sous 80 % de la vitesse moyenne, orange au-dessus de 120 %. Doré entre les deux ou sans mesure.</string>
+    <string name="replay_grade_key">Bleu en dessous de −3 %, orange au-dessus de +3 %. Doré entre les deux ou sans mesure.</string>
 </resources>

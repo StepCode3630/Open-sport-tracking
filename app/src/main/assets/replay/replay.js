@@ -21,6 +21,12 @@ let target;
 let ready = false;
 let overview = true;
 let routeBounds;
+let routeData;
+let coloring = '';
+window.setReplayColor = metric => {
+  coloring = metric;
+  map?.triggerRepaint();
+};
 let pitch = 0;
 let animation;
 let lastFrame;
@@ -182,14 +188,20 @@ function drawTrace(chunks) {
   const visible = map.getBounds();
   const route = new Path2D();
   const completed = new Path2D();
+  const bands = routeData[coloring];
+  const slow = new Path2D();
+  const fast = new Path2D();
   let position = map.project(current);
   for (const { points, bounds, firstEdge } of chunks) {
     if (bounds.getEast() < visible.getWest() || bounds.getWest() > visible.getEast() ||
         bounds.getNorth() < visible.getSouth() || bounds.getSouth() > visible.getNorth()) continue;
     const done = progress - firstEdge;
+    let previousPoint;
     points.forEach((coordinate, index) => {
-      const { x, y } = map.project(coordinate);
+      const projected = map.project(coordinate);
+      const { x, y } = projected;
       if (index === 0) {
+        previousPoint = projected;
         route.moveTo(x, y);
         completed.moveTo(x, y);
         return;
@@ -204,6 +216,14 @@ function drawTrace(chunks) {
         position = map.project(previous.map((value, i) => value + (coordinate[i] - value) * fraction));
         completed.lineTo(position.x, position.y);
       }
+      if (bands && index - 1 < done) {
+        const band = bands[firstEdge + index - 1];
+        const path = band === '1' ? slow : band === '3' ? fast : null;
+        const end = index <= done ? projected : position;
+        path?.moveTo(previousPoint.x, previousPoint.y);
+        path?.lineTo(end.x, end.y);
+      }
+      previousPoint = projected;
     });
   }
   pen.lineCap = 'round';
@@ -216,6 +236,12 @@ function drawTrace(chunks) {
   pen.stroke(route);
   pen.strokeStyle = '#cca43b';
   pen.stroke(completed);
+  if (bands) {
+    pen.strokeStyle = '#55bcf5';
+    pen.stroke(slow);
+    pen.strokeStyle = '#ff7945';
+    pen.stroke(fast);
+  }
 
   const start = map.project(chunks[0].points[0]);
   const last = chunks[chunks.length - 1].points;
@@ -250,7 +276,8 @@ function drawFinish({ x, y }) {
 async function loadReplayMap() {
   const routeResponse = await fetch('route.json');
   if (!routeResponse.ok) throw new Error('Route unavailable');
-  const route = await routeResponse.json();
+  routeData = await routeResponse.json();
+  const route = routeData.geometry ?? routeData;
   current ??= route.coordinates[0][0];
 
   let online = true;

@@ -43,6 +43,8 @@ internal fun ReplayOptions(
     camera: ReplayCamera,
     profile: ReplayMetric?,
     onProfile: (ReplayMetric) -> Unit,
+    coloring: ReplayMetric?,
+    onColor: (ReplayMetric?) -> Unit,
     showHighlights: Boolean,
     onShowHighlights: (Boolean) -> Unit,
     onHighlight: (ReplayHighlight) -> Unit,
@@ -66,6 +68,23 @@ internal fun ReplayOptions(
                         FilterChip(selected = profile == metric, onClick = { onProfile(metric) },
                             label = { Text(stringResource(metric.label)) })
                     }
+                }
+            }
+            val colors = listOf(ReplayMetric.SPEED, ReplayMetric.GRADE).filter { it in replay.availableMetrics }
+            if (colors.isNotEmpty()) {
+                Text(stringResource(R.string.replay_line), style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = coloring == null, onClick = { onColor(null) },
+                        label = { Text(stringResource(R.string.replay_gold)) })
+                    colors.forEach { metric ->
+                        FilterChip(selected = coloring == metric, onClick = { onColor(metric) },
+                            label = { Text(stringResource(metric.label)) })
+                    }
+                }
+                if (coloring != null) {
+                    val legend = if (coloring == ReplayMetric.SPEED) R.string.replay_speed_key else R.string.replay_grade_key
+                    Text(stringResource(legend), style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(bottom = 12.dp))
                 }
             }
             if (replay.highlights.isNotEmpty()) {

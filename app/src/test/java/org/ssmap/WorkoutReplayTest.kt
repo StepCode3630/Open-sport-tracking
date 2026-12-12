@@ -29,6 +29,7 @@ class WorkoutReplayTest {
             point(1, 3000, 6.5, null),
             point(2, 4000, 6.01, null), point(2, 5000, 6.0, null),
         ))
+        assertEquals("11", replay.colorBands(ReplayMetric.SPEED))
         assertEquals(1.0, replay.at(3500).routeProgress, 0.0)
         assertEquals(1.5, replay.at(4500).routeProgress, 0.0)
         assertEquals(2.0, replay.at(5000).routeProgress, 0.0)
@@ -49,6 +50,7 @@ class WorkoutReplayTest {
             point(0, 2000, 6.0005, null), point(0, 3000, 6.0006, 410.0),
             point(1, 4000, 6.001, 440.0),
         ))
+        assertEquals("300", replay.colorBands(ReplayMetric.GRADE))
         assertEquals(9.7, replay.at(1000).grade!!, 0.1)
         assertNull(replay.at(3000).grade)
         assertNull(replay.at(4000).grade)
@@ -90,6 +92,7 @@ class WorkoutReplayTest {
         assertEquals(false, ReplayMetric.AVERAGE in replay.availableMetrics)
         assertEquals(false, replay.highlights.any { it.label == R.string.replay_fastest })
         assertEquals(false, ReplayPace.REAL_TIME in replay.availablePaces)
+        assertEquals("000", replay.colorBands(ReplayMetric.SPEED))
         assertEquals(listOf(ReplayMetric.ALTITUDE), replay.profiles)
         assertEquals(2, replay.track.segments.size)
         assertEquals(425.0, halfway.altitudeMeters!!, 0.001)

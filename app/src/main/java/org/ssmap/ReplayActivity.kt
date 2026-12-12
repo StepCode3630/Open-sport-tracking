@@ -95,7 +95,11 @@ class ReplayActivity : ComponentActivity() {
                         if (workout == null || replay.track.segments.isEmpty()) {
                             ReplayLoad.Unavailable
                         } else {
-                            ReplayLoad.Ready(workout.sport, replay, MultiLineString.fromLngLats(replay.track.segments).toJson().encodeToByteArray())
+                            val geometry = MultiLineString.fromLngLats(replay.track.segments).toJson()
+                            val speeds = replay.colorBands(ReplayMetric.SPEED)
+                            val grades = replay.colorBands(ReplayMetric.GRADE)
+                            val route = """{"geometry":$geometry,"SPEED":"$speeds","GRADE":"$grades"}"""
+                            ReplayLoad.Ready(workout.sport, replay, route.encodeToByteArray())
                         }
                     }
                 } catch (error: CancellationException) {
@@ -152,6 +156,10 @@ class ReplayActivity : ComponentActivity() {
                 time > 0 && time >= it.time && time - it.time < 1800 * rate
             }
         } else null
+        var coloring by rememberSaveable { mutableStateOf<ReplayMetric?>(null) }
+        LaunchedEffect(pageLoaded, webView, coloring) {
+            if (pageLoaded) webView?.evaluateJavascript("window.setReplayColor('${coloring?.name.orEmpty()}')", null)
+        }
         var profile by rememberSaveable { mutableStateOf(replay.profiles.firstOrNull()) }
         var optionsOpen by rememberSaveable { mutableStateOf(false) }
         var metrics by remember(replay) {
@@ -162,6 +170,7 @@ class ReplayActivity : ComponentActivity() {
         LaunchedEffect(finished) { if (finished) controlsVisible = true }
         if (optionsOpen) {
             ReplayOptions(replay, metrics, camera, profile, onProfile = { profile = it },
+                coloring = coloring, onColor = { coloring = it },
                 showHighlights = showHighlights, onShowHighlights = {
                 showHighlights = it
                 getPreferences(MODE_PRIVATE).edit { putBoolean("highlights", it) }

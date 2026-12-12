@@ -153,4 +153,9 @@
     <string name="replay_cinematic">Cinématique</string>
     <string name="replay_overhead">Vue du dessus</string>
     <string name="replay_free">Libre</string>
+    <string name="replay_highlights">Moments remarquables</string>
+    <string name="replay_halfway">Mi-parcours</string>
+    <string name="replay_fastest">Vitesse maximale</string>
+    <string name="replay_summit">Point culminant</string>
+    <string name="replay_steepest">Pente maximale</string>
 </resources>

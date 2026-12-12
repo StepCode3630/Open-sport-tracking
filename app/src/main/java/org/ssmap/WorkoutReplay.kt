@@ -34,6 +34,8 @@ internal data class ReplayFrame(
     val grade: Double? = null,
 )
 
+internal data class ReplayHighlight(val label: Int, val time: Long, val value: Double)
+
 internal class WorkoutReplay(
     points: List<TrackPoint>,
     imported: Boolean = false,
@@ -103,6 +105,42 @@ internal class WorkoutReplay(
 
     val availablePaces = ReplayPace.entries.filter { !constantSpeed || it != ReplayPace.REAL_TIME }
     val durationMillis = samples.lastOrNull()?.time ?: 0L
+
+    val highlights = buildList {
+        val half = (samples.lastOrNull()?.frame?.distanceMeters ?: 0.0) / 2
+        if (half <= 0 || durationMillis <= 0) return@buildList
+        val index = samples.indexOfFirst { it.frame.distanceMeters >= half }
+        val before = samples[index - 1]
+        val after = samples[index]
+        val fraction = (half - before.frame.distanceMeters) / (after.frame.distanceMeters - before.frame.distanceMeters)
+        val halfway = before.time + ((after.time - before.time) * fraction).roundToLong()
+        add(ReplayHighlight(R.string.replay_halfway, halfway, half))
+
+        // Require support from an adjacent measurement in the same section.
+        fun peak(label: Int, tolerance: Double, value: (ReplayFrame) -> Double?) {
+            var best: ReplayHighlight? = null
+            var previous: Double? = null
+            var previousTime = 0L
+            for (sample in samples) {
+                val current = value(sample.frame)
+                if (sample.connected && current != null && previous != null &&
+                    kotlin.math.abs(current - previous) <= tolerance) {
+                    val candidate = maxOf(previous, current)
+                    if (best == null || candidate > best.value) {
+                        val time = if (previous > current) previousTime else sample.time
+                        best = ReplayHighlight(label, time, candidate)
+                    }
+                }
+                previous = current
+                previousTime = sample.time
+            }
+            best?.let { add(it) }
+        }
+        peak(R.string.replay_summit, 12.0) { it.altitudeMeters }
+        peak(R.string.replay_fastest, 3.0) { it.speedMetersPerSecond?.takeIf { speed -> speed > 0 } }
+        peak(R.string.replay_steepest, 5.0) { it.grade?.takeIf { grade -> grade > 0 } }
+        sortBy { it.time }
+    }
 
     fun at(time: Long): ReplayFrame {
         val index = samples.binarySearch { it.time.compareTo(time) }

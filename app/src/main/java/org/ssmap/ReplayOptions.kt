@@ -17,6 +17,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -39,6 +41,9 @@ internal fun ReplayOptions(
     replay: WorkoutReplay,
     metrics: List<ReplayMetric>,
     camera: ReplayCamera,
+    showHighlights: Boolean,
+    onShowHighlights: (Boolean) -> Unit,
+    onHighlight: (ReplayHighlight) -> Unit,
     onCamera: (ReplayCamera) -> Unit,
     onMetrics: (List<ReplayMetric>) -> Unit,
     onDismiss: () -> Unit,
@@ -50,6 +55,21 @@ internal fun ReplayOptions(
                 ReplayCamera.entries.forEach { mode ->
                     FilterChip(selected = mode == camera, onClick = { onCamera(mode) },
                         label = { Text(stringResource(mode.label)) })
+                }
+            }
+            if (replay.highlights.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().toggleable(showHighlights, role = Role.Switch, onValueChange = onShowHighlights),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(stringResource(R.string.replay_highlights), style = MaterialTheme.typography.titleMedium)
+                    Switch(checked = showHighlights, onCheckedChange = null)
+                }
+                if (showHighlights) replay.highlights.forEach { highlight ->
+                    TextButton(onClick = { onHighlight(highlight) }, modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(stringResource(highlight.label))
+                            Text(highlightValue(highlight))
+                        }
+                    }
                 }
             }
             Text(stringResource(R.string.replay_metrics, metrics.size), style = MaterialTheme.typography.titleMedium)
@@ -115,4 +135,12 @@ internal fun ReplayMetrics(
             displayed.forEach { Readout(it) }
         }
     }
+}
+
+@Composable
+internal fun highlightValue(highlight: ReplayHighlight): String = when (highlight.label) {
+    R.string.replay_halfway -> distance(highlight.value)
+    R.string.replay_fastest -> speed(highlight.value)
+    R.string.replay_steepest -> stringResource(R.string.replay_grade_value, highlight.value)
+    else -> stringResource(R.string.replay_elevation_value, highlight.value.roundToLong())
 }

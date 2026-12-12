@@ -55,6 +55,18 @@ class WorkoutReplayTest {
     }
 
     @Test
+    fun highlightsIgnoreAnIsolatedPeakAndLocateHalfTheDistance() {
+        val replay = WorkoutReplay(listOf(
+            point(0, 0, 6.0, 400.0), point(0, 1000, 6.001, 403.0),
+            point(0, 2000, 6.002, 900.0).copy(speedMetersPerSecond = 100.0),
+            point(0, 3000, 6.006, 404.0), point(0, 4000, 6.008, 406.0),
+        ))
+        assertEquals(406.0, replay.highlights.single { it.label == R.string.replay_summit }.value, 0.0)
+        assertEquals(6.0, replay.highlights.single { it.label == R.string.replay_fastest }.value, 0.0)
+        assertEquals(2500L, replay.highlights.single { it.label == R.string.replay_halfway }.time)
+    }
+
+    @Test
     fun missingAltitudeRemainsUnknown() {
         val replay = WorkoutReplay(listOf(point(0, 0, 6.0, null), point(0, 1_000, 6.01, 42.0)))
         assertNull(replay.at(500).altitudeMeters)
@@ -75,6 +87,7 @@ class WorkoutReplayTest {
 
         assertEquals(listOf(ReplayMetric.DISTANCE, ReplayMetric.GAIN), replay.defaultMetrics)
         assertEquals(false, ReplayMetric.AVERAGE in replay.availableMetrics)
+        assertEquals(false, replay.highlights.any { it.label == R.string.replay_fastest })
         assertEquals(false, ReplayPace.REAL_TIME in replay.availablePaces)
         assertEquals(2, replay.track.segments.size)
         assertEquals(425.0, halfway.altitudeMeters!!, 0.001)

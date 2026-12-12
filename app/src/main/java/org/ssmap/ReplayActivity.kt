@@ -143,16 +143,33 @@ class ReplayActivity : ComponentActivity() {
         val dragging by sliderInteractions.collectIsDraggedAsState()
         val showElevation = replay.at(duration).elevationGainMeters != null
 
+        var showHighlights by rememberSaveable { mutableStateOf(getPreferences(MODE_PRIVATE).getBoolean("highlights", true)) }
+        var selectedHighlight by remember { mutableStateOf<ReplayHighlight?>(null) }
+        val focused = selectedHighlight?.takeIf { it.time == time && !playing && showHighlights }
+        val finished = time >= duration && !dragging && focused == null
+        val highlight = if (showHighlights && !dragging && !finished) {
+            focused ?: replay.highlights.lastOrNull {
+                time > 0 && time >= it.time && time - it.time < 1800 * rate
+            }
+        } else null
         var optionsOpen by rememberSaveable { mutableStateOf(false) }
         var metrics by remember(replay) {
             val saved = getPreferences(MODE_PRIVATE).getStringSet("metrics", null)
             mutableStateOf(replay.availableMetrics.filter { saved?.contains(it.name) == true }.ifEmpty { replay.defaultMetrics })
         }
-        val finished = time >= duration && !dragging
-        val overview = finished || (time == 0L && !playing && !dragging)
+        val overview = finished || (time == 0L && !playing && !dragging && focused == null)
         LaunchedEffect(finished) { if (finished) controlsVisible = true }
         if (optionsOpen) {
-            ReplayOptions(replay, metrics, camera, onCamera = { camera = it }, onMetrics = { selection ->
+            ReplayOptions(replay, metrics, camera, showHighlights, onShowHighlights = {
+                showHighlights = it
+                getPreferences(MODE_PRIVATE).edit { putBoolean("highlights", it) }
+            }, onHighlight = {
+                playing = false
+                time = it.time
+                selectedHighlight = it
+                if (camera == ReplayCamera.FREE) camera = ReplayCamera.CINEMATIC
+                optionsOpen = false
+            }, onCamera = { camera = it }, onMetrics = { selection ->
                 metrics = selection
                 getPreferences(MODE_PRIVATE).edit { putStringSet("metrics", selection.map { it.name }.toSet()) }
             }, onDismiss = { optionsOpen = false })
@@ -242,13 +259,21 @@ class ReplayActivity : ComponentActivity() {
                             else webView?.evaluateJavascript("window.recenterReplayMap?.()", null)
                         }, enabled = mapReady)
                 }
+                if (highlight != null) {
+                    Surface(Modifier.align(Alignment.BottomCenter)
+                        .padding(bottom = with(LocalDensity.current) { panelHeight.toDp() } + 8.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.large) {
+                        Text(stringResource(R.string.replay_summary, stringResource(highlight.label), highlightValue(highlight)),
+                            Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
+                    }
+                }
                 Surface(modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = 500.dp).fillMaxWidth()
                     .onSizeChanged { panelHeight = it.height }, shape = MaterialTheme.shapes.extraLarge, shadowElevation = 4.dp) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Column(Modifier.heightIn(max = (panelLimit - 56.dp).coerceAtLeast(64.dp)).verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             ReplayMetrics(replay, frame, time, metrics, finished) { optionsOpen = true }
-                            ReplayTimeline(replay, time, frame, sliderInteractions) { time = it }
+                            ReplayTimeline(replay, time, frame, sliderInteractions) { selectedHighlight = null; time = it }
                         }
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                             if (finished) {
@@ -275,12 +300,13 @@ class ReplayActivity : ComponentActivity() {
                                     enabled = mapReady && !sharing,
                                     modifier = Modifier.align(Alignment.CenterStart),
                                 ) { Text(stringResource(R.string.replay_share)) }
-                            } else IconButton(onClick = { time = 0 }, enabled = time > 0,
+                            } else IconButton(onClick = { selectedHighlight = null; time = 0 }, enabled = time > 0,
                                 modifier = Modifier.align(Alignment.CenterStart)) {
                                 Icon(painterResource(R.drawable.ic_replay_restart), stringResource(R.string.replay_reset))
                             }
                             FilledIconButton(
                                 onClick = {
+                                    selectedHighlight = null
                                     if (!playing && time >= duration) time = 0
                                     playing = !playing
                                 },

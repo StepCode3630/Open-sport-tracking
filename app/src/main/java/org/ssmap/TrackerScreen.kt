@@ -475,6 +475,14 @@ internal fun WorkoutDetails(workout: Workout, observeTrack: (Long) -> Flow<List<
         Text(workoutDateLabel(workout), color = MaterialTheme.colorScheme.onSurfaceVariant)
         WorkoutMap(workout.id, observeTrack, onOpenReplay = onOpenReplay, imported = workout.imported,
             constantSpeedReplay = workout.usesConstantSpeedReplay, onExport = onExport)
+        var gallery by rememberSaveable(workout.id) { mutableStateOf(false) }
+        OutlinedButton(onClick = { gallery = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.memory_gallery))
+        }
+        if (gallery) {
+            val points by remember(workout.id) { observeTrack(workout.id) }.collectAsStateWithLifecycle(emptyList())
+            MemoryGallery(workout, points) { gallery = false }
+        }
         actions()
         val average = workout.activeMillis.takeIf { it > 0 }?.let { workout.distanceMeters / (it / 1000.0) }
         WorkoutMetrics(workoutDuration(workout), workout.distanceMeters, R.string.average_speed, average)

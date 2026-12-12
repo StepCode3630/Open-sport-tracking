@@ -27,3 +27,14 @@ Base `29f43ee` on main. Preserve existing local changes in `app/build.gradle.kts
 The user approved the eight-lot plan and incremental handoffs. V1 prioritizes reliability on long rides, then speed at unchanged quality. Show approximate size before export and remaining render time during export. Full Samsung campaign authorized for this lot only, separate temporary app, synthetic data, map network and performance measurements, uninstall afterwards. Never change the user's app, workouts or network settings.
 
 First campaign stopped by user and test app removed. User resumed and reauthorized the campaign and isolated synthetic follow-up tests including backgrounding, never lock the phone. Reinstalled for V1-D. B1 passed cancellation, cleanup and MP4 probe (450 frames, 40.642 s). B1 is the reference with cancellation, B10 untimed GPX, B40 a pause and GPS gap, B100 and B160 long tracks. F10 and H10 cover other modes. Check completed MP4 files and logs before repeating. Device results still pending.
+
+### Integration checkpoint after interruption
+
+- V1-D B10 decoded header 900 frames / 30 s, 133.279 s render, 18,733,629 bytes. B40 stopped without output, reason unknown, renderer restored and cache clean. B040 retry started, then B100/B160/F10/H10. Do not repeat completed exports. Device app still to remove.
+- A, B and C resumed their exclusive files after quota interruption. V1 camera committed 8e20995. Partial Room v4, memory photos, map layer and JS present. Lead added VideoSettings, VideoTimeline, VideoPrivacy and tests. Integration pending.
+- Use a dedicated render page scoped to filtered geometry and selected IDs, with camera transitions and holds determined by frame index. Masking drops crossing edges even if both samples are visible. Never silently revert to the original trace on failure. Default cinematic, portrait, light, gold, Équilibré. User choices in product context.
+- V2/V3/V5F JS/CSS now use ten frame fields and route.video. A completed mock tests. B added Room DAO and photo matching, gallery in progress. C completed V5E and is reviewing V7. Lead integrating VideoRender and gallery entry in TrackerScreen. Build must wait for Kotlin and JS contracts to match.
+
+### V5 data checkpoint
+
+V5A–D and Room persistence for V6 integrated. MemoryDao, MemoryPhotos, MemoryTrack, MemoryEditor, MemoryGallery, WorkoutDatabase, schema 4, manifest, TrackerScreen, memories.xml, MemoryPhotosTest. Room schema generation, debug APK, all 46 tests and JS checks passed. Lint has 0 errors and 20 warnings (including framework ExifInterface). Verified v3 to v4 generated SQL and cascades on synthetic SQLite data. Device migration, UI and export checks pending. B finished. C fixed off-grid holds, distinct points at equal timestamps and Mercator crossings. A completed JS and prepared isolated Android fixture under newtest. No agents currently writing code.

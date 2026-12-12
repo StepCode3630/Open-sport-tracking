@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_gallery">Souvenirs</string>
+    <string name="memory_empty">Ajoute une photo ou une note à un point du parcours.</string>
+    <string name="memory_no_track">La sortie ne contient aucun point GPS.</string>
+    <string name="memory_add">Ajouter un souvenir</string>
+    <string name="memory_edit">Modifier le souvenir</string>
+    <string name="memory_delete">Supprimer le souvenir ?</string>
+    <string name="memory_delete_warning">Le souvenir et sa copie privée disparaîtront de cette sortie et de ses présentations. La photo d’origine restera intacte.</string>
+    <string name="memory_remove">Supprimer</string>
+    <string name="memory_confirm">Confirmer le point et enregistrer</string>
+    <string name="memory_error">Impossible d’accéder aux souvenirs. Réessaie.</string>
+    <string name="memory_photo">Photo du souvenir</string>
+    <string name="memory_photo_pick">Choisir une photo</string>
+    <string name="memory_photo_remove">Retirer la photo</string>
+    <string name="memory_photo_error">Photo indisponible. Choisis une autre image ou retire la photo.</string>
+    <string name="memory_private">Seule une copie optimisée est conservée sur le téléphone. L’original reste intact.</string>
+    <string name="memory_suggest">Suggérer des photos</string>
+    <string name="memory_suggest_access">Avec ton autorisation, l’application recherche sur ce téléphone les photos prises pendant la sortie.</string>
+    <string name="memory_suggest_denied">Accès refusé. Tu peux toujours choisir une photo ou écrire une note.</string>
+    <string name="memory_suggest_empty">Aucune photo accessible ne correspond aux horaires de la sortie.</string>
+    <string name="memory_suggest_error">Recherche indisponible. Tu peux choisir une photo directement.</string>
+    <string name="memory_suggestion">Photo prise le %1$s</string>
+    <string name="memory_text">Note</string>
+    <string name="memory_category">Catégorie (facultatif)</string>
+    <string name="memory_track">Position sur le parcours</string>
+    <string name="memory_manual">Touche le tracé ou déplace le curseur pour choisir le point.</string>
+    <string name="memory_untimed">Ce GPX ne contient pas d’horaires fiables. Choisis le point sur le tracé.</string>
+    <string name="memory_check">Point proposé d’après l’heure de prise de vue. Vérifie la position avant de confirmer.</string>
+    <string name="memory_no_match">Heure absente, ambiguë, en pause ou hors du tracé. Choisis le point manuellement.</string>
+    <string name="memory_location">Point %1$d sur %2$d · %3$.5f, %4$.5f</string>
+    <string name="memory_previous">Précédent</string>
+    <string name="memory_first">Départ</string>
+    <string name="memory_next">Suivant</string>
+</resources>

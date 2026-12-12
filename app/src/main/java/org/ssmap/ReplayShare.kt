@@ -16,7 +16,7 @@ import org.json.JSONTokener
 import java.io.File
 import kotlin.coroutines.resume
 
-private suspend fun WebView.evaluate(script: String): String = suspendCancellableCoroutine { continuation ->
+internal suspend fun WebView.evaluate(script: String): String = suspendCancellableCoroutine { continuation ->
     evaluateJavascript(script) { continuation.resume(it) }
 }
 

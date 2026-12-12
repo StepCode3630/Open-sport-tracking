@@ -1,0 +1,45 @@
+# Five-second replay export
+
+This foreground Android prototype tests whether the existing 3D player can generate a playable MP4 locally. It covers the full workout, independently of the player's current position and speed. See the [user flow](../README.md#export-a-five-second-replay-video-prototype) and [future requirements](product-context.md#video-and-memories-beyond-the-prototype).
+
+## How it works
+
+1. `ReplayOptions.kt` exposes the export after the map initializes. `ReplayActivity.kt` pauses playback, keeps the screen awake, and displays frame progress and cancellation. Stopping the activity cancels rendering. The player returns to its previous position, paused.
+2. `ReplayVideo.kt` samples `WorkoutReplay.at` at 150 positions including both endpoints. Frame i samples the workout at `round(durationMillis × i / 149)`. Encoded timestamps are `floor(i × 1,000,000 / 30)` microseconds. Loading delays never advance the video clock. Untimed GPX tracks inherit the existing distance-based timeline. Camera lookahead stays within each recorded section.
+3. `replay.js` and `replay.css` temporarily size the existing MapLibre viewport to 360 × 640 CSS pixels at pixel ratio 2. Camera turns and zoom changes are smoothed per frame. The camera samples terrain height again after tile loading. Each render composites WebGL and the progressive trace into a 720 × 1280 canvas with distance and attribution. Only these layers enter the video. The player controls and phone screen are never captured.
+4. The WebView returns one JPEG at a time using the JavaScript evaluation helper shared with `ReplayShare.kt`. The worker decodes the image, converts RGB to limited-range BT.601 YUV 4:2:0 respecting plane strides, and feeds [MediaCodec](https://developer.android.com/reference/android/media/MediaCodec) at a target 5 Mbit/s. [MediaMuxer](https://developer.android.com/reference/android/media/MediaMuxer) writes one AVC track to a private cache file. The worker checks for 150 output samples before opening Android's document picker.
+5. The app copies the finished file to the selected URI. Completion, cancellation and handled failures remove the temporary file. A new export removes leftover flyover files older than 24 hours. A failed destination write may leave an incomplete document at the selected location.
+
+## Boundaries
+
+- Only rendering and encoding are local. The usual map and terrain providers receive tile requests. A trace-only offline replay cannot produce this 3D clip. Map errors or a 15-second frame timeout abort rendering. Encoder queue waits are limited to five seconds.
+- The entire route is visible, including home locations. Choose a local destination to avoid sending the result to a cloud storage provider. No new permission, dependency, server, or database migration is involved.
+- The prototype uses a fixed follow camera and retains the player's route color. It has no audio, editor, optional masking, memories, sharing shortcut, or background service. Changing orientation can stop the activity.
+- JPEG transfer, CPU color conversion and tile loading cost time. Measure memory, temperature and energy on physical devices before increasing resolution or supporting long exports.
+
+## Reproduce the check
+
+Run from the repository root.
+
+```sh
+./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+node --check app/src/main/assets/replay/replay.js
+```
+
+`ReplayVideoTest.kt` checks frame count, endpoint inclusion, monotonic route sampling and timestamp spacing. For a device test, use a non-sensitive recorded or imported route. Follow the README export steps and save to Downloads. With FFmpeg tools installed, replace SERIAL with the test device ID.
+
+```sh
+adb -s SERIAL pull /sdcard/Download/survol.mp4 /tmp/survol.mp4
+ffprobe -v error -count_frames -show_entries stream=codec_type,codec_name,width,height,avg_frame_rate,duration,nb_read_frames /tmp/survol.mp4
+ffmpeg -v error -i /tmp/survol.mp4 -vf 'select=eq(n\,0)+eq(n\,74)+eq(n\,149),scale=360:640,tile=3x1' -frames:v 1 /tmp/survol-check.png
+```
+
+Expect one H.264 video stream, 720 × 1280, 30 fps, 150 decoded frames, five seconds. Inspect the start, midpoint and finish for terrain, a visible moving marker, advancing gold line, distance and credits. Repeat with cancellation during rendering. Check that the picker stays closed, playback still works and the cache file disappears.
+
+## Prototype test record
+
+- Debug build, JavaScript syntax and 27 unit tests passed. Android Lint reported zero errors and 14 warnings.
+- A temporary Pixel 10 Pro XL emulator used a synthetic cycling workout near Lausanne (301 points, ten minutes, 1.58 km computed from the trace). The first export showed the marker drifting out of view near the finish. Sampling center elevation explicitly and correcting it after tile loading fixed the framing.
+- The corrected export saved through Android Downloads. FFprobe decoded 150 H.264 frames at 720 × 1280, 30 fps, 5.000 seconds, with no audio stream. The MP4 occupied 3,031,780 bytes. A pixel check found the dark marker at (360, 740) in every frame. Visual checks showed 0.00, 0.74 and 1.58 km at frames 0, 74 and 149.
+- Rendering took roughly two minutes on the software-rendered emulator. This is not a phone benchmark. Cancelling a subsequent render removed the temporary file, left Downloads unchanged and allowed interactive playback to resume.
+- Physical devices, long routes, untimed GPX video output, provider failures, network interruptions and battery use remain unverified.

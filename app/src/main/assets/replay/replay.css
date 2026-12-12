@@ -67,3 +67,9 @@ html, body {
 .dark .maplibregl-ctrl-attrib-button {
   filter: invert(1);
 }
+
+.exporting #map, .exporting #trace {
+  width: 360px;
+  height: 640px;
+  pointer-events: none;
+}

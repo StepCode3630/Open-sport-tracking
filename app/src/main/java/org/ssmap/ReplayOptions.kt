@@ -50,10 +50,16 @@ internal fun ReplayOptions(
     onHighlight: (ReplayHighlight) -> Unit,
     onCamera: (ReplayCamera) -> Unit,
     onMetrics: (List<ReplayMetric>) -> Unit,
+    onExport: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp)) {
+            TextButton(onClick = { onExport?.invoke() }, enabled = onExport != null) {
+                Text(stringResource(R.string.video_export))
+            }
+            Text(stringResource(R.string.video_details), style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(bottom = 16.dp))
             Text(stringResource(R.string.replay_camera), style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ReplayCamera.entries.forEach { mode ->

@@ -11,10 +11,12 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +43,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,17 +75,89 @@ import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.maplibre.geojson.MultiLineString
+import java.io.File
 import kotlin.math.roundToLong
 
 class ReplayActivity : ComponentActivity() {
+    private var videoJob by mutableStateOf<Job?>(null)
+    private var videoProgress by mutableIntStateOf(0)
+    private var pendingVideo by mutableStateOf<String?>(null)
+    private val createVideo = registerForActivityResult(ActivityResultContracts.CreateDocument("video/mp4")) { uri ->
+        val file = pendingVideo?.let { File(cacheDir, it) } ?: return@registerForActivityResult
+        pendingVideo = null
+        lifecycleScope.launch {
+            try {
+                if (uri == null) return@launch
+                withContext(Dispatchers.IO) {
+                    file.inputStream().use { input ->
+                        checkNotNull(contentResolver.openOutputStream(uri, "wt")).use { input.copyTo(it) }
+                    }
+                }
+                Toast.makeText(this@ReplayActivity, R.string.video_saved, Toast.LENGTH_LONG).show()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                Toast.makeText(this@ReplayActivity, R.string.video_save_failed, Toast.LENGTH_LONG).show()
+            } finally {
+                file.delete()
+            }
+        }
+    }
+
+    private fun exportVideo(view: WebView, replay: WorkoutReplay) {
+        videoProgress = 0
+        videoJob = lifecycleScope.launch(Dispatchers.Main) {
+            var file: File? = null
+            view.keepScreenOn = true
+            try {
+                withContext(Dispatchers.IO) {
+                    val expiry = System.currentTimeMillis() - 86_400_000
+                    cacheDir.listFiles()?.filter {
+                        it.name.startsWith("flyover-") && it.extension == "mp4" && it.lastModified() < expiry
+                    }?.forEach { it.delete() }
+                    file = File.createTempFile("flyover-", ".mp4", cacheDir)
+                }
+                val output = checkNotNull(file)
+                exportReplayVideo(view, replay, output) { videoProgress = it }
+                pendingVideo = output.name
+                createVideo.launch("survol.mp4")
+                file = null
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                pendingVideo = null
+                val message = if (error is VideoMapUnavailable) R.string.video_map_failed else R.string.video_failed
+                Toast.makeText(this@ReplayActivity, message, Toast.LENGTH_LONG).show()
+            } finally {
+                file?.delete()
+                view.keepScreenOn = false
+                if (view.isAttachedToWindow) view.evaluateJavascript("window.finishVideo?.()", null)
+                videoJob = null
+            }
+        }
+    }
+
+    override fun onStop() {
+        videoJob?.cancel()
+        super.onStop()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("pendingVideo", pendingVideo)
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingVideo = savedInstanceState?.getString("pendingVideo")
         enableEdgeToEdge()
         val workoutId = intent.getLongExtra(WORKOUT_ID, -1)
         setContent {
@@ -186,7 +261,13 @@ class ReplayActivity : ComponentActivity() {
             }, onCamera = { camera = it }, onMetrics = { selection ->
                 metrics = selection
                 getPreferences(MODE_PRIVATE).edit { putStringSet("metrics", selection.map { it.name }.toSet()) }
-            }, onDismiss = { optionsOpen = false })
+            }, onExport = if (mapReady && videoJob == null && pendingVideo == null && replay.durationMillis > 0) {
+                {
+                    playing = false
+                    optionsOpen = false
+                    webView?.let { exportVideo(it, replay) }
+                }
+            } else null, onDismiss = { optionsOpen = false })
         }
         LaunchedEffect(playing, dragging, lifecycle, replay, rate, mapReady, optionsOpen) {
             if (playing && !dragging && mapReady && !optionsOpen) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -259,7 +340,7 @@ class ReplayActivity : ComponentActivity() {
                     update = {},
                 )
             }
-            if (controlsVisible) Box(Modifier.matchParentSize().padding(insets).padding(12.dp)) {
+            if (controlsVisible && videoJob == null) Box(Modifier.matchParentSize().padding(insets).padding(12.dp)) {
                 Row(Modifier.align(Alignment.TopCenter).widthIn(max = 500.dp).fillMaxWidth()
                     .onSizeChanged { headerHeight = it.height }, horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -357,6 +438,21 @@ class ReplayActivity : ComponentActivity() {
                                 PaceMenu(replay.availablePaces, pace) { pace = it }
                             }
                         }
+                    }
+                }
+            }
+            if (videoJob != null) {
+                BackHandler { videoJob?.cancel() }
+                Surface(Modifier.matchParentSize()) {
+                    Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(28.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(stringResource(R.string.video_progress, videoProgress, VIDEO_FRAMES),
+                            style = MaterialTheme.typography.titleLarge)
+                        LinearProgressIndicator(progress = { videoProgress.toFloat() / VIDEO_FRAMES },
+                            modifier = Modifier.fillMaxWidth())
+                        Text(stringResource(R.string.video_keep_open))
+                        TextButton(onClick = { videoJob?.cancel() }) { Text(stringResource(R.string.cancel)) }
                     }
                 }
             }

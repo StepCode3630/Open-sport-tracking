@@ -165,4 +165,12 @@
     <string name="replay_gold">Doré</string>
     <string name="replay_speed_key">Bleu sous 80 % de la vitesse moyenne, orange au-dessus de 120 %. Doré entre les deux ou sans mesure.</string>
     <string name="replay_grade_key">Bleu en descente (moins de −3 %). Orange en montée (plus de +3 %). Doré entre les deux ou sans mesure.</string>
+    <string name="video_export">Exporter en MP4 · Prototype 5 s</string>
+    <string name="video_details">Portrait 720 × 1280 · 30 images/s · Sans son. Tout le parcours sera visible, départ et arrivée compris. Internet requis pour le relief.</string>
+    <string name="video_progress">Création du MP4 · %1$d/%2$d</string>
+    <string name="video_keep_open">Garde cet écran ouvert jusqu’au choix de l’emplacement. Quitter le replay annule la création.</string>
+    <string name="video_saved">Vidéo enregistrée.</string>
+    <string name="video_failed">Échec de l’encodage MP4. Vérifie l’espace disponible et la compatibilité H.264 de l’appareil.</string>
+    <string name="video_map_failed">Carte 3D indisponible. Vérifie ta connexion et recharge le relief avant de réessayer.</string>
+    <string name="video_save_failed">Impossible d’enregistrer la vidéo à cet emplacement.</string>
 </resources>

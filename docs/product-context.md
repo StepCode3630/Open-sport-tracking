@@ -57,7 +57,13 @@ Saved in the recommended order. Start with items 1–5. Feature details remain p
 7. **Customizable metrics.** Let users choose which available statistics to display during playback.
 8. **Camera modes.** Offer cinematic follow, an overhead view, and free exploration.
 9. **Route highlights.** Mark points of interest such as the highest elevation or the halfway point when the data supports them.
-10. **Local video export.** Explore exporting the flyover as an MP4 in portrait or landscape.
+10. **Local video export.** The [technical prototype](replay-video.md) covers the full track in five seconds. It renders 150 silent portrait frames at 720 × 1280 with a progressive line and distance, then saves the MP4 through the Android document picker.
+
+### Video and memories beyond the prototype
+
+- Confirmed direction: customizable presets, multiple saved presentations per workout, an optional logo, and optional endpoint hiding (off by default). Background generation depends on performance tests. Audio may follow later.
+- Add photos after a workout, suggest photos with permission, and store optimized local copies. Support text-only memories, show memories on the main map with filters, and make them optional in both interactive playback and exported videos. Personal video clips and capture during recording are deferred.
+- Proposed for evaluation: timestamp and GPS matching with manual correction, alternative durations and aspect ratios, and opening and closing transitions. These are outside the technical prototype.
 
 ## Survey evidence and hypotheses
 

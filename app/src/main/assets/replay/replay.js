@@ -187,7 +187,7 @@ function routeChunks(lines) {
 }
 
 function drawTrace(chunks) {
-  const ratio = window.devicePixelRatio;
+  const ratio = video ? 2 : window.devicePixelRatio;
   const width = Math.round(trace.clientWidth * ratio);
   const height = Math.round(trace.clientHeight * ratio);
   if (trace.width !== width) trace.width = width;
@@ -456,4 +456,94 @@ window.prepareReplayImage = details => {
     map.triggerRepaint();
   }
   renderPhoto();
+};
+
+// Render on the player's map to reuse its tile cache. Only one frame is in flight.
+let video;
+window.renderVideoFrame = (center, behind, ahead, section, routeProgress, meters) => {
+  if (!ready || !pitch || !retry.hidden) return false;
+  if (!video) {
+    beginVideo();
+  }
+  const session = video;
+  window.videoFrame = null;
+  current = center;
+  progress = routeProgress;
+  const camera = cameraTarget(center, behind, ahead, section, 0);
+  if (session.section === section) {
+    const turn = (camera.bearing - map.getBearing() + 540) % 360 - 180;
+    camera.bearing = map.getBearing() + Math.max(-3, Math.min(3, turn * 0.15));
+    camera.zoom = map.getZoom() + (camera.zoom - map.getZoom()) * 0.12;
+  }
+  session.section = section;
+  map.jumpTo({ center, bearing: camera.bearing, zoom: camera.zoom, pitch,
+    elevation: map.queryTerrainElevation(center) ?? 0 });
+  let adjusted = false;
+  function capture() {
+    if (session !== video) return;
+    if (!retry.hidden) {
+      window.videoFrame = '';
+      return;
+    }
+    if (!map.areTilesLoaded()) {
+      map.once('render', capture);
+      return;
+    }
+    // The first jump can precede the elevation tiles for the new center.
+    const elevation = map.queryTerrainElevation(center);
+    if (!adjusted && elevation != null && Math.abs(elevation - map.getCenterElevation()) > 0.5) {
+      adjusted = true;
+      map.once('render', capture);
+      map.setCenterElevation(elevation);
+      return;
+    }
+    const ctx = session.canvas.getContext('2d');
+    for (const layer of [map.getCanvas(), trace]) ctx.drawImage(layer, 0, 0, 720, 1280);
+    ctx.fillStyle = '#242f40';
+    ctx.fillRect(28, 30, 270, 76);
+    ctx.fillRect(28, 1210, 664, 54);
+    ctx.fillStyle = '#cca43b';
+    ctx.fillRect(28, 30, 7, 76);
+    ctx.font = 'bold 42px sans-serif';
+    ctx.fillStyle = '#fff';
+    ctx.fillText((meters / 1000).toFixed(2).replace('.', ',') + ' km', 52, 82, 226);
+    ctx.font = '18px sans-serif';
+    ctx.fillText('OpenFreeMap © OpenMapTiles © OpenStreetMap contributors · Mapterhorn', 40, 1243, 640);
+    window.videoFrame = session.canvas.toDataURL('image/jpeg', 0.94);
+  }
+  map.once('render', capture);
+  map.triggerRepaint();
+  return true;
+};
+
+function beginVideo() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 720;
+  canvas.height = 1280;
+  video = {
+    canvas, current, progress, following, ratio: map.getPixelRatio(),
+    camera: { center: map.getCenter(), bearing: map.getBearing(), zoom: map.getZoom(), pitch: map.getPitch() },
+  };
+  following = false;
+  map.stop();
+  document.documentElement.classList.add('exporting');
+  map.setPixelRatio(2);
+  map.resize();
+  map.setPadding({ top: 100, bottom: 0, left: 0, right: 0 });
+}
+
+window.finishVideo = () => {
+  if (!video) return;
+  const saved = video;
+  video = null;
+  window.videoFrame = null;
+  current = saved.current;
+  progress = saved.progress;
+  following = saved.following;
+  document.documentElement.classList.remove('exporting');
+  map.setPixelRatio(saved.ratio);
+  map.resize();
+  applyPadding();
+  map.jumpTo(saved.camera);
+  if (following) frameRoute(0);
 };

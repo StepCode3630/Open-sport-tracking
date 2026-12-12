@@ -69,6 +69,12 @@ For GPX tracks without usable timestamps, **Voir le survol 3D** moves along the 
 
 The route stays on the device. An internet connection loads the basemap and terrain. The player bundles MapLibre GL JS 5.24.1 under its [upstream license](app/src/main/assets/replay/vendor/LICENSE.txt). [OpenFreeMap basemap](https://openfreemap.org/quick_start/) · [Mapterhorn terrain and data credits](https://mapterhorn.com/attribution/)
 
+### Export a five-second replay video (prototype)
+
+In **Profil → Sorties**, open a workout, enter the 3D replay or flyover and open **Options du replay → Exporter en MP4 · Prototype 5 s**. Keep the player open until Android asks where to save the file. Choose local storage to keep it on the phone. **Annuler** stops rendering.
+
+The silent portrait clip (720 × 1280, 30 fps) shows the entire route, including both endpoints, with a progressive line and distance. Internet access is needed for the map and terrain. Rendering can take much longer than five seconds. See the [technical notes and verification procedure](docs/replay-video.md).
+
 ## License
 
 The project's source code is licensed under the [GNU General Public License version 3](LICENSE) (`GPL-3.0-only`).

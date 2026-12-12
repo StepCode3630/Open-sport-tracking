@@ -11,6 +11,8 @@ import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -31,7 +33,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -117,10 +118,12 @@ class ReplayActivity : ComponentActivity() {
         val frame = replay.at(time)
         val duration = replay.durationMillis.coerceAtLeast(1L)
         val rate = (duration / 45_000.0).coerceAtLeast(1.0)
-        val showElevation = !replay.constantSpeed || replay.at(duration).elevationGainMeters != null
+        val sliderInteractions = remember { MutableInteractionSource() }
+        val dragging by sliderInteractions.collectIsDraggedAsState()
+        val showElevation = replay.at(duration).elevationGainMeters != null
 
-        LaunchedEffect(playing, lifecycle, replay) {
-            if (playing) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+        LaunchedEffect(playing, dragging, lifecycle, replay) {
+            if (playing && !dragging) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 var last = SystemClock.elapsedRealtime()
                 while (time < duration) {
                     delay(45)
@@ -210,8 +213,7 @@ class ReplayActivity : ComponentActivity() {
                                 Icon(painterResource(icon), stringResource(label), Modifier.size(24.dp))
                             }
                             Column(Modifier.weight(1f)) {
-                                Slider(value = time.toFloat() / duration, onValueChange = { time = (it * duration).roundToLong() },
-                                    modifier = Modifier.fillMaxWidth())
+                                ReplayTimeline(replay, time, frame, sliderInteractions) { time = it }
                                 if (!replay.constantSpeed) {
                                     Text(stringResource(R.string.replay_time, duration(time), duration(replay.durationMillis)),
                                         style = MaterialTheme.typography.bodySmall)

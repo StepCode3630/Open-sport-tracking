@@ -12,6 +12,8 @@ class WorkoutReplayTest {
             point(0, 0, 6.0, 410.0), point(0, 2_000, 6.02, 430.0),
             point(1, 3_000, 6.50, 920.0), point(1, 5_000, 6.51, 915.0),
         ))
+        assertEquals(420.0, replay.at(1_000).altitudeMeters!!, 0.001)
+        assertEquals(430.0, replay.at(2_500).altitudeMeters!!, 0.001)
         assertEquals(6.01, replay.at(1_000).longitude, 0.00001)
         assertEquals(replay.at(0).section, replay.at(2_500).section)
         assertNotEquals(replay.at(2_500).section, replay.at(3_000).section)
@@ -35,8 +37,9 @@ class WorkoutReplayTest {
 
     @Test
     fun missingAltitudeRemainsUnknown() {
-        assertNull(WorkoutReplay(listOf(point(0, 0, 6.0, null), point(0, 1_000, 6.01, 42.0)))
-            .at(1_000).elevationGainMeters)
+        val replay = WorkoutReplay(listOf(point(0, 0, 6.0, null), point(0, 1_000, 6.01, 42.0)))
+        assertNull(replay.at(500).altitudeMeters)
+        assertNull(replay.at(1_000).elevationGainMeters)
     }
 
     @Test
@@ -52,6 +55,7 @@ class WorkoutReplayTest {
         val end = replay.at(replay.durationMillis)
 
         assertEquals(2, replay.track.segments.size)
+        assertEquals(425.0, halfway.altitudeMeters!!, 0.001)
         assertEquals(1.5, halfway.routeProgress, 0.001)
         assertEquals(total / 2, halfway.distanceMeters, 0.001)
         assertEquals(6.02, halfway.longitude, 0.00001)

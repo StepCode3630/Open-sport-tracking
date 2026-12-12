@@ -69,6 +69,8 @@
     <string name="replay_play">Lire</string>
     <string name="replay_pause">Mettre le replay en pause</string>
     <string name="replay_restart">Revoir le replay</string>
+    <string name="replay_seek">Position dans le parcours</string>
+    <string name="replay_altitude">Altitude · %1$s</string>
     <string name="replay_time">%1$s / %2$s</string>
     <string name="replay_elevation_gain">Dénivelé positif</string>
     <string name="replay_elevation_value">%1$d m</string>

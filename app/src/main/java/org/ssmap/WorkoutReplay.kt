@@ -12,6 +12,7 @@ internal data class ReplayFrame(
     val speedMetersPerSecond: Double?,
     val elevationGainMeters: Double?,
     val section: Int,
+    val routeProgress: Double,
 )
 
 internal class WorkoutReplay(
@@ -26,13 +27,19 @@ internal class WorkoutReplay(
 
     init {
         var section = 0
+        var routeProgress = 0.0
         var distance = 0.0
         var gain: Double? = null
         var previous: TrackPoint? = null
         val start = points.firstOrNull()?.activeMillis ?: 0L
         samples = points.map { point ->
             val last = previous
-            val connected = last != null && last.connectsTo(point, imported) &&
+            val onTrack = last != null && last.connectsTo(point, imported)
+            // Count edges in the rendered track, which omits duplicates and isolated points.
+            if (onTrack && last != null && (last.latitude != point.latitude || last.longitude != point.longitude)) {
+                routeProgress++
+            }
+            val connected = last != null && onTrack &&
                 (imported || point.activeMillis > last.activeMillis)
             if (last != null && connected) {
                 distance += routeDistance(last.latitude, last.longitude, point.latitude, point.longitude)
@@ -45,7 +52,7 @@ internal class WorkoutReplay(
             // A millisecond per millimeter lets the same player interpolate by distance.
             val time = if (constantSpeed) (distance * 1000).roundToLong() else point.activeMillis - start
             val speed = point.speedMetersPerSecond.takeUnless { constantSpeed }
-            Sample(time, connected, ReplayFrame(point.latitude, point.longitude, distance, speed, gain, section))
+            Sample(time, connected, ReplayFrame(point.latitude, point.longitude, distance, speed, gain, section, routeProgress))
         }
     }
 
@@ -69,6 +76,7 @@ internal class WorkoutReplay(
         val b = after.frame
         return ReplayFrame(
             section = a.section,
+            routeProgress = blend(a.routeProgress, b.routeProgress),
             latitude = blend(a.latitude, b.latitude),
             longitude = blend(a.longitude, b.longitude),
             distanceMeters = blend(a.distanceMeters, b.distanceMeters),

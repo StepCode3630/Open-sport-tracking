@@ -4,6 +4,7 @@ const pen = trace.getContext('2d');
 const terrainSource = 'replay-terrain';
 let map;
 let current;
+let progress = 0;
 let terrainFailed = false;
 let following = true;
 window.replayMotionEnabled = new URLSearchParams(window.location.search).get('motion') !== '0';
@@ -37,6 +38,7 @@ function followFrame(now) {
   const zoomDelta = target.zoom - map.getZoom();
   const remaining = Math.max(0, target.arrival - now);
   const fraction = elapsed / (remaining + elapsed);
+  progress += (target.progress - progress) * fraction;
   current = current.map((value, i) => value + (target.center[i] - value) * fraction);
   const settled = !remaining && Math.abs(turn) < 0.1 && Math.abs(zoomDelta) < 0.005;
   const maxTurn = elapsed * 0.09;
@@ -55,11 +57,13 @@ function startFollowing() {
   animation = requestAnimationFrame(followFrame);
 }
 
-window.updateReplayPosition = (center, behind, ahead, section, time) => {
+window.updateReplayPosition = (center, behind, ahead, section, time, routeProgress) => {
   const cut = !target || section !== target.section || time < target.time || time - target.time > 300;
   target = cameraTarget(center, behind, ahead, section, time);
+  target.progress = routeProgress;
   target.arrival = performance.now() + (cut ? 0 : 55);
   if (!ready || !following || transitioning || !window.replayMotionEnabled || cut) {
+    progress = routeProgress;
     current = center;
     if (!ready || !following || transitioning) map?.triggerRepaint();
     else if (!window.replayMotionEnabled) map.jumpTo({ center });
@@ -104,12 +108,14 @@ window.setReplayInsets = (top, bottom, left, right) => {
 
 function routeChunks(lines) {
   const chunks = [];
+  let firstEdge = 0;
   for (const line of lines) {
     for (let offset = 0; offset < line.length - 1; offset += 63) {
       const points = line.slice(offset, offset + 64);
       const bounds = new maplibregl.LngLatBounds();
       points.forEach(point => bounds.extend(point));
-      chunks.push({ points, bounds });
+      chunks.push({ points, bounds, firstEdge });
+      firstEdge += points.length - 1;
     }
   }
   return chunks;
@@ -124,33 +130,71 @@ function drawTrace(chunks) {
   pen.setTransform(ratio, 0, 0, ratio, 0, 0);
   pen.clearRect(0, 0, trace.clientWidth, trace.clientHeight);
   const visible = map.getBounds();
-  pen.beginPath();
-  for (const { points, bounds } of chunks) {
+  const route = new Path2D();
+  const completed = new Path2D();
+  let position = map.project(current);
+  for (const { points, bounds, firstEdge } of chunks) {
     if (bounds.getEast() < visible.getWest() || bounds.getWest() > visible.getEast() ||
         bounds.getNorth() < visible.getSouth() || bounds.getSouth() > visible.getNorth()) continue;
+    const done = progress - firstEdge;
     points.forEach((coordinate, index) => {
       const { x, y } = map.project(coordinate);
-      if (index === 0) pen.moveTo(x, y);
-      else pen.lineTo(x, y);
+      if (index === 0) {
+        route.moveTo(x, y);
+        completed.moveTo(x, y);
+        return;
+      }
+      route.lineTo(x, y);
+      if (index <= done) {
+        completed.lineTo(x, y);
+      } else if (index - 1 < done) {
+        // Keep the marker on the active edge while the camera smooths over corners.
+        const fraction = done - (index - 1);
+        const previous = points[index - 1];
+        position = map.project(previous.map((value, i) => value + (coordinate[i] - value) * fraction));
+        completed.lineTo(position.x, position.y);
+      }
     });
   }
   pen.lineCap = 'round';
   pen.lineJoin = 'round';
   pen.strokeStyle = '#242f40';
   pen.lineWidth = 7;
-  pen.stroke();
-  pen.strokeStyle = '#cca43b';
+  pen.stroke(route);
   pen.lineWidth = 4;
-  pen.stroke();
+  pen.strokeStyle = '#e5e5e5';
+  pen.stroke(route);
+  pen.strokeStyle = '#cca43b';
+  pen.stroke(completed);
 
-  const position = map.project(current);
+  const start = map.project(chunks[0].points[0]);
+  const last = chunks[chunks.length - 1].points;
+  const finish = map.project(last[last.length - 1]);
+  drawDot(start, 10, '#fff', '#242f40');
+  drawFinish(finish);
+  drawDot(position, 7, '#242f40', '#fff');
+}
+
+function drawDot({ x, y }, radius, fill, outline) {
   pen.beginPath();
-  pen.arc(position.x, position.y, 7, 0, 2 * Math.PI);
-  pen.fillStyle = '#242f40';
+  pen.arc(x, y, radius, 0, 2 * Math.PI);
+  pen.fillStyle = fill;
   pen.fill();
   pen.lineWidth = 2;
-  pen.strokeStyle = '#fff';
+  pen.strokeStyle = outline;
   pen.stroke();
+}
+
+function drawFinish({ x, y }) {
+  pen.fillStyle = '#242f40';
+  pen.fillRect(x - 1, y - 26, 3, 26);
+  pen.fillRect(x, y - 26, 18, 14);
+  pen.fillStyle = '#fff';
+  for (let row = 0; row < 3; row++) {
+    for (let column = row % 2; column < 4; column += 2) {
+      pen.fillRect(x + 1 + column * 4, y - 25 + row * 4, 4, 4);
+    }
+  }
 }
 
 async function loadReplayMap() {

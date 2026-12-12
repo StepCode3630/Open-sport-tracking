@@ -143,7 +143,7 @@ class ReplayActivity : ComponentActivity() {
             webView?.evaluateJavascript(
                 "window.updateReplayPosition?.([${frame.longitude},${frame.latitude}]," +
                     "[${behind.longitude},${behind.latitude}],[${ahead.longitude},${ahead.latitude}]," +
-                    "${frame.section},${time / rate})", null,
+                    "${frame.section},${time / rate},${frame.routeProgress})", null,
             )
         }
 

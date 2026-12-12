@@ -21,6 +21,19 @@ class WorkoutReplayTest {
     }
 
     @Test
+    fun tracksProgressThroughDuplicatesGapsAndBacktracking() {
+        val replay = WorkoutReplay(listOf(
+            point(0, 0, 6.0, null), point(0, 1000, 6.01, null), point(0, 2000, 6.01, null),
+            point(1, 3000, 6.5, null),
+            point(2, 4000, 6.01, null), point(2, 5000, 6.0, null),
+        ))
+        assertEquals(1.0, replay.at(3500).routeProgress, 0.0)
+        assertEquals(1.5, replay.at(4500).routeProgress, 0.0)
+        assertEquals(2.0, replay.at(5000).routeProgress, 0.0)
+        assertEquals(0.5, replay.at(500).routeProgress, 0.0)
+    }
+
+    @Test
     fun missingAltitudeRemainsUnknown() {
         assertNull(WorkoutReplay(listOf(point(0, 0, 6.0, null), point(0, 1_000, 6.01, 42.0)))
             .at(1_000).elevationGainMeters)
@@ -39,6 +52,7 @@ class WorkoutReplayTest {
         val end = replay.at(replay.durationMillis)
 
         assertEquals(2, replay.track.segments.size)
+        assertEquals(1.5, halfway.routeProgress, 0.001)
         assertEquals(total / 2, halfway.distanceMeters, 0.001)
         assertEquals(6.02, halfway.longitude, 0.00001)
         assertEquals(total, end.distanceMeters, 0.001)

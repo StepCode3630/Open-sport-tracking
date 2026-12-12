@@ -44,6 +44,21 @@ These ideas are saved for later consideration. The priorities are suggestions.
 
 The suggested starting point is the GPS banner, recording controls, and map framing. Respect Android's reduced-animation setting and verify map and 3D performance on a physical phone.
 
+## 3D replay development order
+
+Saved in the recommended order. Start with items 1–5. Feature details remain proposals.
+
+1. **Smooth cinematic camera.** Follow the route with smooth movement, anticipate turns, and adjust framing as the route changes.
+2. **Progressive route line.** Distinguish the completed section from the remaining route and mark the start and finish.
+3. **Interactive elevation chart.** Sync the chart with playback and let users scrub to a point on the route.
+4. **Player layout.** Group live metrics, the timeline, and playback controls while keeping the map visible and the speed mode clear.
+5. **Adjustable playback speed.** Let users change the playback pace during the flyover. Offer real-time playback when timestamps are available.
+6. **Opening and closing sequences.** Preview the route before playback and return to an overview with a summary at the end. Respect Android's reduced-animation setting.
+7. **Customizable metrics.** Let users choose which available statistics to display during playback.
+8. **Camera modes.** Offer cinematic follow, an overhead view, and free exploration.
+9. **Route highlights.** Mark points of interest such as the highest elevation or the halfway point when the data supports them.
+10. **Local video export.** Explore exporting the flyover as an MP4 in portrait or landscape.
+
 ## Survey evidence and hypotheses
 
 The [survey](forms/FormsAnswers.csv) has four responses from frequent cyclists. Three use iPhones and one uses Android. All four selected following a prepared route offline, three selected viewing a downloaded map, and two selected offline destination search and recalculation. Two included 3D replay among their top three. Two preferred sharing an image with statistics and one preferred GPX.

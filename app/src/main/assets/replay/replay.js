@@ -197,7 +197,7 @@ function routeChunks(lines) {
 }
 
 function drawTrace(chunks) {
-  const ratio = video ? 2 : window.devicePixelRatio;
+  const ratio = video?.pixelRatio ?? window.devicePixelRatio;
   const width = Math.round(trace.clientWidth * ratio);
   const height = Math.round(trace.clientHeight * ratio);
   if (trace.width !== width) trace.width = width;
@@ -471,10 +471,10 @@ window.prepareReplayImage = details => {
 // Render on the player's map to reuse its tile cache. Only one frame is in flight.
 let video;
 window.videoStats = () => [Math.round(video.mapMs), Math.round(video.jpegMs)];
-function renderVideoFrame(port, center, behind, ahead, section, routeProgress, meters) {
+function renderVideoFrame(port, center, behind, ahead, section, routeProgress, meters, width, height, fps) {
   if (!ready || !pitch || !retry.hidden) return port.postMessage('');
   if (!video) {
-    beginVideo();
+    beginVideo(width, height);
   }
   const session = video;
   const started = performance.now();
@@ -483,8 +483,10 @@ function renderVideoFrame(port, center, behind, ahead, section, routeProgress, m
   const camera = cameraTarget(center, behind, ahead, section, 0);
   if (session.section === section) {
     const turn = (camera.bearing - map.getBearing() + 540) % 360 - 180;
-    camera.bearing = map.getBearing() + Math.max(-3, Math.min(3, turn * 0.15));
-    camera.zoom = map.getZoom() + (camera.zoom - map.getZoom()) * 0.12;
+    const step = 30 / fps;
+    const maxTurn = 3 * step;
+    camera.bearing = map.getBearing() + Math.max(-maxTurn, Math.min(maxTurn, turn * (1 - 0.85 ** step)));
+    camera.zoom = map.getZoom() + (camera.zoom - map.getZoom()) * (1 - 0.88 ** step);
   }
   session.section = section;
   map.jumpTo({ center, bearing: camera.bearing, zoom: camera.zoom, pitch,
@@ -511,6 +513,8 @@ function renderVideoFrame(port, center, behind, ahead, section, routeProgress, m
     const composed = performance.now();
     session.mapMs += composed - started;
     const ctx = session.canvas.getContext('2d');
+    // Keep the overlays in the original 720 × 1280 coordinate system.
+    ctx.setTransform(width / 720, 0, 0, height / 1280, 0, 0);
     for (const layer of [map.getCanvas(), trace]) ctx.drawImage(layer, 0, 0, 720, 1280);
     ctx.fillStyle = '#242f40';
     ctx.fillRect(28, 30, 270, 76);
@@ -530,18 +534,19 @@ function renderVideoFrame(port, center, behind, ahead, section, routeProgress, m
   map.triggerRepaint();
 }
 
-function beginVideo() {
+function beginVideo(width, height) {
   const canvas = document.createElement('canvas');
-  canvas.width = 720;
-  canvas.height = 1280;
+  canvas.width = width;
+  canvas.height = height;
   video = {
     mapMs: 0, jpegMs: 0, canvas, current, progress, following, ratio: map.getPixelRatio(),
+    pixelRatio: width / 360,
     camera: { center: map.getCenter(), bearing: map.getBearing(), zoom: map.getZoom(), pitch: map.getPitch() },
   };
   following = false;
   map.stop();
   document.documentElement.classList.add('exporting');
-  map.setPixelRatio(2);
+  map.setPixelRatio(video.pixelRatio);
   map.resize();
   map.setPadding({ top: 100, bottom: 0, left: 0, right: 0 });
 }

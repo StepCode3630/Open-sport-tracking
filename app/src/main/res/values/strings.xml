@@ -165,8 +165,13 @@
     <string name="replay_gold">Doré</string>
     <string name="replay_speed_key">Bleu sous 80 % de la vitesse moyenne, orange au-dessus de 120 %. Doré entre les deux ou sans mesure.</string>
     <string name="replay_grade_key">Bleu en descente (moins de −3 %). Orange en montée (plus de +3 %). Doré entre les deux ou sans mesure.</string>
-    <string name="video_export">Exporter en MP4 · Prototype 5 s</string>
-    <string name="video_details">Portrait 720 × 1280 · 30 images/s · Sans son. Tout le parcours sera visible, départ et arrivée compris. Internet requis pour le relief.</string>
+    <string name="video_title">Vidéo du parcours</string>
+    <string name="video_duration">Durée automatique · %1$d s pour %2$s</string>
+    <string name="video_fast">Rapide</string>
+    <string name="video_balanced">Équilibré</string>
+    <string name="video_high">Qualité</string>
+    <string name="video_export">Exporter en MP4</string>
+    <string name="video_details">Portrait %1$d × %2$d · %3$d images/s · Sans son. Tout le parcours sera visible, départ et arrivée compris. Internet requis pour le relief.</string>
     <string name="video_progress">Création du MP4 · %1$d/%2$d</string>
     <string name="video_keep_open">Garde cet écran ouvert jusqu’au choix de l’emplacement. Quitter le replay annule la création.</string>
     <string name="video_saved">Vidéo enregistrée.</string>

@@ -112,7 +112,7 @@ class ReplayActivity : ComponentActivity() {
         }
     }
 
-    private fun exportVideo(view: WebView, replay: WorkoutReplay) {
+    private fun exportVideo(view: WebView, replay: WorkoutReplay, video: VideoExport) {
         videoProgress = 0
         videoJob = lifecycleScope.launch(Dispatchers.Main) {
             var file: File? = null
@@ -126,7 +126,7 @@ class ReplayActivity : ComponentActivity() {
                     file = File.createTempFile("flyover-", ".mp4", cacheDir)
                 }
                 val output = checkNotNull(file)
-                exportReplayVideo(view, replay, output) { videoProgress = it }
+                exportReplayVideo(view, replay, video, output) { videoProgress = it }
                 pendingVideo = output.name
                 createVideo.launch("survol.mp4")
                 file = null
@@ -239,6 +239,8 @@ class ReplayActivity : ComponentActivity() {
             if (pageLoaded) webView?.evaluateJavascript("window.setReplayColor('${coloring?.name.orEmpty()}')", null)
         }
         var profile by rememberSaveable { mutableStateOf(replay.profiles.firstOrNull()) }
+        var videoQuality by rememberSaveable { mutableStateOf(VideoQuality.BALANCED) }
+        val video = remember(replay, videoQuality) { VideoExport(videoQuality, replay.samples.last().frame.distanceMeters) }
         var optionsOpen by rememberSaveable { mutableStateOf(false) }
         var metrics by remember(replay) {
             val saved = getPreferences(MODE_PRIVATE).getStringSet("metrics", null)
@@ -248,6 +250,7 @@ class ReplayActivity : ComponentActivity() {
         LaunchedEffect(finished) { if (finished) controlsVisible = true }
         if (optionsOpen) {
             ReplayOptions(replay, metrics, camera, profile, onProfile = { profile = it },
+                video = video, onQuality = { videoQuality = it },
                 coloring = coloring, onColor = { coloring = it },
                 showHighlights = showHighlights, onShowHighlights = {
                 showHighlights = it
@@ -265,7 +268,7 @@ class ReplayActivity : ComponentActivity() {
                 {
                     playing = false
                     optionsOpen = false
-                    webView?.let { exportVideo(it, replay) }
+                    webView?.let { exportVideo(it, replay, video) }
                 }
             } else null, onDismiss = { optionsOpen = false })
         }
@@ -447,9 +450,9 @@ class ReplayActivity : ComponentActivity() {
                     Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(28.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
                         horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(stringResource(R.string.video_progress, videoProgress, VIDEO_FRAMES),
+                        Text(stringResource(R.string.video_progress, videoProgress, video.frames),
                             style = MaterialTheme.typography.titleLarge)
-                        LinearProgressIndicator(progress = { videoProgress.toFloat() / VIDEO_FRAMES },
+                        LinearProgressIndicator(progress = { videoProgress.toFloat() / video.frames },
                             modifier = Modifier.fillMaxWidth())
                         Text(stringResource(R.string.video_keep_open))
                         TextButton(onClick = { videoJob?.cancel() }) { Text(stringResource(R.string.cancel)) }

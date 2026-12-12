@@ -69,11 +69,19 @@ For GPX tracks without usable timestamps, **Voir le survol 3D** moves along the 
 
 The route stays on the device. An internet connection loads the basemap and terrain. The player bundles MapLibre GL JS 5.24.1 under its [upstream license](app/src/main/assets/replay/vendor/LICENSE.txt). [OpenFreeMap basemap](https://openfreemap.org/quick_start/) · [Mapterhorn terrain and data credits](https://mapterhorn.com/attribution/)
 
-### Export a five-second replay video (prototype)
+### Export a replay video
 
-In **Profil → Sorties**, open a workout, enter the 3D replay or flyover and open **Options du replay → Exporter en MP4 · Prototype 5 s**. Keep the player open until Android asks where to save the file. Choose local storage to keep it on the phone. **Annuler** stops rendering.
+In **Profil → Sorties**, open a workout and enter the 3D replay or flyover. Open **Options du replay → Vidéo du parcours**. Check the automatic duration, choose a mode, then tap **Exporter en MP4**.
 
-The silent portrait clip (720 × 1280, 30 fps) shows the entire route, including both endpoints, with a progressive line and distance. Internet access is needed for the map and terrain. Rendering can take much longer than five seconds. See the [technical notes and verification procedure](docs/replay-video.md).
+| Mode | Portrait resolution | Frames per second | Target bitrate |
+| --- | --- | ---: | ---: |
+| Rapide | 540 × 960 | 24 | 2 Mbit/s |
+| Équilibré (default) | 720 × 1280 | 30 | 5 Mbit/s |
+| Qualité | 1080 × 1920 | 30 | 10 Mbit/s |
+
+Duration depends on route distance and ranges from 15 to 120 seconds. A 10 km route produces a 30-second clip and a 40 km route produces a 60-second clip in every mode. The silent video shows the entire route, including both endpoints, with a progressive line and distance.
+
+Internet access is required for the map and terrain. Rendering can take much longer than the video duration. Keep the player open until Android asks where to save the file. Choose local storage to keep it on the phone. **Annuler** stops rendering. See the [technical notes and verification procedure](docs/replay-video.md).
 
 ## License
 

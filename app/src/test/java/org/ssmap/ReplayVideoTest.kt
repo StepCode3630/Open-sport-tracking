@@ -14,26 +14,47 @@ class ReplayVideoTest {
         )
         val replay = WorkoutReplay(listOf(
             point(0, 0, 6.0), point(0, 650, 6.1),
-            point(1, 750, 6.5), point(1, 1490, 6.6),
+            point(1, 750, 6.5), point(1, 4490, 6.6),
         ))
+        val video = VideoExport(VideoQuality.BALANCED, 1_000.0)
         val distance = replay.at(650).distanceMeters
-        assertEquals("[[6.1,46.0],[6.1,46.0],[6.1,46.0],1,1.0,$distance]", videoFrameRequest(replay, 70))
-        assertTrue(videoFrameRequest(replay, 75).startsWith("[[6.5,46.0],[6.5,46.0],"))
+        assertEquals("[[6.1,46.0],[6.1,46.0],[6.1,46.0],1,1.0,$distance,720,1280,30]", video.frameRequest(replay, 70))
+        assertTrue(video.frameRequest(replay, 75).startsWith("[[6.5,46.0],[6.5,46.0],"))
     }
 
     @Test
-    fun samplesBothEndpointsWithFiveSecondsOfUniformPresentationTimes() {
-        val indices = 0 until VIDEO_FRAMES
-        assertEquals(150, indices.count())
-        for (duration in listOf(1L, 93_456L, 10_800_000L)) {
-            val times = indices.map { videoTime(it, duration) }
-            assertEquals(0L, times.first())
-            assertEquals(duration, times.last())
-            assertTrue(times.zipWithNext().all { (a, b) -> b >= a })
+    fun scalesDurationWithDistanceIndependentlyOfQuality() {
+        for (quality in VideoQuality.entries) {
+            fun seconds(km: Double) = VideoExport(quality, km * 1000).seconds
+            assertEquals(15, seconds(0.0))
+            assertEquals(15, seconds(1.58))
+            assertEquals(21, seconds(5.0))
+            assertEquals(30, seconds(10.0))
+            assertEquals(60, seconds(40.0))
+            assertEquals(95, seconds(100.0))
+            assertEquals(120, seconds(200.0))
         }
-        val timestamps = (0..VIDEO_FRAMES).map(::videoTimestampUs)
-        assertEquals(0L, timestamps.first())
-        assertEquals(5_000_000L, timestamps.last())
-        assertTrue(timestamps.zipWithNext().all { (a, b) -> b - a in 33_333L..33_334L })
+    }
+
+    @Test
+    fun samplesBothEndpointsAndKeepsUniformTimestampsForEachFrameRate() {
+        for (quality in VideoQuality.entries) {
+            val fps = if (quality == VideoQuality.FAST) 24 else 30
+            for (km in listOf(1, 10, 160)) {
+                val video = VideoExport(quality, km * 1000.0)
+                assertEquals(video.seconds * fps, video.frames)
+                for (duration in listOf(1L, 93_456L, 10_800_000L)) {
+                    val times = (0 until video.frames).map { video.videoTime(it, duration) }
+                    assertEquals(0L, times.first())
+                    assertEquals(duration, times.last())
+                    assertTrue(times.zipWithNext().all { (a, b) -> b >= a })
+                }
+                val timestamps = (0..video.frames).map(video::timestampUs)
+                assertEquals(0L, timestamps.first())
+                assertEquals(video.seconds * 1_000_000L, timestamps.last())
+                val interval = 1_000_000L / fps
+                assertTrue(timestamps.zipWithNext().all { (a, b) -> b - a in interval..interval + 1 })
+            }
+        }
     }
 }

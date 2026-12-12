@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -50,16 +51,28 @@ internal fun ReplayOptions(
     onHighlight: (ReplayHighlight) -> Unit,
     onCamera: (ReplayCamera) -> Unit,
     onMetrics: (List<ReplayMetric>) -> Unit,
+    video: VideoExport,
+    onQuality: (VideoQuality) -> Unit,
     onExport: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp)) {
-            TextButton(onClick = { onExport?.invoke() }, enabled = onExport != null) {
+            Text(stringResource(R.string.video_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.video_duration, video.seconds, distance(replay.samples.last().frame.distanceMeters)),
+                style = MaterialTheme.typography.bodyMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                VideoQuality.entries.forEach { quality ->
+                    FilterChip(selected = quality == video.quality, onClick = { onQuality(quality) },
+                        label = { Text(stringResource(quality.label)) })
+                }
+            }
+            Text(stringResource(R.string.video_details, video.quality.width, video.quality.height, video.quality.fps),
+                style = MaterialTheme.typography.bodySmall)
+            Button(onClick = { onExport?.invoke() }, enabled = onExport != null,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp)) {
                 Text(stringResource(R.string.video_export))
             }
-            Text(stringResource(R.string.video_details), style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(bottom = 16.dp))
             Text(stringResource(R.string.replay_camera), style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ReplayCamera.entries.forEach { mode ->

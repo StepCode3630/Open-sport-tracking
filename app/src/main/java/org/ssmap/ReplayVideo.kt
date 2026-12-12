@@ -19,34 +19,52 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+import kotlin.math.sqrt
 
-private const val WIDTH = 720
-private const val HEIGHT = 1280
-private const val FPS = 30
-internal const val VIDEO_FRAMES = 5 * FPS
+internal enum class VideoQuality(
+    val label: Int,
+    val width: Int,
+    val height: Int,
+    val fps: Int,
+    val bitRate: Int,
+) {
+    FAST(R.string.video_fast, 540, 960, 24, 2_000_000),
+    BALANCED(R.string.video_balanced, 720, 1280, 30, 5_000_000),
+    HIGH(R.string.video_high, 1080, 1920, 30, 10_000_000),
+}
 
-internal fun videoTime(index: Int, duration: Long): Long =
-    (duration.toDouble() * index / (VIDEO_FRAMES - 1)).roundToLong()
+internal class VideoExport(val quality: VideoQuality, distanceMeters: Double) {
+    val seconds = (30 * sqrt(distanceMeters / 10_000)).roundToInt().coerceIn(15, 120)
+    val frames = seconds * quality.fps
 
-internal fun videoTimestampUs(index: Int): Long = index * 1_000_000L / FPS
+    fun videoTime(index: Int, duration: Long): Long =
+        (duration.toDouble() * index / (frames - 1)).roundToLong()
+
+    fun timestampUs(index: Int): Long = index * 1_000_000L / quality.fps
+
+    fun frameRequest(replay: WorkoutReplay, index: Int): String {
+        val frame = replay.at(videoTime(index, replay.durationMillis))
+        // Keep the original 30 fps camera lookahead in playback time.
+        fun position(offset: Int): String {
+            val nearby = index + (offset * quality.fps / 30.0).roundToInt()
+            val at = videoTime(nearby.coerceIn(0, frames - 1), replay.durationMillis)
+            val sample = replay.at(at).takeIf { it.section == frame.section } ?: frame
+            return "[${sample.longitude},${sample.latitude}]"
+        }
+        return "[${position(0)},${position(-5)},${position(9)}," +
+            "${frame.section},${frame.routeProgress},${frame.distanceMeters}," +
+            "${quality.width},${quality.height},${quality.fps}]"
+    }
+}
 
 internal class VideoMapUnavailable : Exception()
-
-internal fun videoFrameRequest(replay: WorkoutReplay, index: Int): String {
-    val frame = replay.at(videoTime(index, replay.durationMillis))
-    fun position(offset: Int): String {
-        val at = videoTime((index + offset).coerceIn(0, VIDEO_FRAMES - 1), replay.durationMillis)
-        val sample = replay.at(at).takeIf { it.section == frame.section } ?: frame
-        return "[${sample.longitude},${sample.latitude}]"
-    }
-    return "[${position(0)},${position(-5)},${position(9)}," +
-        "${frame.section},${frame.routeProgress},${frame.distanceMeters}]"
-}
 
 internal suspend fun exportReplayVideo(
     view: WebView,
     replay: WorkoutReplay,
+    video: VideoExport,
     file: File,
     onProgress: (Int) -> Unit,
 ): Unit = withContext(Dispatchers.Main) {
@@ -58,7 +76,7 @@ internal suspend fun exportReplayVideo(
     var requestedAt = 0L
     fun request(index: Int) {
         requestedAt = System.nanoTime()
-        port.postMessage(WebMessage(videoFrameRequest(replay, index)))
+        port.postMessage(WebMessage(video.frameRequest(replay, index)))
     }
     try {
         port.setWebMessageCallback(object : WebMessagePort.WebMessageCallback() {
@@ -69,11 +87,11 @@ internal suspend fun exportReplayVideo(
         })
         view.postWebMessage(WebMessage("video", arrayOf(remote)), "https://appassets.androidplatform.net".toUri())
         request(0)
-        val stats = encodeVideo(file, onProgress, start) { index ->
+        val stats = video.encodeVideo(file, onProgress, start) { index ->
             val jpeg = withTimeoutOrNull(15_000) { frames.receive() } ?: throw VideoMapUnavailable()
             if (!jpeg.startsWith("data:image/jpeg;base64,")) throw VideoMapUnavailable()
             // Render one frame ahead while the encoder processes this JPEG.
-            if (index + 1 < VIDEO_FRAMES) withContext(Dispatchers.Main) { request(index + 1) }
+            if (index + 1 < video.frames) withContext(Dispatchers.Main) { request(index + 1) }
             jpeg
         }
         val render = withTimeoutOrNull(500) { view.evaluate("window.videoStats()") }
@@ -83,7 +101,7 @@ internal suspend fun exportReplayVideo(
     }
 }
 
-private suspend fun encodeVideo(
+private suspend fun VideoExport.encodeVideo(
     file: File,
     onProgress: (Int) -> Unit,
     start: Long,
@@ -93,10 +111,12 @@ private suspend fun encodeVideo(
     var decodeNs = 0L
     var convertNs = 0L
     var codecNs = 0L
-    val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, WIDTH, HEIGHT).apply {
+    val width = quality.width
+    val height = quality.height
+    val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
         setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
-        setInteger(MediaFormat.KEY_BIT_RATE, 5_000_000)
-        setInteger(MediaFormat.KEY_FRAME_RATE, FPS)
+        setInteger(MediaFormat.KEY_BIT_RATE, quality.bitRate)
+        setInteger(MediaFormat.KEY_FRAME_RATE, quality.fps)
         setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
     }
     val encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
@@ -108,7 +128,7 @@ private suspend fun encodeVideo(
             val info = MediaCodec.BufferInfo()
             var track = -1
             var written = 0
-            val pixels = IntArray(WIDTH * HEIGHT)
+            val pixels = IntArray(width * height)
             // Drain while waiting for input so a full encoder output queue cannot stall the export.
             suspend fun drain(waitUs: Long): Boolean {
                 currentCoroutineContext().ensureActive()
@@ -129,8 +149,8 @@ private suspend fun encodeVideo(
                 }
                 return false
             }
-            for (index in 0..VIDEO_FRAMES) {
-                val end = index == VIDEO_FRAMES
+            for (index in 0..frames) {
+                val end = index == frames
                 if (!end) {
                     val captureStart = System.nanoTime()
                     val jpeg = nextFrame(index)
@@ -139,8 +159,8 @@ private suspend fun encodeVideo(
                     val bytes = Base64.decode(jpeg.substringAfter(','), Base64.DEFAULT)
                     val bitmap = checkNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
                     try {
-                        check(bitmap.width == WIDTH && bitmap.height == HEIGHT)
-                        bitmap.getPixels(pixels, 0, WIDTH, 0, 0, WIDTH, HEIGHT)
+                        check(bitmap.width == width && bitmap.height == height)
+                        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
                     } finally {
                         bitmap.recycle()
                     }
@@ -155,11 +175,11 @@ private suspend fun encodeVideo(
                     }
                     if (!end) {
                         val convertStart = System.nanoTime()
-                        writeYuv(checkNotNull(encoder.getInputImage(input)), pixels)
+                        writeYuv(checkNotNull(encoder.getInputImage(input)), pixels, width, height)
                         convertNs += System.nanoTime() - convertStart
                     }
-                    encoder.queueInputBuffer(input, 0, if (end) 0 else WIDTH * HEIGHT * 3 / 2,
-                        videoTimestampUs(index), if (end) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)
+                    encoder.queueInputBuffer(input, 0, if (end) 0 else width * height * 3 / 2,
+                        timestampUs(index), if (end) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)
                     if (end) {
                         while (!drain(10_000)) currentCoroutineContext().ensureActive()
                     } else drain(0)
@@ -167,7 +187,7 @@ private suspend fun encodeVideo(
                 codecNs += System.nanoTime() - codecStart
                 if (!end) withContext(Dispatchers.Main) { onProgress(index + 1) }
             }
-            check(written == VIDEO_FRAMES) { "Incomplete video" }
+            check(written == frames) { "Incomplete video" }
             muxer.stop()
             val totalNs = System.nanoTime() - start
             "frames=$written encoder=${encoder.name} hardware=${encoder.codecInfo.isHardwareAccelerated} " +
@@ -182,7 +202,7 @@ private suspend fun encodeVideo(
 }
 
 // Limited-range BT.601. Flexible YUV permits both planar and interleaved chroma.
-private fun writeYuv(image: Image, pixels: IntArray) {
+private fun writeYuv(image: Image, pixels: IntArray, width: Int, height: Int) {
     val (y, u, v) = image.planes
     val luma = y.buffer
     val blue = u.buffer
@@ -194,10 +214,10 @@ private fun writeYuv(image: Image, pixels: IntArray) {
     val uStep = u.pixelStride
     val vStep = v.pixelStride
     // Batch contiguous luma writes across the direct buffer boundary.
-    val line = ByteArray(WIDTH)
-    for (row in 0 until HEIGHT) {
-        for (col in 0 until WIDTH) {
-            val color = pixels[row * WIDTH + col]
+    val line = ByteArray(width)
+    for (row in 0 until height) {
+        for (col in 0 until width) {
+            val color = pixels[row * width + col]
             val r = color shr 16 and 255
             val g = color shr 8 and 255
             val b = color and 255

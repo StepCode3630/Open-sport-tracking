@@ -139,4 +139,5 @@
     <string name="offline_map_progress">Téléchargement de la zone… %1$d %%</string>
     <string name="offline_map_unavailable">Fond de carte indisponible. Vérifie ta connexion ou ouvre une zone téléchargée.</string>
     <string name="offline_map_retry">Recharger la carte</string>
+    <string name="replay_finished">Bilan de la sortie</string>
 </resources>

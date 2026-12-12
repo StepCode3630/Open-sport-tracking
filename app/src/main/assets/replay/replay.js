@@ -12,6 +12,8 @@ let viewportInsets = { top: 0, bottom: 0, left: 0, right: 0 };
 
 let target;
 let ready = false;
+let overview = true;
+let routeBounds;
 let pitch = 0;
 let animation;
 let lastFrame;
@@ -31,7 +33,7 @@ function cameraTarget(center, behind, ahead, section, time) {
 
 function followFrame(now) {
   animation = undefined;
-  if (!following || transitioning || !ready || !target) return;
+  if (overview || !following || transitioning || !ready || !target) return;
   const elapsed = Math.max(1, Math.min(80, now - lastFrame));
   lastFrame = now;
   const turn = (target.bearing - map.getBearing() + 540) % 360 - 180;
@@ -52,20 +54,30 @@ function followFrame(now) {
 }
 
 function startFollowing() {
-  if (animation !== undefined || !target || !following || !ready || transitioning) return;
+  if (overview || animation !== undefined || !target || !following || !ready || transitioning) return;
   lastFrame = performance.now();
   animation = requestAnimationFrame(followFrame);
 }
 
-window.updateReplayPosition = (center, behind, ahead, section, time, routeProgress) => {
+window.updateReplayPosition = (center, behind, ahead, section, time, routeProgress, showOverview = false) => {
   const cut = !target || section !== target.section || time < target.time || time - target.time > 300;
   target = cameraTarget(center, behind, ahead, section, time);
   target.progress = routeProgress;
   target.arrival = performance.now() + (cut ? 0 : 55);
-  if (!ready || !following || transitioning || !window.replayMotionEnabled || cut) {
+  if (overview !== showOverview) {
+    overview = showOverview;
     progress = routeProgress;
     current = center;
-    if (!ready || !following || transitioning) map?.triggerRepaint();
+    if (ready && following) {
+      applyPadding();
+      frameRoute(900);
+    } else map?.triggerRepaint();
+    return;
+  }
+  if (overview || !ready || !following || transitioning || !window.replayMotionEnabled || cut) {
+    progress = routeProgress;
+    current = center;
+    if (overview || !ready || !following || transitioning) map?.triggerRepaint();
     else if (!window.replayMotionEnabled) map.jumpTo({ center });
     else map.jumpTo({ center, bearing: target.bearing, zoom: target.zoom });
     return;
@@ -76,6 +88,13 @@ window.updateReplayPosition = (center, behind, ahead, section, time, routeProgre
 function frameRoute(duration) {
   if (!ready || !following) return;
   const motion = window.replayMotionEnabled;
+  if (overview) {
+    map.stop();
+    const margin = Math.max(0, Math.min(38, (innerHeight - viewportInsets.top - viewportInsets.bottom) / 5));
+    const camera = map.cameraForBounds(routeBounds, { padding: margin, maxZoom: 16, bearing: 0 });
+    if (camera) map.easeTo({ ...camera, pitch: 0, duration: motion ? duration : 0 });
+    return;
+  }
   const bearing = motion && target ? target.bearing : -20;
   const zoom = motion && target ? target.zoom : 14.5;
   map.stop();
@@ -94,7 +113,7 @@ window.recenterReplayMap = () => {
 
 function applyPadding() {
   const { top, bottom } = viewportInsets;
-  const lead = window.replayMotionEnabled ? Math.max(0, innerHeight - top - bottom) * 0.2 : 0;
+  const lead = !overview && window.replayMotionEnabled ? Math.max(0, innerHeight - top - bottom) * 0.2 : 0;
   map.setPadding({ ...viewportInsets, top: top + lead });
 }
 
@@ -103,7 +122,11 @@ window.setReplayInsets = (top, bottom, left, right) => {
   for (const [edge, value] of Object.entries(viewportInsets)) {
     document.documentElement.style.setProperty(`--replay-${edge}`, `${value}px`);
   }
-  if (map) applyPadding();
+  if (map) {
+    const moving = map.isMoving();
+    applyPadding();
+    if (overview) frameRoute(moving ? 700 : 0);
+  }
 };
 
 function routeChunks(lines) {
@@ -245,6 +268,8 @@ async function loadReplayMap() {
     if (event.originalEvent) following = false;
   });
   const chunks = routeChunks(route.coordinates);
+  routeBounds = new maplibregl.LngLatBounds();
+  chunks.forEach(chunk => routeBounds.extend(chunk.bounds));
   map.on('render', () => drawTrace(chunks));
   map.on('error', ({ sourceId }) => {
     if (sourceId === terrainSource || !map.isStyleLoaded()) {
@@ -255,7 +280,7 @@ async function loadReplayMap() {
   });
   map.once('style.load', () => {
     ready = true;
-    frameRoute(900);
+    frameRoute(0);
     if (online) {
       map.once('idle', () => { if (!terrainFailed) statusLabel.hidden = true; });
     } else {

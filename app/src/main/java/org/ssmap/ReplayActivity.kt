@@ -120,6 +120,14 @@ class ReplayActivity : ComponentActivity() {
         var playing by rememberSaveable { mutableStateOf(false) }
         var webView by remember { mutableStateOf<WebView?>(null) }
         var pageLoaded by remember { mutableStateOf(false) }
+        var mapReady by remember { mutableStateOf(false) }
+        LaunchedEffect(pageLoaded, webView) {
+            if (!pageLoaded) return@LaunchedEffect
+            while (!mapReady) {
+                webView?.evaluateJavascript("typeof ready !== 'undefined' && ready") { mapReady = it == "true" }
+                delay(150)
+            }
+        }
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         val frame = replay.at(time)
         val duration = replay.durationMillis.coerceAtLeast(1L)
@@ -129,8 +137,11 @@ class ReplayActivity : ComponentActivity() {
         val dragging by sliderInteractions.collectIsDraggedAsState()
         val showElevation = replay.at(duration).elevationGainMeters != null
 
-        LaunchedEffect(playing, dragging, lifecycle, replay, rate) {
-            if (playing && !dragging) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+        val finished = time >= duration && !dragging
+        val overview = finished || (time == 0L && !playing && !dragging)
+        LaunchedEffect(playing, dragging, lifecycle, replay, rate, mapReady) {
+            if (playing && !dragging && mapReady) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                if (time == 0L && ValueAnimator.areAnimatorsEnabled()) delay(900)
                 var remainder = 0.0
                 var last = SystemClock.elapsedRealtime()
                 while (time < duration) {
@@ -145,7 +156,7 @@ class ReplayActivity : ComponentActivity() {
                 playing = false
             }
         }
-        LaunchedEffect(pageLoaded, time, webView, rate) {
+        LaunchedEffect(pageLoaded, time, webView, rate, overview) {
             if (!pageLoaded) return@LaunchedEffect
             // Sample in playback milliseconds so the camera anticipates turns at any replay rate.
             fun nearby(offset: Int): ReplayFrame {
@@ -157,7 +168,7 @@ class ReplayActivity : ComponentActivity() {
             webView?.evaluateJavascript(
                 "window.updateReplayPosition?.([${frame.longitude},${frame.latitude}]," +
                     "[${behind.longitude},${behind.latitude}],[${ahead.longitude},${ahead.latitude}]," +
-                    "${frame.section},${time / rate},${frame.routeProgress})", null,
+                    "${frame.section},${time / rate},${frame.routeProgress},$overview)", null,
             )
         }
 
@@ -190,7 +201,7 @@ class ReplayActivity : ComponentActivity() {
                     MapIconButton(R.drawable.ic_arrow_back, R.string.replay_back, ::finish)
                     Surface(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.large, shadowElevation = 3.dp) {
                         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                            Text(stringResource(R.string.replay_summary, stringResource(loaded.sport.label),
+                            Text(stringResource(R.string.replay_summary, stringResource(if (finished) R.string.replay_finished else loaded.sport.label),
                                 distance(replay.at(duration).distanceMeters)),
                                 style = MaterialTheme.typography.titleMedium)
                             Text(stringResource(if (replay.constantSpeed) R.string.replay_speed_constant else R.string.replay_speed_recorded),
@@ -205,7 +216,7 @@ class ReplayActivity : ComponentActivity() {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Column(Modifier.heightIn(max = (panelLimit - 56.dp).coerceAtLeast(64.dp)).verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            ReplayMetrics(frame, !replay.constantSpeed, showElevation)
+                            ReplayMetrics(frame, !replay.constantSpeed, showElevation, if (finished) duration else null)
                             ReplayTimeline(replay, time, frame, sliderInteractions) { time = it }
                         }
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -218,14 +229,18 @@ class ReplayActivity : ComponentActivity() {
                                     if (!playing && time >= duration) time = 0
                                     playing = !playing
                                 },
-                                enabled = pageLoaded,
+                                enabled = mapReady,
                                 colors = IconButtonDefaults.filledIconButtonColors(
                                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                 ),
                                 modifier = Modifier.size(56.dp),
                             ) {
-                                val icon = if (playing) R.drawable.ic_replay_pause else R.drawable.ic_replay_play
+                                val icon = when {
+                                    finished -> R.drawable.ic_replay_restart
+                                    playing -> R.drawable.ic_replay_pause
+                                    else -> R.drawable.ic_replay_play
+                                }
                                 val label = when {
                                     playing -> R.string.replay_pause
                                     time >= duration -> R.string.replay_restart
@@ -273,7 +288,9 @@ class ReplayActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun ReplayMetrics(frame: ReplayFrame, showSpeed: Boolean, showElevation: Boolean) {
+    private fun ReplayMetrics(frame: ReplayFrame, showSpeed: Boolean, showElevation: Boolean, totalTime: Long?) {
+        val speedLabel = if (totalTime == null) R.string.current_speed else R.string.average_speed
+        val velocity = if (totalTime == null) frame.speedMetersPerSecond else frame.distanceMeters * 1000 / totalTime
         @Composable
         fun Readout(label: Int, value: String, modifier: Modifier = Modifier) {
             Column(modifier) {
@@ -285,13 +302,13 @@ class ReplayActivity : ComponentActivity() {
         if (LocalDensity.current.fontScale < 1.4f) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Readout(R.string.distance, distance(frame.distanceMeters), Modifier.weight(1f))
-                if (showSpeed) Readout(R.string.current_speed, speed(frame.speedMetersPerSecond), Modifier.weight(1f))
+                if (showSpeed) Readout(speedLabel, speed(velocity), Modifier.weight(1f))
                 if (showElevation) Readout(R.string.replay_elevation_gain, elevation(frame), Modifier.weight(1f))
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Readout(R.string.distance, distance(frame.distanceMeters))
-                if (showSpeed) Readout(R.string.current_speed, speed(frame.speedMetersPerSecond))
+                if (showSpeed) Readout(speedLabel, speed(velocity))
                 if (showElevation) Readout(R.string.replay_elevation_gain, elevation(frame))
             }
         }

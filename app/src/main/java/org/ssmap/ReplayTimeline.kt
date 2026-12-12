@@ -2,7 +2,10 @@ package org.ssmap
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -23,7 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToLong
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun ReplayTimeline(
     replay: WorkoutReplay,
@@ -37,14 +40,23 @@ internal fun ReplayTimeline(
     val onChange = { value: Float -> seek((value.toDouble() * duration).roundToLong()) }
     val label = stringResource(R.string.replay_seek)
     val modifier = Modifier.fillMaxWidth().semantics { contentDescription = label }
-    if (replay.at(duration).elevationGainMeters == null) {
+    val showProfile = replay.at(duration).elevationGainMeters != null
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        if (showProfile) {
+            val altitude = frame.altitudeMeters?.let {
+                stringResource(R.string.replay_elevation_value, it.roundToLong())
+            } ?: stringResource(R.string.no_speed)
+            Text(stringResource(R.string.replay_altitude, altitude), style = MaterialTheme.typography.labelMedium)
+        }
+        if (!replay.constantSpeed) {
+            Text(stringResource(R.string.replay_time, duration(time), duration(duration)),
+                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"))
+        }
+    }
+    if (!showProfile) {
         Slider(progress, onChange, modifier, interactionSource = interactions)
         return
     }
-    val altitude = frame.altitudeMeters?.let {
-        stringResource(R.string.replay_elevation_value, it.roundToLong())
-    } ?: stringResource(R.string.no_speed)
-    Text(stringResource(R.string.replay_altitude, altitude), style = MaterialTheme.typography.labelMedium)
     val colors = MaterialTheme.colorScheme
     Slider(
         value = progress,

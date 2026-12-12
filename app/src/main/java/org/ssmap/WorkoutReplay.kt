@@ -5,6 +5,12 @@ import kotlin.math.roundToLong
 internal val Workout.usesConstantSpeedReplay: Boolean
     get() = imported && activeMillis == 0L
 
+internal enum class ReplayPace(val seconds: Int?) {
+    SHORT(15), STANDARD(45), LONG(90), EXTENDED(180), REAL_TIME(null);
+
+    fun rate(durationMillis: Long): Double = seconds?.let { durationMillis / (it * 1000.0) } ?: 1.0
+}
+
 internal data class ReplayFrame(
     val latitude: Double,
     val longitude: Double,
@@ -57,6 +63,7 @@ internal class WorkoutReplay(
         }
     }
 
+    val availablePaces = ReplayPace.entries.filter { !constantSpeed || it != ReplayPace.REAL_TIME }
     val durationMillis = samples.lastOrNull()?.time ?: 0L
 
     fun at(time: Long): ReplayFrame {

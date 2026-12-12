@@ -36,6 +36,13 @@ class WorkoutReplayTest {
     }
 
     @Test
+    fun adjustsPlaybackDurationForShortAndLongTracks() {
+        assertEquals(0.5, ReplayPace.STANDARD.rate(22_500), 0.0001)
+        assertEquals(240.0, ReplayPace.SHORT.rate(3_600_000), 0.0001)
+        assertEquals(1.0, ReplayPace.REAL_TIME.rate(3_600_000), 0.0001)
+    }
+
+    @Test
     fun missingAltitudeRemainsUnknown() {
         val replay = WorkoutReplay(listOf(point(0, 0, 6.0, null), point(0, 1_000, 6.01, 42.0)))
         assertNull(replay.at(500).altitudeMeters)
@@ -54,6 +61,7 @@ class WorkoutReplayTest {
         val halfway = replay.at(replay.durationMillis / 2)
         val end = replay.at(replay.durationMillis)
 
+        assertEquals(false, ReplayPace.REAL_TIME in replay.availablePaces)
         assertEquals(2, replay.track.segments.size)
         assertEquals(425.0, halfway.altitudeMeters!!, 0.001)
         assertEquals(1.5, halfway.routeProgress, 0.001)

@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,6 +57,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -119,24 +123,29 @@ class ReplayActivity : ComponentActivity() {
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         val frame = replay.at(time)
         val duration = replay.durationMillis.coerceAtLeast(1L)
-        val rate = (duration / 45_000.0).coerceAtLeast(1.0)
+        var pace by rememberSaveable { mutableStateOf(ReplayPace.STANDARD) }
+        val rate = pace.rate(duration)
         val sliderInteractions = remember { MutableInteractionSource() }
         val dragging by sliderInteractions.collectIsDraggedAsState()
         val showElevation = replay.at(duration).elevationGainMeters != null
 
-        LaunchedEffect(playing, dragging, lifecycle, replay) {
+        LaunchedEffect(playing, dragging, lifecycle, replay, rate) {
             if (playing && !dragging) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                var remainder = 0.0
                 var last = SystemClock.elapsedRealtime()
                 while (time < duration) {
                     delay(45)
                     val now = SystemClock.elapsedRealtime()
-                    time = (time + ((now - last) * rate).roundToLong()).coerceAtMost(duration)
+                    val advance = (now - last) * rate + remainder
+                    val wholeMillis = advance.toLong()
+                    remainder = advance - wholeMillis
+                    time = (time + wholeMillis).coerceAtMost(duration)
                     last = now
                 }
                 playing = false
             }
         }
-        LaunchedEffect(pageLoaded, time, webView) {
+        LaunchedEffect(pageLoaded, time, webView, rate) {
             if (!pageLoaded) return@LaunchedEffect
             // Sample in playback milliseconds so the camera anticipates turns at any replay rate.
             fun nearby(offset: Int): ReplayFrame {
@@ -224,18 +233,42 @@ class ReplayActivity : ComponentActivity() {
                                 }
                                 Icon(painterResource(icon), stringResource(label), Modifier.size(28.dp))
                             }
-                            if (!replay.constantSpeed) {
-                                Column(Modifier.align(Alignment.CenterEnd), horizontalAlignment = Alignment.End) {
-                                    Text(duration(time), style = MaterialTheme.typography.labelLarge)
-                                    Text(duration(duration), style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
+                            Box(Modifier.align(Alignment.CenterEnd)) {
+                                PaceMenu(replay.availablePaces, pace) { pace = it }
                             }
                         }
                     }
                 }
             }
             MapSystemBarBackgrounds()
+        }
+    }
+
+    @Composable
+    private fun PaceMenu(options: List<ReplayPace>, selected: ReplayPace, onSelect: (ReplayPace) -> Unit) {
+        var expanded by remember { mutableStateOf(false) }
+        @Composable
+        fun label(pace: ReplayPace): String {
+            val seconds = pace.seconds ?: return stringResource(R.string.replay_real_time)
+            return if (seconds % 60 == 0) stringResource(R.string.replay_minutes, seconds / 60)
+            else stringResource(R.string.replay_seconds, seconds)
+        }
+        val description = stringResource(R.string.replay_pace, label(selected))
+        TextButton(onClick = { expanded = true }, modifier = Modifier.semantics { contentDescription = description }) {
+            Text(if (selected == ReplayPace.REAL_TIME) stringResource(R.string.replay_normal_rate) else label(selected))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            Text(stringResource(R.string.replay_duration), Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.labelMedium)
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(label(option)) },
+                    onClick = {
+                        onSelect(option)
+                        expanded = false
+                    },
+                )
+            }
         }
     }
 

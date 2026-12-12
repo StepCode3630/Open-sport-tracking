@@ -46,7 +46,7 @@ The suggested starting point is the GPS banner, recording controls, and map fram
 
 ## 3D replay development order
 
-Saved in the recommended order. Start with items 1–5. Feature details remain proposals.
+Items 1–9 are available in the interactive player. Item 10 reached the [foreground prototype](replay-video.md) in commit `6bbc562`. The exported clip includes only the features listed in item 10.
 
 1. **Smooth cinematic camera.** Follow the route with smooth movement, anticipate turns, and adjust framing as the route changes.
 2. **Progressive route line.** Distinguish the completed section from the remaining route and mark the start and finish.
@@ -61,9 +61,16 @@ Saved in the recommended order. Start with items 1–5. Feature details remain p
 
 ### Video and memories beyond the prototype
 
-- Confirmed direction: customizable presets, multiple saved presentations per workout, an optional logo, and optional endpoint hiding (off by default). Background generation depends on performance tests. Audio may follow later.
+- Confirmed direction: local generation, Android sharing, fully customizable presets, multiple independent presentations per workout, an optional logo, and optional endpoint hiding (off by default). Background or locked-screen generation depends on performance tests. Audio may follow later.
 - Add photos after a workout, suggest photos with permission, and store optimized local copies. Support text-only memories, show memories on the main map with filters, and make them optional in both interactive playback and exported videos. Personal video clips and capture during recording are deferred.
-- Proposed for evaluation: timestamp and GPS matching with manual correction, alternative durations and aspect ratios, and opening and closing transitions. These are outside the technical prototype.
+
+**Proposals and open questions**
+
+- Compare cinematic, performance, minimal and memories presets. Possible controls include duration, landscape or square output, 1080p, map theme, camera, line color, metrics, highlights and transitions. An overview, descent, follow sequence and closing summary were proposed. No production defaults are fixed.
+- Match photo capture time and time zone to `TrackPoint.recordedAt`. Active time excludes pauses. Untimed GPX imports may contain placeholder timestamps. Consider GPS matching and manual placement, with user review for pauses, loops and repeated locations. Keep gallery originals untouched and reuse private copies across presentations.
+- Possible filters include workout, sport, date range, category and media type. Confirm photo display duration, how it affects total clip length, and the scope of masking across overview frames, captions and memories.
+
+**Suggested sequence.** Benchmark the prototype on a phone first. Then consider local memory management, suggestions and placement, gallery and notes, map filters, interactive replay, saved presentations and the editor. Revisit background generation after profiling. Confirm the next scope with the user before implementation.
 
 ## Survey evidence and hypotheses
 

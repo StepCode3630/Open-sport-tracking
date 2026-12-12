@@ -2,6 +2,15 @@
 
 This foreground Android prototype tests whether the existing 3D player can generate a playable MP4 locally. It covers the full workout, independently of the player's current position and speed. See the [user flow](../README.md#export-a-five-second-replay-video-prototype) and [future requirements](product-context.md#video-and-memories-beyond-the-prototype).
 
+## Resume here
+
+Commit `6bbc562` implements the prototype. The next recommended check is a physical phone benchmark. Keep the five-second output as a baseline. Record device, Android and WebView versions, network, time from export tap to picker, peak memory, battery and thermal observations. Compare first and repeated runs. Also try a long ride, a recording with pauses and an untimed GPX. Distinguish failures during map loading, encoding and saving. No phone performance target has been agreed.
+
+- [ReplayActivity](../app/src/main/java/org/ssmap/ReplayActivity.kt) owns the job and picker. Its `onStop` cancels rendering. Background export would also need a rendering strategy independent of the visible WebView.
+- [ReplayVideo](../app/src/main/java/org/ssmap/ReplayVideo.kt) controls frame timing and encoding. [WorkoutReplay](../app/src/main/java/org/ssmap/WorkoutReplay.kt) supplies positions. Keep the export clock independent of the real-time player.
+- [Replay JavaScript](../app/src/main/assets/replay/replay.js) owns `renderVideoFrame` and `finishVideo`. Preserve camera restoration and terrain correction. When changing resolution, review the [viewport CSS](../app/src/main/assets/replay/replay.css), canvas dimensions, overlays and codec together.
+- [Timing tests](../app/src/test/java/org/ssmap/ReplayVideoTest.kt) cover the clock. Device checks below cover the WebView, codec and picker.
+
 ## How it works
 
 1. `ReplayOptions.kt` exposes the export after the map initializes. `ReplayActivity.kt` pauses playback, keeps the screen awake, and displays frame progress and cancellation. Stopping the activity cancels rendering. The player returns to its previous position, paused.
@@ -34,11 +43,38 @@ ffprobe -v error -count_frames -show_entries stream=codec_type,codec_name,width,
 ffmpeg -v error -i /tmp/survol.mp4 -vf 'select=eq(n\,0)+eq(n\,74)+eq(n\,149),scale=360:640,tile=3x1' -frames:v 1 /tmp/survol-check.png
 ```
 
-Expect one H.264 video stream, 720 × 1280, 30 fps, 150 decoded frames, five seconds. Inspect the start, midpoint and finish for terrain, a visible moving marker, advancing gold line, distance and credits. Repeat with cancellation during rendering. Check that the picker stays closed, playback still works and the cache file disappears.
+Use the actual filename if Android added a suffix. Expect one H.264 video stream, 720 × 1280, 30 fps, 150 decoded frames, five seconds. Inspect the start, midpoint and finish for terrain, a visible moving marker, advancing gold line, distance and credits. Repeat with cancellation during rendering. Check that the picker stays closed, playback still works and the cache file disappears.
+
+### Recreate the synthetic route
+
+This Python 3 snippet reproduces the geometry and timestamps of the original emulator fixture as GPX. Import through **Profil → Importer un GPX** and choose **Vélo** on a test device. The original test used a recorded-workout fixture. GPX import exercises a different loading path and computes its own speeds. No temporary files from the original session are required.
+
+```sh
+python3 - <<'PY'
+from datetime import datetime, timezone
+from math import sin
+from tempfile import NamedTemporaryFile
+from xml.etree.ElementTree import Element, SubElement, ElementTree
+
+root = Element("gpx", xmlns="http://www.topografix.com/GPX/1/1", version="1.1", creator="replay-test")
+segment = SubElement(SubElement(root, "trk"), "trkseg")
+for i in range(301):
+    point = SubElement(segment, "trkpt", lat=str(46.52 + 0.00003*i),
+                       lon=str(6.62 + 0.00005*i + 0.0008*sin(i/40)))
+    SubElement(point, "ele").text = str(400 + i/5)
+    SubElement(point, "time").text = datetime.fromtimestamp(1700000000 + 2*i, timezone.utc).isoformat()
+with NamedTemporaryFile(suffix=".gpx", delete=False) as output:
+    ElementTree(root).write(output, encoding="utf-8", xml_declaration=True)
+    print(output.name)
+PY
+```
+
+Copy the printed file to the test device with `adb -s SERIAL push FILE /sdcard/Download/`. To exercise constant-speed playback, generate another file omitting the line that writes `time`.
 
 ## Prototype test record
 
-- Debug build, JavaScript syntax and 27 unit tests passed. Android Lint reported zero errors and 14 warnings.
+- The original emulator build used local Gradle 9.6.0, Android Gradle Plugin 9.5.3 and KSP 2.3.6. Debug build, JavaScript syntax and 27 unit tests passed. Lint reported zero errors and 14 warnings.
+- A separate clean archive of `6bbc562` built offline with the committed Gradle 9.4.1, Android Gradle Plugin 9.2.1 and KSP 2.3.5. All 27 tests passed and Lint reported zero errors and five warnings. The local tool upgrades are unnecessary for this build. The device test below was not repeated on the archive.
 - A temporary Pixel 10 Pro XL emulator used a synthetic cycling workout near Lausanne (301 points, ten minutes, 1.58 km computed from the trace). The first export showed the marker drifting out of view near the finish. Sampling center elevation explicitly and correcting it after tile loading fixed the framing.
 - The corrected export saved through Android Downloads. FFprobe decoded 150 H.264 frames at 720 × 1280, 30 fps, 5.000 seconds, with no audio stream. The MP4 occupied 3,031,780 bytes. A pixel check found the dark marker at (360, 740) in every frame. Visual checks showed 0.00, 0.74 and 1.58 km at frames 0, 74 and 149.
 - Rendering took roughly two minutes on the software-rendered emulator. This is not a phone benchmark. Cancelling a subsequent render removed the temporary file, left Downloads unchanged and allowed interactive playback to resume.

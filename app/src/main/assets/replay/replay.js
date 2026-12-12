@@ -9,23 +9,97 @@ let following = true;
 window.replayMotionEnabled = new URLSearchParams(window.location.search).get('motion') !== '0';
 let viewportInsets = { top: 0, bottom: 0, left: 0, right: 0 };
 
-window.updateReplayPosition = (longitude, latitude) => {
-  current = [longitude, latitude];
-  if (following) map?.jumpTo({ center: current });
-  else map?.triggerRepaint();
+let target;
+let ready = false;
+let pitch = 0;
+let animation;
+let lastFrame;
+let transitioning = false;
+
+function cameraTarget(center, behind, ahead, section, time) {
+  const previous = target?.section === section ? target : null;
+  const east = (ahead[0] - behind[0]) * Math.cos(center[1] * Math.PI / 180);
+  const north = ahead[1] - behind[1];
+  const span = Math.hypot(east, north) * 111320;
+  // Hold the heading during stops and small GPS fluctuations.
+  const bearing = span < 4 ? previous?.bearing ?? -20 : Math.atan2(east, north) * 180 / Math.PI;
+  const zoom = span < 4 ? previous?.zoom ?? 15.5 :
+    Math.max(9, Math.min(15.5, 15 - Math.log2(span / 100)));
+  return { center, bearing, zoom, section, time };
+}
+
+function followFrame(now) {
+  animation = undefined;
+  if (!following || transitioning || !ready || !target) return;
+  const elapsed = Math.max(1, Math.min(80, now - lastFrame));
+  lastFrame = now;
+  const turn = (target.bearing - map.getBearing() + 540) % 360 - 180;
+  const zoomDelta = target.zoom - map.getZoom();
+  const remaining = Math.max(0, target.arrival - now);
+  const fraction = elapsed / (remaining + elapsed);
+  current = current.map((value, i) => value + (target.center[i] - value) * fraction);
+  const settled = !remaining && Math.abs(turn) < 0.1 && Math.abs(zoomDelta) < 0.005;
+  const maxTurn = elapsed * 0.09;
+  map.jumpTo({
+    center: current,
+    bearing: settled ? target.bearing : map.getBearing() +
+      Math.max(-maxTurn, Math.min(maxTurn, turn * (1 - Math.exp(-elapsed / 240)))),
+    zoom: settled ? target.zoom : map.getZoom() + zoomDelta * (1 - Math.exp(-elapsed / 550)),
+  });
+  if (!settled) animation = requestAnimationFrame(followFrame);
+}
+
+function startFollowing() {
+  if (animation !== undefined || !target || !following || !ready || transitioning) return;
+  lastFrame = performance.now();
+  animation = requestAnimationFrame(followFrame);
+}
+
+window.updateReplayPosition = (center, behind, ahead, section, time) => {
+  const cut = !target || section !== target.section || time < target.time || time - target.time > 300;
+  target = cameraTarget(center, behind, ahead, section, time);
+  target.arrival = performance.now() + (cut ? 0 : 55);
+  if (!ready || !following || transitioning || !window.replayMotionEnabled || cut) {
+    current = center;
+    if (!ready || !following || transitioning) map?.triggerRepaint();
+    else if (!window.replayMotionEnabled) map.jumpTo({ center });
+    else map.jumpTo({ center, bearing: target.bearing, zoom: target.zoom });
+    return;
+  }
+  startFollowing();
 };
+
+function frameRoute(duration) {
+  if (!ready || !following) return;
+  const motion = window.replayMotionEnabled;
+  const bearing = motion && target ? target.bearing : -20;
+  const zoom = motion && target ? target.zoom : 14.5;
+  map.stop();
+  transitioning = true;
+  map.once('moveend', () => {
+    transitioning = false;
+    if (motion) startFollowing();
+  });
+  map.easeTo({ center: current, bearing, zoom, pitch, duration: motion ? duration : 0 });
+}
 
 window.recenterReplayMap = () => {
   following = true;
-  if (current) map?.easeTo({ center: current, duration: window.replayMotionEnabled ? 700 : 0 });
+  frameRoute(700);
 };
+
+function applyPadding() {
+  const { top, bottom } = viewportInsets;
+  const lead = window.replayMotionEnabled ? Math.max(0, innerHeight - top - bottom) * 0.2 : 0;
+  map.setPadding({ ...viewportInsets, top: top + lead });
+}
 
 window.setReplayInsets = (top, bottom, left, right) => {
   viewportInsets = { top, bottom, left, right };
   for (const [edge, value] of Object.entries(viewportInsets)) {
     document.documentElement.style.setProperty(`--replay-${edge}`, `${value}px`);
   }
-  map?.setPadding(viewportInsets);
+  if (map) applyPadding();
 };
 
 function routeChunks(lines) {
@@ -112,12 +186,17 @@ async function loadReplayMap() {
       id: 'terrain-shading', type: 'hillshade', source: 'replay-shading', paint: { 'hillshade-exaggeration': 0.4 },
     });
   }
+  pitch = online ? 62 : 0;
   map = new maplibregl.Map({
     container: 'map', style, center: current, zoom: window.replayMotionEnabled ? 12.5 : 14.5,
     pitch: window.replayMotionEnabled ? 0 : (online ? 62 : 0),
     bearing: -20,
   });
-  map.setPadding(viewportInsets);
+  applyPadding();
+  // Yield before the next animation frame can interrupt MapLibre's drag handler.
+  map.getCanvas().addEventListener('pointermove', event => {
+    if (event.buttons) following = false;
+  });
   map.on('movestart', event => {
     if (event.originalEvent) following = false;
   });
@@ -131,8 +210,8 @@ async function loadReplayMap() {
     }
   });
   map.once('style.load', () => {
-    map.easeTo({ center: current, zoom: 14.5, pitch: online ? 62 : 0,
-      duration: window.replayMotionEnabled ? 900 : 0 });
+    ready = true;
+    frameRoute(900);
     if (online) {
       map.once('idle', () => { if (!terrainFailed) statusLabel.hidden = true; });
     } else {

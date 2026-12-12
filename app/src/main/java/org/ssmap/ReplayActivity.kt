@@ -116,11 +116,11 @@ class ReplayActivity : ComponentActivity() {
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         val frame = replay.at(time)
         val duration = replay.durationMillis.coerceAtLeast(1L)
+        val rate = (duration / 45_000.0).coerceAtLeast(1.0)
         val showElevation = !replay.constantSpeed || replay.at(duration).elevationGainMeters != null
 
         LaunchedEffect(playing, lifecycle, replay) {
             if (playing) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                val rate = (duration / 45_000.0).coerceAtLeast(1.0)
                 var last = SystemClock.elapsedRealtime()
                 while (time < duration) {
                     delay(45)
@@ -131,9 +131,19 @@ class ReplayActivity : ComponentActivity() {
                 playing = false
             }
         }
-        LaunchedEffect(pageLoaded, frame.latitude, frame.longitude, webView) {
-            if (pageLoaded) webView?.evaluateJavascript(
-                "window.updateReplayPosition?.(${frame.longitude},${frame.latitude})", null,
+        LaunchedEffect(pageLoaded, time, webView) {
+            if (!pageLoaded) return@LaunchedEffect
+            // Sample in playback milliseconds so the camera anticipates turns at any replay rate.
+            fun nearby(offset: Int): ReplayFrame {
+                val sample = replay.at(time + (offset * rate).roundToLong())
+                return if (sample.section == frame.section) sample else frame
+            }
+            val behind = nearby(-250)
+            val ahead = nearby(550)
+            webView?.evaluateJavascript(
+                "window.updateReplayPosition?.([${frame.longitude},${frame.latitude}]," +
+                    "[${behind.longitude},${behind.latitude}],[${ahead.longitude},${ahead.latitude}]," +
+                    "${frame.section},${time / rate})", null,
             )
         }
 

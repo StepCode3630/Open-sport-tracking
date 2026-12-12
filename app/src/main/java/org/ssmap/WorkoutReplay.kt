@@ -11,6 +11,7 @@ internal data class ReplayFrame(
     val distanceMeters: Double,
     val speedMetersPerSecond: Double?,
     val elevationGainMeters: Double?,
+    val section: Int,
 )
 
 internal class WorkoutReplay(
@@ -24,6 +25,7 @@ internal class WorkoutReplay(
     private val samples: List<Sample>
 
     init {
+        var section = 0
         var distance = 0.0
         var gain: Double? = null
         var previous: TrackPoint? = null
@@ -38,11 +40,12 @@ internal class WorkoutReplay(
                     gain = (gain ?: 0.0) + (point.altitudeMeters - last.altitudeMeters).coerceAtLeast(0.0)
                 }
             }
+            if (!connected) section++
             previous = point
             // A millisecond per millimeter lets the same player interpolate by distance.
             val time = if (constantSpeed) (distance * 1000).roundToLong() else point.activeMillis - start
             val speed = point.speedMetersPerSecond.takeUnless { constantSpeed }
-            Sample(time, connected, ReplayFrame(point.latitude, point.longitude, distance, speed, gain))
+            Sample(time, connected, ReplayFrame(point.latitude, point.longitude, distance, speed, gain, section))
         }
     }
 
@@ -65,6 +68,7 @@ internal class WorkoutReplay(
         val a = before.frame
         val b = after.frame
         return ReplayFrame(
+            section = a.section,
             latitude = blend(a.latitude, b.latitude),
             longitude = blend(a.longitude, b.longitude),
             distanceMeters = blend(a.distanceMeters, b.distanceMeters),

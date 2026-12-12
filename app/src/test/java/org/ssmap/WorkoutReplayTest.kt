@@ -1,6 +1,7 @@
 package org.ssmap
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -12,6 +13,8 @@ class WorkoutReplayTest {
             point(1, 3_000, 6.50, 920.0), point(1, 5_000, 6.51, 915.0),
         ))
         assertEquals(6.01, replay.at(1_000).longitude, 0.00001)
+        assertEquals(replay.at(0).section, replay.at(2_500).section)
+        assertNotEquals(replay.at(2_500).section, replay.at(3_000).section)
         assertEquals(6.02, replay.at(2_500).longitude, 0.00001)
         assertEquals(replay.at(2_000).distanceMeters, replay.at(3_000).distanceMeters, 0.00001)
         assertEquals(20.0, replay.at(5_000).elevationGainMeters!!, 0.00001)

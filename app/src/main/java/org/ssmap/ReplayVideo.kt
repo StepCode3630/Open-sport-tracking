@@ -35,10 +35,13 @@ internal enum class VideoQuality(
     HIGH(R.string.video_high, 1080, 1920, 30, 10_000_000),
 }
 
+internal fun automaticReplaySeconds(distanceMeters: Double) =
+    (30 * sqrt(distanceMeters / 10_000)).roundToInt().coerceIn(15, 120)
+
 internal class VideoExport(val quality: VideoQuality, distanceMeters: Double, format: VideoFormat = VideoFormat.PORTRAIT) {
     val width = if (format == VideoFormat.LANDSCAPE) quality.height else quality.width
     val height = if (format == VideoFormat.PORTRAIT) quality.height else quality.width
-    val seconds = (30 * sqrt(distanceMeters / 10_000)).roundToInt().coerceIn(15, 120)
+    val seconds = automaticReplaySeconds(distanceMeters)
     val frames = seconds * quality.fps
     val estimatedMegabytes = seconds * quality.bitRate / 8_000_000.0
 

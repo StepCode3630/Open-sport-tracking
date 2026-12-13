@@ -37,14 +37,20 @@ class WorkoutReplayTest {
     }
 
     @Test
-    fun cyclesPlaybackRatesAndEstimatesUntimedTenKilometresBySport() {
-        var pace = ReplayPace.NORMAL
-        for (factor in listOf(1, 2, 3, 5, 10, 1)) {
-            assertEquals(factor.toDouble(), pace.rate(Sport.CYCLING, false), 0.0)
-            for ((sport, seconds) in mapOf(Sport.WALKING to 7200, Sport.RUNNING to 3600, Sport.CYCLING to 1800)) {
-                assertEquals(seconds.toDouble() / factor, 10000 / pace.rate(sport, true), 0.001)
-            }
+    fun cyclesPlaybackModesWithoutChangingRecordedTime() {
+        var pace = ReplayPace.AUTO
+        for (millis in listOf(30000L, 15000L, 7500L, 3600000L, 60000L, 30000L)) {
+            assertEquals(millis, pace.playbackMillis(10000.0, 3600000L, Sport.RUNNING))
             pace = pace.next()
+        }
+        assertEquals(5000L, ReplayPace.VERY_FAST.playbackMillis(1000.0, null, Sport.WALKING))
+        assertEquals(240000L, ReplayPace.SLOW.playbackMillis(160000.0, null, Sport.CYCLING))
+    }
+
+    @Test
+    fun realModeEstimatesUntimedTenKilometresBySport() {
+        for ((sport, seconds) in mapOf(Sport.WALKING to 7200, Sport.RUNNING to 3600, Sport.CYCLING to 1800)) {
+            assertEquals(seconds * 1000L, ReplayPace.REAL.playbackMillis(10000.0, null, sport))
         }
     }
 

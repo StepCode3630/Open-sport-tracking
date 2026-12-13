@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
@@ -72,7 +73,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -280,8 +284,14 @@ class ReplayActivity : ComponentActivity() {
         var activeMemory by remember { mutableStateOf<TimedMemory?>(null) }
         val frame = activeMemory?.frame ?: replay.at(time)
         val duration = replay.durationMillis.coerceAtLeast(1L)
-        var pace by rememberSaveable { mutableStateOf(ReplayPace.NORMAL) }
-        val rate by rememberUpdatedState(pace.rate(loaded.workout.sport, replay.constantSpeed))
+        var pace by rememberSaveable { mutableStateOf(ReplayPace.AUTO) }
+        val playbackTimes = remember(replay, loaded.workout.sport) {
+            ReplayPace.entries.associateWith {
+                it.playbackMillis(replay.at(duration).distanceMeters, duration.takeUnless { replay.constantSpeed },
+                    loaded.workout.sport)
+            }
+        }
+        val rate by rememberUpdatedState(duration.toDouble() / playbackTimes.getValue(pace))
         val sliderInteractions = remember { MutableInteractionSource() }
         val dragging by sliderInteractions.collectIsDraggedAsState()
         val showElevation = replay.at(duration).elevationGainMeters != null
@@ -545,13 +555,8 @@ class ReplayActivity : ComponentActivity() {
                                 }
                                 Icon(painterResource(icon), stringResource(label), Modifier.size(28.dp))
                             }
-                            Box(Modifier.align(Alignment.CenterEnd)) {
-                                val label = stringResource(R.string.replay_multiplier, pace.multiplier)
-                                val description = stringResource(R.string.replay_pace, label)
-                                TextButton(onClick = { pace = pace.next() },
-                                    modifier = Modifier.semantics { contentDescription = description }) {
-                                    Text(label)
-                                }
+                            Box(Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.36f), contentAlignment = Alignment.CenterEnd) {
+                                PaceButton(pace, playbackTimes, playbackMemories.size) { pace = it }
                             }
                         }
                     }
@@ -608,6 +613,39 @@ class ReplayActivity : ComponentActivity() {
                 }, close = ::closePreview)
             }
             MapSystemBarBackgrounds()
+        }
+    }
+
+    @Composable
+    private fun PaceButton(pace: ReplayPace, times: Map<ReplayPace, Long>, memories: Int, select: (ReplayPace) -> Unit) {
+        var expanded by remember { mutableStateOf(false) }
+        Box {
+            Box(Modifier.widthIn(min = 56.dp).heightIn(min = 48.dp).clip(MaterialTheme.shapes.medium)
+                .combinedClickable(
+                    role = Role.Button,
+                    onClickLabel = stringResource(R.string.replay_next_pace),
+                    onLongClickLabel = stringResource(R.string.replay_choose_pace),
+                    onLongClick = { expanded = true },
+                    onClick = { select(pace.next()) },
+                ), contentAlignment = Alignment.Center) {
+                Text(stringResource(pace.label), style = MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.primary)
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                val seconds = java.text.NumberFormat.getNumberInstance(java.util.Locale.FRENCH)
+                ReplayPace.entries.forEach { option ->
+                    val millis = times.getValue(option) + memories * 3000L
+                    val estimate = if (millis >= 60000) duration(millis)
+                        else stringResource(R.string.replay_estimate_seconds, seconds.format(millis / 1000.0))
+                    DropdownMenuItem(
+                        modifier = Modifier.semantics { selected = option == pace },
+                        text = { Text(stringResource(option.label)) },
+                        leadingIcon = { if (option == pace) Icon(painterResource(R.drawable.ic_check), null) },
+                        trailingIcon = { Text(estimate) },
+                        onClick = { select(option); expanded = false },
+                    )
+                }
+            }
         }
     }
 

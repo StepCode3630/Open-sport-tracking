@@ -52,3 +52,9 @@ V10-B verified V10-A on a disposable Pixel emulator with a synthetic 3.48 km rid
 V11-A completed by lead. Replace duration presets with 1×, 2×, 3×, 5× and 10×. Apply sport estimates to playback only.
 
 V11-B completed by lead. Updated ReplayActivity, WorkoutReplay, French resources, replay map assets, tests, README and product context. Kept fixed map positioning after an absolute layout produced a blank WebView. Placed the trace beneath attribution and reserved space for credits and the lower right recenter button. Verified the speed cycle during playback and inspected the dark overview and tracking view at 320 dp on a disposable emulator. Debug build, 47 unit tests, JS syntax and simulated map tests passed. Lint reported 0 errors and 11 existing warnings. No physical device or full MP4 retest.
+
+## V12 · Named playback modes
+
+V12-A completed by lead. Replaced multipliers with Auto, Rapide, Très rapide, Réel and Lent. ReplayActivity and WorkoutReplay reuse the distance formula from ReplayVideo with a five-second minimum for Très rapide. The menu includes three seconds per selected memory. Updated French resources, WorkoutReplayTest, README and product context.
+
+V12-B completed. Verified tap, long press, checked mode, estimates, switching during playback and fresh Auto on reopening on a disposable 320 dp emulator. Debug build, 48 unit tests, JS syntax and simulated video checks passed. Lint had 0 errors and 11 existing warnings. No phone or full MP4 retest.

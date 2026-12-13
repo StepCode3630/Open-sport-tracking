@@ -5,20 +5,31 @@ import kotlin.math.roundToLong
 internal val Workout.usesConstantSpeedReplay: Boolean
     get() = imported && activeMillis == 0L
 
-internal enum class ReplayPace(val multiplier: Int) {
-    NORMAL(1), DOUBLE(2), TRIPLE(3), FIVE(5), TEN(10);
+internal enum class ReplayPace(val label: Int) {
+    AUTO(R.string.replay_auto),
+    FAST(R.string.replay_fast),
+    VERY_FAST(R.string.replay_very_fast),
+    REAL(R.string.replay_real),
+    SLOW(R.string.replay_slow);
 
     fun next() = entries[(ordinal + 1) % entries.size]
 
-    fun rate(sport: Sport, constantSpeed: Boolean): Double {
-        if (!constantSpeed) return multiplier.toDouble()
-        // The untimed timeline allocates one second per metre.
-        val kmh = when (sport) {
-            Sport.WALKING -> 5
-            Sport.RUNNING -> 10
-            Sport.CYCLING -> 20
+    fun playbackMillis(meters: Double, activeMillis: Long?, sport: Sport): Long {
+        val auto = automaticReplaySeconds(meters) * 1000L
+        return when (this) {
+            AUTO -> auto
+            FAST -> auto / 2
+            VERY_FAST -> (auto / 4).coerceAtLeast(5000L)
+            REAL -> activeMillis ?: run {
+                val kmh = when (sport) {
+                    Sport.WALKING -> 5
+                    Sport.RUNNING -> 10
+                    Sport.CYCLING -> 20
+                }
+                (meters * 3600 / kmh).roundToLong().coerceAtLeast(1L)
+            }
+            SLOW -> auto * 2
         }
-        return multiplier * kmh / 3.6
     }
 }
 

@@ -63,9 +63,9 @@ In **Profil**, tap **Importer un GPX**, pick a local file, and choose its sport.
 
 Open a workout from **Profil → Sorties** and tap **Voir le replay 3D** below its map. Press **Lire** or drag the timeline. Distance, speed, and elevation gain update as the route plays. Elevation gain uses the recorded GPS altitudes when available. From the workout details, you can also change its sport or confirm deletion of the workout and its GPS points.
 
-Tap the playback speed button to cycle through 1×, 2×, 3×, 5× and 10× without restarting. At 1×, timed tracks follow recorded active time. The replay map fills the screen. Use map gestures to explore during playback and tap **Recentrer** to resume following the position marker.
+Each replay opens in **Auto**. Tap the mode to cycle through **Auto → Rapide → Très rapide → Réel → Lent → Auto** without restarting. Hold it to see estimated durations including selected memories and choose a mode. Auto uses the same distance formula as video export. Rapide halves that time, Très rapide quarters it with a five-second minimum, and Lent doubles it. Réel follows recorded active time. The replay map fills the screen. Use map gestures to explore during playback and tap **Recentrer** to resume following the position marker.
 
-For GPX tracks without usable timestamps, **Voir le survol 3D** moves along the track at a constant estimated speed (5 km/h walking, 10 km/h running or 20 km/h cycling at 1×). It shows distance and available elevation gain. The workout details and the player label the playback mode.
+For GPX tracks without usable timestamps, **Voir le survol 3D** moves along the track at a constant estimated speed (5 km/h walking, 10 km/h running or 20 km/h cycling in Réel). It shows distance and available elevation gain. The workout details and the player label the playback mode.
 
 The route stays on the device. An internet connection loads the basemap and terrain. The player bundles MapLibre GL JS 5.24.1 under its [upstream license](app/src/main/assets/replay/vendor/LICENSE.txt). [OpenFreeMap basemap](https://openfreemap.org/quick_start/) · [Mapterhorn terrain and data credits](https://mapterhorn.com/attribution/)
 

@@ -96,6 +96,9 @@
     <string name="active_time">Temps actif</string>
     <string name="distance">Distance</string>
     <string name="current_speed">Vitesse</string>
+    <string name="elevation_profile">Profil d’altitude</string>
+    <string name="elevation_loss">Dénivelé négatif</string>
+    <string name="maximum_speed">Vitesse maximale</string>
     <string name="average_speed">Vitesse moyenne</string>
     <string name="distance_value">%1$s km</string>
     <string name="speed_value">%1$s km/h</string>

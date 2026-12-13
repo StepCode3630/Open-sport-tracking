@@ -64,27 +64,36 @@ internal fun ReplayFrame.profileValue(metric: ReplayMetric): Double? = when (met
 
 internal data class ReplayHighlight(val label: Int, val time: Long, val value: Double)
 
+private fun median(a: Double?, b: Double?, c: Double?): Double? {
+    if (a == null || b == null || c == null) return null
+    return b.coerceIn(minOf(a, c), maxOf(a, c))
+}
+
 internal class WorkoutReplay(
     points: List<TrackPoint>,
     imported: Boolean = false,
     val constantSpeed: Boolean = false,
 ) {
-    data class Sample(val time: Long, val connected: Boolean, val frame: ReplayFrame)
+    data class Sample(val time: Long, val connected: Boolean, val frame: ReplayFrame, val medianSpeed: Double?)
 
+    val firstFixMillis = points.firstOrNull()?.activeMillis ?: 0L
     val track = points.toWorkoutTrack(imported)
     val samples: List<Sample>
+    val elevationLossMeters: Double?
+    val fastest: Sample?
 
     init {
         var section = 0
         var routeProgress = 0.0
         var distance = 0.0
         var gain: Double? = null
-        var previous: TrackPoint? = null
-        val start = points.firstOrNull()?.activeMillis ?: 0L
+        var loss: Double? = null
+        var extreme: Double? = null
+        var direction = 0
         val result = ArrayList<Sample>(points.size)
         var slopeStart = 0
-        points.forEach { point ->
-            val last = previous
+        points.forEachIndexed { index, point ->
+            val last = points.getOrNull(index - 1)
             val onTrack = last != null && last.connectsTo(point, imported)
             // Count edges in the rendered track, which omits duplicates and isolated points.
             if (onTrack && (last.latitude != point.latitude || last.longitude != point.longitude)) {
@@ -94,29 +103,54 @@ internal class WorkoutReplay(
                 (imported || point.activeMillis > last.activeMillis)
             if (last != null && connected) {
                 distance += routeDistance(last.latitude, last.longitude, point.latitude, point.longitude)
-                if (last.altitudeMeters != null && point.altitudeMeters != null) {
-                    gain = (gain ?: 0.0) + (point.altitudeMeters - last.altitudeMeters).coerceAtLeast(0.0)
-                }
             }
             if (!connected) section++
-            previous = point
+            val next = points.getOrNull(index + 1)?.takeIf {
+                connected && point.connectsTo(it, imported) && (imported || it.activeMillis > point.activeMillis)
+            }
+            val altitude = median(last?.altitudeMeters, point.altitudeMeters, next?.altitudeMeters)
+                ?: point.altitudeMeters
+            val medianSpeed = if (constantSpeed) null else median(
+                last?.speedMetersPerSecond, point.speedMetersPerSecond, next?.speedMetersPerSecond)
+
+            // Keep the last extreme until a 3 m reversal, including gradual changes across many fixes.
+            val anchor = extreme
+            if (!connected || anchor == null || altitude == null) {
+                extreme = altitude
+                direction = 0
+            } else {
+                val delta = altitude - anchor
+                gain = gain ?: 0.0
+                loss = loss ?: 0.0
+                if (delta > 0 && (direction >= 0 || delta >= 3.0)) {
+                    gain = gain!! + delta
+                    direction = 1
+                    extreme = altitude
+                } else if (delta < 0 && (direction <= 0 || delta <= -3.0)) {
+                    loss = loss!! - delta
+                    direction = -1
+                    extreme = altitude
+                }
+            }
             // A millisecond per millimeter lets the same player interpolate by distance.
-            val time = if (constantSpeed) (distance * 1000).roundToLong() else point.activeMillis - start
+            val time = if (constantSpeed) (distance * 1000).roundToLong() else point.activeMillis - firstFixMillis
             val speed = point.speedMetersPerSecond.takeUnless { constantSpeed }
             // Average over the last 50 m and restart at gaps to limit GPS noise.
-            if (!connected || point.altitudeMeters == null) slopeStart = result.size
+            if (!connected || altitude == null) slopeStart = result.size
             while (slopeStart < result.size && (result[slopeStart].frame.altitudeMeters == null ||
                     result[slopeStart].frame.distanceMeters < distance - 50)) slopeStart++
             val base = result.getOrNull(slopeStart)?.frame
-            val grade = if (base?.altitudeMeters != null && point.altitudeMeters != null &&
+            val grade = if (base?.altitudeMeters != null && altitude != null &&
                 distance - base.distanceMeters >= 20) {
-                100 * (point.altitudeMeters - base.altitudeMeters) / (distance - base.distanceMeters)
+                100 * (altitude - base.altitudeMeters) / (distance - base.distanceMeters)
             } else null
             val frame = ReplayFrame(point.latitude, point.longitude, distance, speed, gain, section,
-                routeProgress, point.altitudeMeters, grade)
-            result.add(Sample(time, connected, frame))
+                routeProgress, altitude, grade)
+            result.add(Sample(time, connected, frame, medianSpeed))
         }
         samples = result
+        elevationLossMeters = loss
+        fastest = samples.maxByOrNull { it.medianSpeed ?: -1.0 }?.takeIf { it.medianSpeed != null }
     }
 
     val availableMetrics = ReplayMetric.entries.filter { metric ->
@@ -191,7 +225,9 @@ internal class WorkoutReplay(
             best?.let { add(it) }
         }
         peak(R.string.replay_summit, 12.0) { it.altitudeMeters }
-        peak(R.string.replay_fastest, 3.0) { it.speedMetersPerSecond?.takeIf { speed -> speed > 0 } }
+        fastest?.let { sample ->
+            sample.medianSpeed?.takeIf { it > 0 }?.let { add(ReplayHighlight(R.string.replay_fastest, sample.time, it)) }
+        }
         peak(R.string.replay_steepest, 5.0) { it.grade?.takeIf { grade -> grade > 0 } }
         sortBy { it.time }
     }

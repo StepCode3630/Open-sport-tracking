@@ -12,9 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -58,15 +61,31 @@ import org.maplibre.android.maps.Style
 import org.maplibre.geojson.Point
 
 @Composable
-internal fun WorkoutMap(
+internal fun LiveWorkoutMap(
     workoutId: Long?,
     observeTrack: (Long) -> Flow<List<TrackPoint>>,
-    modifier: Modifier = Modifier,
+    freshFix: Boolean,
+    mapInsets: PaddingValues,
+    bottomOverlay: Dp,
+) {
+    var trackReadFailed by remember(workoutId) { mutableStateOf(false) }
+    val track by remember(workoutId) {
+        (if (workoutId == null) flowOf(emptyList()) else observeTrack(workoutId))
+            .map { it.toWorkoutTrack() }.distinctUntilChanged().flowOn(Dispatchers.Default)
+            .onEach { trackReadFailed = false }
+            .catch { trackReadFailed = true }
+    }.collectAsStateWithLifecycle(initialValue = WorkoutTrack(emptyList(), null))
+    WorkoutMap(workoutId, track, trackReadFailed, freshFix, mapInsets = mapInsets, bottomOverlay = bottomOverlay)
+}
+
+@Composable
+internal fun WorkoutMap(
+    workoutId: Long?,
+    track: WorkoutTrack,
+    trackReadFailed: Boolean,
     freshFix: Boolean = false,
     onOpenReplay: (() -> Unit)? = null,
-    onCreateVideo: (() -> Unit)? = null,
     header: (@Composable (Boolean) -> Unit)? = null,
-    imported: Boolean = false,
     constantSpeedReplay: Boolean = false,
     mapInsets: PaddingValues = PaddingValues(0.dp),
     bottomOverlay: Dp = 0.dp,
@@ -76,13 +95,6 @@ internal fun WorkoutMap(
     val offlineMaps = (context.applicationContext as TrackingApp).offlineMaps
     val downloaded by offlineMaps.state.collectAsStateWithLifecycle()
     val online = mapNetworkAvailable(context.getSystemService(ConnectivityManager::class.java))
-    var trackReadFailed by remember(workoutId) { mutableStateOf(false) }
-    val track by remember(workoutId, imported) {
-        (if (workoutId == null) flowOf(emptyList()) else observeTrack(workoutId))
-            .map { it.toWorkoutTrack(imported) }.distinctUntilChanged().flowOn(Dispatchers.Default)
-            .onEach { trackReadFailed = false }
-            .catch { trackReadFailed = true }
-    }.collectAsStateWithLifecycle(initialValue = WorkoutTrack(emptyList(), null))
     val location = track.position?.let { LatLng(it.latitude(), it.longitude()) }
     val preview = onOpenReplay != null
     val routeBounds = remember(preview, track.segments) {
@@ -176,9 +188,9 @@ internal fun WorkoutMap(
         }
     }
 
-    Column(modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth()) {
         header?.invoke(track.position != null && !trackReadFailed)
-        Box(if (preview) Modifier.fillMaxWidth().height(280.dp).clip(MaterialTheme.shapes.large) else Modifier.fillMaxSize()) {
+        Box(if (preview) Modifier.fillMaxWidth().height(232.dp).clip(MaterialTheme.shapes.large) else Modifier.fillMaxSize()) {
             AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
             val warning = when {
                 trackReadFailed -> R.string.live_map_track_unavailable
@@ -193,27 +205,30 @@ internal fun WorkoutMap(
                             style = MaterialTheme.typography.bodySmall)
                     }
                 }
+                if (onOpenReplay != null && track.segments.isNotEmpty() && !trackReadFailed) {
+                    Surface(
+                        onClick = onOpenReplay,
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp).size(48.dp),
+                        shape = CircleShape, shadowElevation = 4.dp,
+                        color = colorResource(R.color.golden_bronze),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(painterResource(R.drawable.ic_replay_play),
+                                stringResource(if (constantSpeedReplay) R.string.flyover_open else R.string.replay_open),
+                                tint = colorResource(R.color.jet_black))
+                        }
+                    }
+                }
                 if (!preview && !follow && location != null) {
                     MapIconButton(R.drawable.ic_locate, R.string.live_map_recenter, { follow = true },
                         Modifier.align(Alignment.BottomEnd).padding(8.dp))
                 }
             }
         }
-        if (onOpenReplay != null) {
-            Button(onClick = onOpenReplay, enabled = track.segments.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                ActionLabel(R.drawable.ic_replay_play, if (constantSpeedReplay) R.string.flyover_open else R.string.replay_open)
-            }
-            if (track.segments.isNotEmpty()) {
-                Text(stringResource(if (constantSpeedReplay) R.string.replay_speed_constant else R.string.replay_speed_recorded),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        if (onCreateVideo != null) {
-            OutlinedButton(onClick = onCreateVideo, enabled = track.segments.isNotEmpty() && !trackReadFailed,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                ActionLabel(R.drawable.ic_video, R.string.video_edit)
-            }
+        if (preview && track.segments.isNotEmpty() && !trackReadFailed) {
+            Text(stringResource(if (constantSpeedReplay) R.string.replay_speed_constant else R.string.replay_speed_recorded),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp))
         }
     }
 }

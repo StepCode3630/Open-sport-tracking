@@ -75,36 +75,13 @@ internal fun ReplayTimeline(
                 val low = replay.samples.minOf { it.frame.profileValue(profile) ?: Double.POSITIVE_INFINITY }
                 val high = replay.samples.maxOf { it.frame.profileValue(profile) ?: Double.NEGATIVE_INFINITY }
                 val range = (high - low).coerceAtLeast(1.0)
-                val line = Path()
-                val area = Path()
-                var startX = 0f
-                var lastX = 0f
-                var drawing = false
-                fun finishSection() {
-                    if (!drawing) return
-                    area.lineTo(lastX, size.height)
-                    area.lineTo(startX, size.height)
-                    area.close()
-                    drawing = false
-                }
-                for (sample in replay.samples) {
-                    val height = sample.frame.profileValue(profile)
-                    if (!sample.connected || height == null) finishSection()
-                    if (height == null) continue
-                    val x = size.width * sample.time / duration
-                    val y = size.height * (0.5 - (height - (low + high) / 2) / range * 0.84).toFloat()
-                    if (drawing) {
-                        line.lineTo(x, y)
-                        area.lineTo(x, y)
-                    } else {
-                        startX = x
-                        line.moveTo(x, y)
-                        area.moveTo(x, y)
-                        drawing = true
-                    }
-                    lastX = x
-                }
-                finishSection()
+                val (line, area) = replay.profilePaths(size.height,
+                    x = { size.width * it.time / duration },
+                    y = { sample ->
+                        sample.frame.profileValue(profile)?.let { height ->
+                            size.height * (0.5 - (height - (low + high) / 2) / range * 0.84).toFloat()
+                        }
+                    })
                 val stroke = Stroke(1.5.dp.toPx())
                 onDrawBehind {
                     drawPath(area, colors.onSurface.copy(alpha = 0.12f))
@@ -117,4 +94,38 @@ internal fun ReplayTimeline(
             })
         },
     )
+}
+
+internal fun WorkoutReplay.profilePaths(
+    bottom: Float,
+    x: (WorkoutReplay.Sample) -> Float,
+    y: (WorkoutReplay.Sample) -> Float?,
+): Pair<Path, Path> {
+    val line = Path()
+    val area = Path()
+    var start: Float? = null
+    var last = 0f
+    fun finish() {
+        val first = start ?: return
+        area.lineTo(last, bottom)
+        area.lineTo(first, bottom)
+        area.close()
+        start = null
+    }
+    for (sample in samples) {
+        val height = y(sample)
+        if (!sample.connected || height == null) finish()
+        if (height == null) continue
+        last = x(sample)
+        if (start == null) {
+            start = last
+            line.moveTo(last, height)
+            area.moveTo(last, height)
+        } else {
+            line.lineTo(last, height)
+            area.lineTo(last, height)
+        }
+    }
+    finish()
+    return line to area
 }

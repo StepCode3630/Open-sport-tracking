@@ -58,3 +58,9 @@ V11-B completed by lead. Updated ReplayActivity, WorkoutReplay, French resources
 V12-A completed by lead. Replaced multipliers with Auto, Rapide, Très rapide, Réel and Lent. ReplayActivity and WorkoutReplay reuse the distance formula from ReplayVideo with a five-second minimum for Très rapide. The menu includes three seconds per selected memory. Updated French resources, WorkoutReplayTest, README and product context.
 
 V12-B completed. Verified tap, long press, checked mode, estimates, switching during playback and fresh Auto on reopening on a disposable 320 dp emulator. Debug build, 48 unit tests, JS syntax and simulated video checks passed. Lint had 0 errors and 11 existing warnings. No phone or full MP4 retest.
+
+## Workout details · shared GPS statistics
+
+Completed by the lead in WorkoutStatistics, TrackerScreen, WorkoutMap, WorkoutReplay and ReplayTimeline. The user chose a three-sample median for maximum speed and filtered altitude with a 3 m reversal threshold for the workout, replay and video. Recorded points and masked segment boundaries remain intact. No change to rendering or export settings.
+
+Debug build and 51 unit tests passed, including spike, reversal, gap and pause cases. Lint reported 0 errors and 11 existing warnings. JS syntax and simulated video checks passed. Checked the summary, overflow menu, chart cursor, distance and time axes, dark untimed GPX view and play button opening the flyover on a disposable 360 dp emulator. The emulator stopped after the player screenshot. No phone, full MP4 export or end-to-end video editor retest.

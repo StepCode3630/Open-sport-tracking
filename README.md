@@ -59,9 +59,15 @@ In **Profil**, open a finished workout, tap **⋮ → Exporter en GPX**, and cho
 
 In **Profil**, tap **Importer un GPX**, pick a local file, and choose its sport. The app saves it as a completed workout with its track and distance. GPX timestamps provide active time and speed when the track has usable timing.
 
+### Review a saved workout
+
+Open a workout from **Profil → Sorties**. The summary shows distance, active time, average speed and elevation gain. Tap or drag on the altitude and speed charts to inspect a value. Choose **Distance** or **Temps actif** to change the horizontal axis. Untimed GPX tracks only show distance and available elevation data.
+
+The speed chart and maximum use the median of three consecutive measurements. Fewer than three consecutive speeds cannot establish a peak. Altitude uses a three-point median where possible, keeping section endpoints. A reversal must reach 3 m from the last extreme before it counts toward ascent or descent. Pauses, GPS breaks and missing measurements interrupt filtering. These calculations leave stored points and GPX exports unchanged.
+
 ### Replay a saved workout
 
-Open a workout from **Profil → Sorties** and tap **Voir le replay 3D** below its map. Press **Lire** or drag the timeline. Distance, speed, and elevation gain update as the route plays. Elevation gain uses the recorded GPS altitudes when available. From the workout details, you can also change its sport or confirm deletion of the workout and its GPS points.
+Tap the play button at the bottom right of the workout map. Press **Lire** or drag the timeline. Distance, speed, and elevation gain update as the route plays. Elevation gain uses the recorded GPS altitudes when available. From the workout details, you can also change its sport or confirm deletion of the workout and its GPS points.
 
 Each replay opens in **Auto**. Tap the mode to cycle through **Auto → Rapide → Très rapide → Réel → Lent → Auto** without restarting. Hold it to see estimated durations including selected memories and choose a mode. Auto uses the same distance formula as video export. Rapide halves that time, Très rapide quarters it with a five-second minimum, and Lent doubles it. Réel follows recorded active time. The replay map fills the screen. Use map gestures to explore during playback and tap **Recentrer** to resume following the position marker.
 
@@ -79,7 +85,7 @@ In **⋮ → Options du replay**, choose the memories to show during playback. V
 
 ### Export a replay video
 
-In **Profil → Sorties**, open a workout and tap **Créer une vidéo** under the map. From the replay or flyover, use **⋮ → Créer une vidéo**. Expand a section to edit it. Choose **Cinématique**, **Performance**, **Minimaliste** or **Souvenirs** and adjust the camera, map, trace, statistics, highlights, transitions and optional logo. Give your presentation a name to save the settings for this workout. You can reopen, update, duplicate or delete it.
+From the workout, replay or flyover, open **⋮ → Créer une vidéo**. Expand a section to edit it. Choose **Cinématique**, **Performance**, **Minimaliste** or **Souvenirs** and adjust the camera, map, trace, statistics, highlights, transitions and optional logo. Give your presentation a name to save the settings for this workout. You can reopen, update, duplicate or delete it.
 
 | Mode | Portrait resolution | Frames per second | Target bitrate |
 | --- | --- | ---: | ---: |

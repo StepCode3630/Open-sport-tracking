@@ -98,10 +98,15 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 
 internal data class SavedWorkouts(val open: Workout?, val history: List<Workout>, val readFailed: Boolean = false)
 
@@ -341,7 +346,7 @@ private fun RecordingMap(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val availableHeight = (maxHeight - insets.calculateTopPadding() - insets.calculateBottomPadding())
             .coerceAtLeast(0.dp)
-        WorkoutMap(workoutId, observeTrack, freshFix = freshFix, mapInsets = insets, bottomOverlay = dockOffset)
+        LiveWorkoutMap(workoutId, observeTrack, freshFix = freshFix, mapInsets = insets, bottomOverlay = dockOffset)
         Surface(
             modifier = Modifier.align(Alignment.BottomCenter).padding(insets).padding(horizontal = 12.dp)
                 .padding(bottom = 8.dp).widthIn(max = 500.dp).fillMaxWidth()
@@ -479,12 +484,15 @@ internal fun WorkoutDetails(workout: Workout, observeTrack: (Long) -> Flow<List<
     val context = LocalContext.current
     var gallery by rememberSaveable(workout.id) { mutableStateOf(false) }
     var menu by remember(workout.id) { mutableStateOf(false) }
+    var readFailed by remember(workout.id) { mutableStateOf(false) }
+    val replay by remember(workout.id) {
+        observeTrack(workout.id).map { WorkoutReplay(it, workout.imported, workout.usesConstantSpeedReplay) }
+            .flowOn(Dispatchers.Default).onEach { readFailed = false }.catch { readFailed = true }
+    }.collectAsStateWithLifecycle(initialValue = null)
+    val track = replay?.track ?: WorkoutTrack(emptyList(), null)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        WorkoutMap(workout.id, observeTrack, onOpenReplay = onOpenReplay, imported = workout.imported,
-            constantSpeedReplay = workout.usesConstantSpeedReplay, onCreateVideo = {
-                context.startActivity(android.content.Intent(context, ReplayActivity::class.java)
-                    .putExtra(ReplayActivity.WORKOUT_ID, workout.id).putExtra(ReplayActivity.OPEN_VIDEO, true))
-            }, header = { canExport ->
+        WorkoutMap(workout.id, track, readFailed, onOpenReplay = onOpenReplay,
+            constantSpeedReplay = workout.usesConstantSpeedReplay, header = { canExport ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onBack) {
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
@@ -510,6 +518,11 @@ internal fun WorkoutDetails(workout: Workout, observeTrack: (Long) -> Flow<List<
                                     leadingIcon = { Icon(painterResource(icon), null) },
                                     enabled = enabled, onClick = { menu = false; click() })
                             }
+                            Action(R.drawable.ic_video, R.string.video_edit, track.segments.isNotEmpty() && !readFailed) {
+                                context.startActivity(android.content.Intent(context, ReplayActivity::class.java)
+                                    .putExtra(ReplayActivity.WORKOUT_ID, workout.id)
+                                    .putExtra(ReplayActivity.OPEN_VIDEO, true))
+                            }
                             Action(R.drawable.ic_memory, R.string.memory_gallery) { gallery = true }
                             Action(R.drawable.ic_download, R.string.gpx_export, canExport, onExport)
                             Action(R.drawable.ic_edit, R.string.edit_workout_sport, !busy, onEdit)
@@ -523,37 +536,16 @@ internal fun WorkoutDetails(workout: Workout, observeTrack: (Long) -> Flow<List<
             val points by remember(workout.id) { observeTrack(workout.id) }.collectAsStateWithLifecycle(emptyList())
             MemoryGallery(workout, points) { gallery = false }
         }
-        val average = workout.activeMillis.takeIf { it > 0 }?.let { workout.distanceMeters / (it / 1000.0) }
-        WorkoutMetrics(workoutDuration(workout), workout.distanceMeters, R.string.average_speed, average)
+        WorkoutStatistics(workout, replay)
     }
 }
 
 @Composable
-private fun WorkoutMetrics(activeTime: String, meters: Double, speedLabel: Int, metersPerSecond: Double?) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Metric(R.string.active_time, activeTime, prominent = true)
-            HorizontalDivider()
-            if (LocalDensity.current.fontScale < 1.5f) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Metric(R.string.distance, distance(meters), Modifier.weight(1f))
-                    Metric(speedLabel, speed(metersPerSecond), Modifier.weight(1f))
-                }
-            } else {
-                Metric(R.string.distance, distance(meters))
-                Metric(speedLabel, speed(metersPerSecond))
-            }
-        }
-    }
-}
-
-@Composable
-internal fun Metric(label: Int, value: String, modifier: Modifier = Modifier, prominent: Boolean = false) {
+internal fun Metric(label: Int, value: String, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(label), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        val valueStyle = if (prominent) MaterialTheme.typography.displaySmall else MaterialTheme.typography.titleLarge
-        Text(value, style = valueStyle.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.SemiBold)
+        Text(value, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.SemiBold)
     }
 }
 

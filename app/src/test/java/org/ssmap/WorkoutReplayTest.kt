@@ -115,6 +115,42 @@ class WorkoutReplayTest {
         assertNull(halfway.speedMetersPerSecond)
     }
 
+    @Test
+    fun smoothsIsolatedSpikesAndCountsGradualReversalsFromTheLastExtreme() {
+        val heights = listOf(100, 102, 900, 104, 104, 103, 102, 102, 104, 106, 106, 104, 103, 102, 102, 104, 105)
+        val replay = WorkoutReplay(heights.mapIndexed { i, height ->
+            point(0, i * 1000L, 6.0 + i * .001, height.toDouble())
+        })
+        assertEquals(104.0, replay.at(2000).altitudeMeters!!, 0.0)
+        assertEquals(4.0, replay.at(8000).elevationGainMeters!!, 0.0)
+        assertEquals(9.0, replay.at(16000).elevationGainMeters!!, 0.0)
+        assertEquals(4.0, replay.elevationLossMeters!!, 0.0)
+    }
+
+    @Test
+    fun resetsElevationAndSpeedWindowsAtMissingValuesPausesAndGpsOutages() {
+        val replay = WorkoutReplay(listOf(
+            point(0, 0, 6.0, 110.0), point(0, 1000, 6.001, 104.0),
+            point(0, 2000, 6.002, null).copy(speedMetersPerSecond = null),
+            point(0, 3000, 6.003, 400.0), point(0, 4000, 6.004, 405.0),
+            point(1, 5000, 6.005, 600.0), point(1, 6000, 6.006, 596.0),
+            point(1, 40000, 6.007, 900.0), point(1, 41000, 6.008, 905.0),
+        ))
+        assertEquals(10.0, replay.at(41000).elevationGainMeters!!, 0.0)
+        assertEquals(10.0, replay.elevationLossMeters!!, 0.0)
+        assertNull(replay.fastest)
+    }
+
+    @Test
+    fun reportsTheHighestThreeFixMedianInTheSummaryAndReplay() {
+        val replay = WorkoutReplay(listOf(60.0, 4.0, 5.0, 6.0, 10.0, 8.0, 3.0).mapIndexed { i, speed ->
+            point(0, i * 1000L, 6.0 + i * .001, null).copy(speedMetersPerSecond = speed)
+        })
+        assertEquals(8.0, replay.fastest!!.medianSpeed!!, 0.0)
+        assertEquals(8.0, replay.highlights.single { it.label == R.string.replay_fastest }.value, 0.0)
+        assertNull(replay.elevationLossMeters)
+    }
+
     private fun point(segment: Int, time: Long, longitude: Double, altitude: Double?) = TrackPoint(
         workoutId = 1, segment = segment, recordedAt = time, activeMillis = time, latitude = 46.0,
         longitude = longitude, altitudeMeters = altitude, accuracyMeters = 5f, speedMetersPerSecond = 6.0,

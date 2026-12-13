@@ -6,7 +6,9 @@
 - Record cycling, running, and walking without a destination or an internet connection. Support manual pause, resume, and finish. Keep recording when the screen is locked and exclude paused time. Show current speed, distance traveled, and active time by default, with configurable metrics.
 - During recording, show the current GPS position and draw the recorded track on a map alongside the live metrics. Display the track and metrics when the basemap is unavailable.
 - After recording, show the route on a real map and provide activity statistics and charts, including average speed, elevation gain, and where speed and elevation changed. Replay the route on a 3D map with terrain, place names, and changing metrics. Share an image of the route with optional statistics.
-- Show the saved track before the replay button. Load the terrain for the initial replay over the internet. Recorded GPS points and playback statistics stay on the device.
+- Place the play button at the bottom right of the saved track preview. Move video creation into the workout overflow menu.
+- Show distance, active time, average speed and elevation gain, with elevation loss, peak speed and interactive altitude and speed charts below. Filter the maximum speed with a three-sample median. Smooth isolated altitude spikes and require a 3 m reversal for elevation totals across the workout, replay and video.
+- Load the terrain for the initial replay over the internet. Recorded GPS points and playback statistics stay on the device.
 - For the next trial, open a prepared GPX route and show its line and the current GPS position on the map. Download the area currently visible on the map for offline use.
 - Use three bottom navigation tabs. Map supports online city and address search. Record prioritizes the live map with recording controls in a bottom panel. Profile lists completed workouts and allows changing their sport or deleting them after confirmation.
 - In Map and Record, draw the map behind the controls and keep the tab bar visible over it. The 3D player fills the screen with its own back, playback, and recenter controls.

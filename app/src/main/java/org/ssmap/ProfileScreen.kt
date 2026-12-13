@@ -157,24 +157,16 @@ internal fun ProfileScreen(
                     Text(stringResource(R.string.gpx_import_success), color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
-                WorkoutDetails(selected, observeTrack, onBack = { onSelect(null) }, onOpenReplay = { onOpenReplay(selected.id) },
-                    onExport = { onExportWorkout(selected) }) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = {
-                            newSport = selected.sport
-                            failed = false
-                            action = WorkoutAction.EDIT
-                        }, enabled = !busy, modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.edit_workout_sport))
-                        }
-                        TextButton(onClick = {
-                            failed = false
-                            action = WorkoutAction.DELETE
-                        }, enabled = !busy, modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.delete_workout), color = MaterialTheme.colorScheme.error)
-                        }
-                    }
-                }
+                WorkoutDetails(selected, observeTrack, onBack = { onSelect(null) },
+                    onOpenReplay = { onOpenReplay(selected.id) }, onExport = { onExportWorkout(selected) },
+                    busy = busy, onEdit = {
+                        newSport = selected.sport
+                        failed = false
+                        action = WorkoutAction.EDIT
+                    }, onDelete = {
+                        failed = false
+                        action = WorkoutAction.DELETE
+                    })
             }
         } else {
             item { Heading(stringResource(R.string.tab_profile)) }

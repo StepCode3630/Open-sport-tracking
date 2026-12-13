@@ -98,6 +98,7 @@ class ReplayActivity : ComponentActivity() {
     private var remainingSeconds by mutableStateOf<Long?>(null)
     private var pendingVideo by mutableStateOf<String?>(null)
     private var sharedVideo = false
+    private var previewRadius = 0
     private var saving by mutableStateOf(false)
     private var rendering by mutableStateOf<VideoTimeline?>(null)
     private var renderView by mutableStateOf<WebView?>(null)
@@ -163,6 +164,7 @@ class ReplayActivity : ComponentActivity() {
                     remainingSeconds = video.remainingSeconds(completed, now - firstFrameAt)
                 }
                 sharedVideo = false
+                previewRadius = timeline.settings.radius
                 pendingVideo = output.relativeTo(cacheDir).path
                 file = null
             } catch (error: CancellationException) {
@@ -202,12 +204,14 @@ class ReplayActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("pendingVideo", pendingVideo)
         outState.putBoolean("sharedVideo", sharedVideo)
+        outState.putInt("previewRadius", previewRadius)
         super.onSaveInstanceState(outState)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pendingVideo = savedInstanceState?.getString("pendingVideo")?.takeIf { File(cacheDir, it).exists() }
+        previewRadius = savedInstanceState?.getInt("previewRadius") ?: 0
         sharedVideo = savedInstanceState?.getBoolean("sharedVideo") == true
         enableEdgeToEdge()
         val workoutId = intent.getLongExtra(WORKOUT_ID, -1)
@@ -299,7 +303,9 @@ class ReplayActivity : ComponentActivity() {
         }.collectAsStateWithLifecycle(initialValue = null)
         val timed = remember(memories, replay) { timedMemories(loaded.points, replay, memories.orEmpty()) }
         var selected by rememberSaveable { mutableStateOf(longArrayOf()) }
-        var editor by rememberSaveable { mutableStateOf(false) }
+        val direct = intent.getBooleanExtra(OPEN_VIDEO, false)
+        var editor by rememberSaveable { mutableStateOf(direct) }
+        var menu by remember { mutableStateOf(false) }
         val editorState = rememberSaveableStateHolder()
         var optionsOpen by rememberSaveable { mutableStateOf(false) }
         var metrics by remember(replay) {
@@ -310,18 +316,7 @@ class ReplayActivity : ComponentActivity() {
         LaunchedEffect(finished) { if (finished) controlsVisible = true }
         if (optionsOpen) {
             ReplayOptions(replay, metrics, camera, profile, onProfile = { profile = it },
-                editor = editor, openEditor = { editor = true },
                 memories = memories.orEmpty(), selectedMemories = selected.toSet(), onMemories = { selected = it.toLongArray() },
-                videoEditor = {
-                    editorState.SaveableStateProvider("video") {
-                        VideoEditor(loaded.workout, loaded.points, replay, timed, memories != null,
-                            onRender = {
-                                playing = false
-                                optionsOpen = false
-                                exportVideo(loaded.workout, it)
-                            }, onBack = { editor = false })
-                    }
-                },
                 coloring = coloring, onColor = { coloring = it },
                 showHighlights = showHighlights, onShowHighlights = {
                 showHighlights = it
@@ -335,7 +330,7 @@ class ReplayActivity : ComponentActivity() {
             }, onCamera = { camera = it }, onMetrics = { selection ->
                 metrics = selection
                 getPreferences(MODE_PRIVATE).edit { putStringSet("metrics", selection.map { it.name }.toSet()) }
-            }, onDismiss = { optionsOpen = false; editor = false })
+            }, onDismiss = { optionsOpen = false })
         }
         val playbackMemories = remember(timed, selected) { timed.filter { it.memory.id in selected } }
         LaunchedEffect(playing, dragging, lifecycle, replay, rate, mapReady, optionsOpen, playbackMemories, seek) {
@@ -401,7 +396,8 @@ class ReplayActivity : ComponentActivity() {
 
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val panelLimit = maxHeight * 0.45f
-            key(reload) {
+            val compactShare = maxWidth < 360.dp || LocalDensity.current.fontScale > 1.2f
+            if (!direct) key(reload) {
                 AndroidView(
                     factory = {
                         createReplayView(loaded.route) { event ->
@@ -423,7 +419,7 @@ class ReplayActivity : ComponentActivity() {
                     update = {},
                 )
             }
-            if (controlsVisible && videoJob == null) Box(Modifier.matchParentSize().padding(insets).padding(12.dp)) {
+            if (!editor && controlsVisible && videoJob == null) Box(Modifier.matchParentSize().padding(insets).padding(12.dp)) {
                 Row(Modifier.align(Alignment.TopCenter).widthIn(max = 500.dp).fillMaxWidth()
                     .onSizeChanged { headerHeight = it.height }, horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -437,7 +433,17 @@ class ReplayActivity : ComponentActivity() {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                         }
                     }
-                    MapIconButton(R.drawable.ic_map_tools, R.string.replay_options, { optionsOpen = true })
+                    Box {
+                        MapIconButton(R.drawable.ic_map_tools, R.string.replay_actions, { menu = true })
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.replay_options)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ic_settings), null) },
+                                onClick = { menu = false; optionsOpen = true })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.video_edit)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ic_video), null) },
+                                onClick = { menu = false; playing = false; editor = true })
+                        }
+                    }
                     MapIconButton(R.drawable.ic_locate, R.string.live_map_recenter,
                         {
                             if (camera == ReplayCamera.FREE) camera = ReplayCamera.CINEMATIC
@@ -498,7 +504,11 @@ class ReplayActivity : ComponentActivity() {
                                     },
                                     enabled = mapReady && !sharing,
                                     modifier = Modifier.align(Alignment.CenterStart),
-                                ) { Text(stringResource(R.string.replay_share)) }
+                                ) {
+                                    if (compactShare) {
+                                        Icon(painterResource(R.drawable.ic_share), stringResource(R.string.replay_share))
+                                    } else ActionLabel(R.drawable.ic_share, R.string.replay_share)
+                                }
                             } else IconButton(onClick = { selectedHighlight = null; time = 0; seek++ }, enabled = time > 0,
                                 modifier = Modifier.align(Alignment.CenterStart)) {
                                 Icon(painterResource(R.drawable.ic_replay_restart), stringResource(R.string.replay_reset))
@@ -535,6 +545,16 @@ class ReplayActivity : ComponentActivity() {
                     }
                 }
             }
+            if (editor && rendering == null && pendingVideo == null) {
+                val close = { if (direct) finish() else editor = false }
+                BackHandler(onBack = close)
+                Surface(Modifier.matchParentSize()) {
+                    editorState.SaveableStateProvider("video") {
+                        VideoEditor(loaded.workout, loaded.points, replay, timed, memories != null,
+                            onRender = { exportVideo(loaded.workout, it) }, onBack = close)
+                    }
+                }
+            }
             renderView?.let { view ->
                 AndroidView(factory = { view }, modifier = Modifier.matchParentSize(),
                     onRelease = { it.destroy() }, update = {})
@@ -560,7 +580,7 @@ class ReplayActivity : ComponentActivity() {
             }
             pendingVideo?.let { name ->
                 val file = File(cacheDir, name)
-                VideoPreview(file, saving, onSave = {
+                VideoPreview(file, previewRadius, saving, onSave = {
                     try {
                         createVideo.launch("survol.mp4")
                     } catch (_: android.content.ActivityNotFoundException) {
@@ -661,6 +681,7 @@ class ReplayActivity : ComponentActivity() {
     }
 
     companion object {
+        internal const val OPEN_VIDEO = "openVideo"
         internal const val WORKOUT_ID = "workoutId"
         private const val REPLAY_URL = "https://appassets.androidplatform.net/replay/index.html"
         private val MAP_HOSTS = setOf("tiles.openfreemap.org", "tiles.mapterhorn.com")

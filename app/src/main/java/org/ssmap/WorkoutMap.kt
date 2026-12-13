@@ -64,7 +64,8 @@ internal fun WorkoutMap(
     modifier: Modifier = Modifier,
     freshFix: Boolean = false,
     onOpenReplay: (() -> Unit)? = null,
-    onExport: (() -> Unit)? = null,
+    onCreateVideo: (() -> Unit)? = null,
+    header: (@Composable (Boolean) -> Unit)? = null,
     imported: Boolean = false,
     constantSpeedReplay: Boolean = false,
     mapInsets: PaddingValues = PaddingValues(0.dp),
@@ -176,6 +177,7 @@ internal fun WorkoutMap(
     }
 
     Column(modifier.fillMaxWidth()) {
+        header?.invoke(track.position != null && !trackReadFailed)
         Box(if (preview) Modifier.fillMaxWidth().height(280.dp).clip(MaterialTheme.shapes.large) else Modifier.fillMaxSize()) {
             AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
             val warning = when {
@@ -200,17 +202,17 @@ internal fun WorkoutMap(
         if (onOpenReplay != null) {
             Button(onClick = onOpenReplay, enabled = track.segments.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Text(stringResource(if (constantSpeedReplay) R.string.flyover_open else R.string.replay_open))
+                ActionLabel(R.drawable.ic_replay_play, if (constantSpeedReplay) R.string.flyover_open else R.string.replay_open)
             }
             if (track.segments.isNotEmpty()) {
                 Text(stringResource(if (constantSpeedReplay) R.string.replay_speed_constant else R.string.replay_speed_recorded),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (onExport != null) {
-            OutlinedButton(onClick = onExport, enabled = track.position != null && !trackReadFailed,
+        if (onCreateVideo != null) {
+            OutlinedButton(onClick = onCreateVideo, enabled = track.segments.isNotEmpty() && !trackReadFailed,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Text(stringResource(R.string.gpx_export))
+                ActionLabel(R.drawable.ic_video, R.string.video_edit)
             }
         }
     }

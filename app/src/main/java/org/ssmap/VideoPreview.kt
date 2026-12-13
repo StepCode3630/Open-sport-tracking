@@ -6,7 +6,8 @@ import android.widget.VideoView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -41,8 +42,9 @@ internal fun ReplayActivity.shareVideo(file: File) {
     startActivity(Intent.createChooser(send, getString(R.string.replay_share)))
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun VideoPreview(file: File, saving: Boolean, onSave: () -> Unit, onShare: () -> Unit, close: () -> Unit) {
+internal fun VideoPreview(file: File, radius: Int, saving: Boolean, onSave: () -> Unit, onShare: () -> Unit, close: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
     var ready by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = { if (!saving) close() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -60,12 +62,13 @@ internal fun VideoPreview(file: File, saving: Boolean, onSave: () -> Unit, onSha
                         }
                     }, onRelease = { it.stopPlayback() }, update = {})
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(videoPrivacyLabel(radius), style = MaterialTheme.typography.bodyMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = onSave, enabled = ready && !saving && !failed) {
-                        Text(stringResource(R.string.video_save_file))
+                        ActionLabel(R.drawable.ic_download, R.string.video_save_file)
                     }
                     TextButton(onClick = onShare, enabled = ready && !saving && !failed) {
-                        Text(stringResource(R.string.replay_share))
+                        ActionLabel(R.drawable.ic_share, R.string.replay_share)
                     }
                     TextButton(onClick = close, enabled = !saving) { Text(stringResource(R.string.video_close)) }
                 }

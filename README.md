@@ -53,7 +53,7 @@ To plan a route, select a place, open **Itinéraire**, and choose a GPS location
 
 ### Export a GPX workout
 
-In **Profil**, open a finished workout, tap **Exporter en GPX**, and choose a filename and destination. The GPX 1.1 file includes the track, sport, available elevations, and recorded timestamps. Pauses and GPS gaps start new segments. Constant-speed imports are exported without timestamps.
+In **Profil**, open a finished workout, tap **⋮ → Exporter en GPX**, and choose a filename and destination. The GPX 1.1 file includes the track, sport, available elevations, and recorded timestamps. Pauses and GPS gaps start new segments. Constant-speed imports are exported without timestamps.
 
 ### Import a GPX workout
 
@@ -71,15 +71,15 @@ The route stays on the device. An internet connection loads the basemap and terr
 
 ### Add memories to a workout
 
-Open a finished workout under **Profil → Sorties**. In **Souvenirs**, add a note, choose a photo or tap **Suggérer des photos** to search accessible images taken during the workout. Suggestions require permission. You can still choose a single photo or write a note if you decline. Check the suggested position or select a point on the trace, then confirm. Use manual placement for GPX files without reliable timestamps.
+Open a finished workout under **Profil → Sorties**. In **⋮ → Souvenirs**, add a note, choose a photo or tap **Suggérer des photos** to search accessible images taken during the workout. Suggestions require permission. You can still choose a single photo or write a note if you decline. Check the suggested position or select a point on the trace, then confirm. Use manual placement for GPX files without reliable timestamps.
 
 The app keeps an optimized private copy. Deleting the memory or workout removes that copy and leaves the original photo intact. On the main map, open **Souvenirs** to filter by workout, sport, dates, category and media type. Tap a marker for details.
 
-In **Options du replay**, choose the memories to show during playback. Video selection is separate. Both start empty.
+In **⋮ → Options du replay**, choose the memories to show during playback. Video selection is separate. Both start empty.
 
 ### Export a replay video
 
-In **Profil → Sorties**, open a workout and enter the 3D replay or flyover. Open **Options du replay → Préparer une vidéo**. Choose **Cinématique**, **Performance**, **Minimaliste** or **Souvenirs** and adjust the camera, map, trace, statistics, highlights, transitions and optional logo. Give your presentation a name to save the settings for this workout. You can reopen, update, duplicate or delete it.
+In **Profil → Sorties**, open a workout and tap **Créer une vidéo** under the map. From the replay or flyover, use **⋮ → Créer une vidéo**. Expand a section to edit it. Choose **Cinématique**, **Performance**, **Minimaliste** or **Souvenirs** and adjust the camera, map, trace, statistics, highlights, transitions and optional logo. Give your presentation a name to save the settings for this workout. You can reopen, update, duplicate or delete it.
 
 | Mode | Portrait resolution | Frames per second | Target bitrate |
 | --- | --- | ---: | ---: |

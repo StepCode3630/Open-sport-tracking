@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -51,24 +50,15 @@ internal fun ReplayOptions(
     onHighlight: (ReplayHighlight) -> Unit,
     onCamera: (ReplayCamera) -> Unit,
     onMetrics: (List<ReplayMetric>) -> Unit,
-    editor: Boolean,
-    openEditor: () -> Unit,
-    videoEditor: @Composable () -> Unit,
     memories: List<WorkoutMemory>,
     selectedMemories: Set<Long>,
     onMemories: (Set<Long>) -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        if (editor) videoEditor()
-        else Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp)) {
-            Button(onClick = openEditor, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                Text(stringResource(R.string.video_edit))
-            }
-            if (memories.isNotEmpty()) {
-                Text(stringResource(R.string.video_player_memories), style = MaterialTheme.typography.titleMedium)
-                MemorySelection(memories, selectedMemories, memories.size, onMemories)
-            }
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.replay_options), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.replay_camera), style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ReplayCamera.entries.forEach { mode ->
@@ -102,21 +92,6 @@ internal fun ReplayOptions(
                         modifier = Modifier.padding(bottom = 12.dp))
                 }
             }
-            if (replay.highlights.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth().toggleable(showHighlights, role = Role.Switch, onValueChange = onShowHighlights),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(R.string.replay_highlights), style = MaterialTheme.typography.titleMedium)
-                    Switch(checked = showHighlights, onCheckedChange = null)
-                }
-                if (showHighlights) replay.highlights.forEach { highlight ->
-                    TextButton(onClick = { onHighlight(highlight) }, modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(stringResource(highlight.label))
-                            Text(highlightValue(highlight))
-                        }
-                    }
-                }
-            }
             Text(stringResource(R.string.replay_metrics, metrics.size), style = MaterialTheme.typography.titleMedium)
             replay.availableMetrics.forEach { metric ->
                 val selected = metric in metrics
@@ -131,6 +106,25 @@ internal fun ReplayOptions(
                     Checkbox(selected, onCheckedChange = null, enabled = enabled)
                     Text(stringResource(metric.label))
                 }
+            }
+            if (replay.highlights.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().toggleable(showHighlights, role = Role.Switch, onValueChange = onShowHighlights),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(stringResource(R.string.replay_highlights), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Switch(checked = showHighlights, onCheckedChange = null)
+                }
+                if (showHighlights) replay.highlights.forEach { highlight ->
+                    TextButton(onClick = { onHighlight(highlight) }, modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(stringResource(highlight.label))
+                            Text(highlightValue(highlight))
+                        }
+                    }
+                }
+            }
+            if (memories.isNotEmpty()) {
+                Text(stringResource(R.string.video_player_memories), style = MaterialTheme.typography.titleMedium)
+                MemorySelection(memories, selectedMemories, memories.size, onMemories)
             }
         }
     }

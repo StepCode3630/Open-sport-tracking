@@ -147,7 +147,7 @@
     <string name="replay_share_gain">D+ %1$s</string>
     <string name="replay_share_error">Impossible de préparer l’image. Réessaie après le chargement de la carte.</string>
     <string name="replay_options">Options du replay</string>
-    <string name="replay_metrics">Statistiques · %1$d/3</string>
+    <string name="replay_metrics">Statistiques · choisis 1 à 3 valeurs (%1$d/3)</string>
     <string name="replay_height">Altitude</string>
     <string name="replay_grade">Pente</string>
     <string name="replay_grade_value">%1$+.1f %%</string>
@@ -166,11 +166,9 @@
     <string name="replay_speed_key">Bleu sous 80 % de la vitesse moyenne, orange au-dessus de 120 %. Doré entre les deux ou sans mesure.</string>
     <string name="replay_grade_key">Bleu en descente (moins de −3 %). Orange en montée (plus de +3 %). Doré entre les deux ou sans mesure.</string>
     <string name="video_title">Vidéo du parcours</string>
-    <string name="video_duration">Durée automatique · %1$d s pour %2$s</string>
     <string name="video_fast">Rapide</string>
     <string name="video_balanced">Équilibré</string>
     <string name="video_high">Qualité</string>
-    <string name="video_size">Taille estimée · %1$.1f Mo</string>
     <string name="video_remaining">Temps restant estimé · %1$s</string>
     <string name="video_details">%1$d × %2$d · %3$d i/s · Sans son. Internet requis pour le relief.</string>
     <string name="video_progress">Création du MP4 · %1$d/%2$d</string>

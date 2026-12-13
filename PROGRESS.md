@@ -40,3 +40,9 @@ The user stopped long exports and separately deferred background rendering. Do n
 ## Residual limits
 
 No completed 100 or 160 km export, full hardware matrix, battery drain benchmark, third-party delivery or locked-screen test. The three final short Samsung trials used one format per quality. Node checks cover all nine combinations with a simulated map. Real-world loading, memory use, codec availability and save destinations vary. Endpoint filtering can hide extra edges and leaves the basemap visible. Rendering remains foreground-only.
+
+## V10 · Workout and replay interface
+
+V10-A completed by lead. ProfileScreen, TrackerScreen and WorkoutMap provide direct replay and video actions and an overflow menu for secondary actions. ReplayActivity and ReplayOptions separate playback settings from video creation. VideoEditor and VideoPreview use collapsible settings, an adaptive summary and icon actions. Updated French resources, vector icons and README.
+
+V10-B verified V10-A on a disposable Pixel emulator with a synthetic 3.48 km ride. Checked light and dark layouts, 1.6× text, overflow and deletion confirmation, direct editor and replay navigation, format changes and privacy recalculation (200 m reduced 18 s to 17 s). Cancelling a render restored the selected preset and expanded section. Debug build and 47 unit tests passed. Lint had 0 errors and 11 existing warnings including unavailable lifecycle checks. No physical device or full MP4 export retest for this interface change.

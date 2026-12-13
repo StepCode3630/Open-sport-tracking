@@ -3,41 +3,169 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const location = { search: '' };
-const document = {
-  documentElement: { classList: { toggle() {} } },
-  getElementById: () => ({ hidden: true, getContext() {} }),
-};
-const context = vm.createContext({
-  document, location, window: { location, addEventListener() {} },
-  URLSearchParams, performance, fetch: () => new Promise(() => {}),
-});
-const source = path.join(__dirname, '../app/src/main/assets/replay/replay.js');
-vm.runInContext(fs.readFileSync(source, 'utf8'), context);
-
-let camera;
-context.testMap = {
-  jumpTo(next) { camera = next; },
-  getBearing: () => camera.bearing,
-  getZoom: () => camera.zoom,
-  queryTerrainElevation: () => 0,
-  once() {}, triggerRepaint() {},
-};
-vm.runInContext('map = testMap; ready = true; pitch = 62', context);
 const point = [6, 46];
 const north = [6, 46.001];
 const east = [6.001, 46];
-function frame(ahead, section = 1) {
-  context.renderVideoFrame(null, point, point, ahead, section, 0, 0, 720, 1280, 30);
+const overview = [7, 47];
+const metrics = ['24,8 km/h', 'D+ 498 m', '12,52 km'];
+const settings = { title: 'Vélo', distance: metrics[2], date: '12 décembre', summary: metrics };
+const decoded = [];
+const location = { search: '' };
+const css = {};
+let camera, capture, idle, ratio, padding, text, images, result;
+let sourcesReady = true;
+const canvas = {
+  setTransform(r) { assert.equal(r, ratio); },
+  fillRect() {},
+  measureText: str => ({ width: str.length * 8 }),
+  fillText(str, x, y, max) { text.push({ str, x, y, max }); },
+  drawImage(image, x, y, w, h) { images.push({ src: image.src, x, y, w, h }); },
+};
+const document = {
+  documentElement: {
+    classList: { toggle() {}, add() {}, remove() {} },
+    style: { setProperty(key, value) { css[key] = value; }, removeProperty(key) { delete css[key]; } },
+  },
+  getElementById: () => ({ hidden: true, getContext() {} }),
+  createElement: () => ({ getContext: () => canvas, toDataURL: () => 'jpeg' }),
+};
+const context = vm.createContext({
+  document, location, innerHeight: 640, window: { location, addEventListener() {} },
+  URLSearchParams, performance, fetch: () => new Promise(() => {}),
+  Image: class {
+    naturalWidth = 1200;
+    naturalHeight = 900;
+    async decode() {
+      decoded.push(this.src);
+      if (this.src === 'photo/99.jpg') throw Error('bad photo');
+    }
+  },
+  testMap: {
+    stop() {}, resize() {}, easeTo() {},
+    setPixelRatio(r) { ratio = r; }, getPixelRatio: () => 1,
+    setPadding(value) { padding = value; },
+    cameraForBounds: () => ({ center: { toArray: () => overview }, zoom: 8 }),
+    jumpTo(next) { camera = next; },
+    getCenter: () => point, getPitch: () => 0, getBearing: () => 0, getZoom: () => 12,
+    queryTerrainElevation: () => 0, getCenterElevation: () => 0,
+    once(event, fn) {
+      if (event === 'idle') idle = fn;
+      else capture = fn;
+    },
+    triggerRepaint() {
+      const render = capture;
+      capture = null;
+      render?.();
+      if (sourcesReady && idle) {
+        const ready = idle;
+        idle = null;
+        ready();
+      }
+    },
+    areTilesLoaded: () => true, getCanvas: () => ({}),
+  },
+  settings,
+});
+const source = path.join(__dirname, '../app/src/main/assets/replay/replay.js');
+vm.runInContext(fs.readFileSync(source, 'utf8'), context);
+vm.runInContext('map = testMap; ready = true; pitch = 62; routeData = { video: settings }', context);
+
+async function frame(data = {}, ahead = point, section = 1, size = [720, 1280]) {
+  text = [];
+  images = [];
+  result = null;
+  const port = { postMessage(message) { result = message; } };
+  await context.renderVideoFrame(port, point, point, ahead, section, 0, 0, ...size, 30,
+    { overview: 0, metrics: [], ...data });
+  assert.equal(result, data.memory?.id === 99 ? 'asset' : 'jpeg');
   return [camera.bearing, camera.zoom];
 }
 
-// A stopped frame must not inherit the interactive player's heading or zoom.
-for (const direction of [north, east]) {
-  context.window.updateReplayPosition(point, point, direction, 1, 0, 0, true);
-  vm.runInContext('video = {}', context);
-  assert.deepEqual(frame(point), [-20, 15.5]);
-  const moving = frame(east);
-  assert.deepEqual(frame(point), moving);
-  assert.deepEqual(frame(point, 2), [-20, 15.5]);
+async function check() {
+  // A cold map can render an empty tile set before the basemap and DEM sources arrive.
+  sourcesReady = false;
+  images = [];
+  text = [];
+  const sent = [];
+  await context.renderVideoFrame({ postMessage: data => sent.push(data) },
+    point, point, east, 1, 0, 0, 960, 540, 24, { intro: true, overview: 1 });
+  context.testMap.triggerRepaint();
+  assert.deepEqual(sent, []);
+  sourcesReady = true;
+  context.testMap.triggerRepaint();
+  assert.deepEqual(sent, ['jpeg']);
+  await frame({}, east, 1, [960, 540]);
+  assert.equal(idle, null);
+  context.window.finishVideo();
+
+  // A stopped frame must not inherit the interactive player's heading or zoom.
+  for (const direction of [north, east]) {
+    context.window.updateReplayPosition(point, point, direction, 1, 0, 0, true);
+    assert.deepEqual(await frame(), [-20, 15.5]);
+    const moving = await frame({}, east);
+    assert.deepEqual(await frame(), moving);
+    assert.deepEqual(await frame({}, point, 2), [-20, 15.5]);
+    context.window.finishVideo();
+  }
+
+  settings.logo = true;
+  for (const [w, h] of [[360, 640], [640, 360], [360, 360]]) {
+    for (const scale of [1.5, 2, 3]) {
+      const draw = data => frame(data, east, 1, [w * scale, h * scale]);
+      decoded.length = 0;
+      await draw({ intro: true, overview: 1 });
+      assert.equal(css['--video-width'], w + 'px');
+      assert.equal(css['--video-height'], h + 'px');
+      assert.equal(ratio, scale);
+      assert.deepEqual([...camera.center], overview);
+      assert.equal(camera.pitch, 0);
+      assert.equal(text[0].str, settings.title);
+      assert.ok(text[1].str.includes(settings.date));
+      assert.ok(text[1].x + text[1].max < images[2].x);
+
+      await draw({ intro: true, overview: 0.5 });
+      assert.equal(camera.pitch, 31);
+      assert.equal(camera.bearing, 45);
+      assert.ok(camera.center[0] > point[0] && camera.center[0] < overview[0]);
+      const memory = { id: 1, photo: true, text: '<b>La montée</b> '.repeat(100) };
+      const highlight = 'Point culminant · 1 300 m';
+      for (let i = 0; i < 2; i++) await draw({ metrics, highlight, memory });
+      assert.deepEqual(decoded, ['logo.png', 'photo/1.jpg']);
+      assert.deepEqual([...camera.center], point);
+      assert.equal(camera.pitch, 62);
+      assert.equal(camera.bearing, 90);
+      const marker = (h + padding.top - padding.bottom) / 2;
+      const [, , logo, photo] = images;
+      assert.ok(text[0].x + text[0].max < logo.x);
+      assert.equal(text[1].str, highlight);
+      assert.ok(text[1].y < marker - 10 && photo.y > marker + 10);
+      assert.ok(text[2].x > photo.x + photo.w && text[2].str.startsWith('<b>'));
+      assert.ok(text.at(-2).str.endsWith('…'));
+      assert.ok(text.at(-1).str.includes('OpenStreetMap'));
+      assert.ok(text.at(-1).y > photo.y + photo.h + 10);
+      await draw({ memory: { ...memory, text: '' } });
+      assert.equal(text.length, 1);
+      assert.ok(Math.abs(images[3].x + images[3].w / 2 - w / 2) < 0.01);
+      await draw({ memory: { ...memory, photo: false } });
+      assert.equal(images.length, 3);
+      await draw({ outro: true, overview: 1 });
+      assert.ok(metrics.every(value => text[1].str.includes(value)));
+      await draw({ memory: { ...memory, id: 99 } });
+      assert.equal(images.length, 0);
+      context.window.finishVideo();
+      assert.deepEqual(css, {});
+    }
+  }
+  settings.overhead = true;
+  settings.logo = false;
+  await frame({}, east);
+  assert.equal(camera.pitch, 0);
+  assert.equal(camera.bearing, 0);
+  assert.equal(text.length, 1);
+  assert.equal(images.length, 2);
+  const pending = context.renderVideoFrame({ postMessage: () => assert.fail('late frame') },
+    point, point, east, 1, 0, 0, 720, 1280, 30, { memory: { photo: true, id: 2 } });
+  context.window.finishVideo();
+  await pending;
 }
+check().catch(error => { console.error(error); process.exitCode = 1; });

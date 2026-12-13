@@ -51,29 +51,23 @@ internal fun ReplayOptions(
     onHighlight: (ReplayHighlight) -> Unit,
     onCamera: (ReplayCamera) -> Unit,
     onMetrics: (List<ReplayMetric>) -> Unit,
-    video: VideoExport,
-    onQuality: (VideoQuality) -> Unit,
-    onExport: (() -> Unit)?,
+    editor: Boolean,
+    openEditor: () -> Unit,
+    videoEditor: @Composable () -> Unit,
+    memories: List<WorkoutMemory>,
+    selectedMemories: Set<Long>,
+    onMemories: (Set<Long>) -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp)) {
-            Text(stringResource(R.string.video_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.video_duration, video.seconds, distance(replay.samples.last().frame.distanceMeters)),
-                style = MaterialTheme.typography.bodyMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                VideoQuality.entries.forEach { quality ->
-                    FilterChip(selected = quality == video.quality, onClick = { onQuality(quality) },
-                        label = { Text(stringResource(quality.label)) })
-                }
+        if (editor) videoEditor()
+        else Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp)) {
+            Button(onClick = openEditor, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                Text(stringResource(R.string.video_edit))
             }
-            Text(stringResource(R.string.video_size, video.estimatedMegabytes),
-                style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(R.string.video_details, video.quality.width, video.quality.height, video.quality.fps),
-                style = MaterialTheme.typography.bodySmall)
-            Button(onClick = { onExport?.invoke() }, enabled = onExport != null,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp)) {
-                Text(stringResource(R.string.video_export))
+            if (memories.isNotEmpty()) {
+                Text(stringResource(R.string.video_player_memories), style = MaterialTheme.typography.titleMedium)
+                MemorySelection(memories, selectedMemories, memories.size, onMemories)
             }
             Text(stringResource(R.string.replay_camera), style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

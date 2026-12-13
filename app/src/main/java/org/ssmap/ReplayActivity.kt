@@ -59,6 +59,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,6 +76,10 @@ import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.catch
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Job
@@ -92,9 +97,14 @@ class ReplayActivity : ComponentActivity() {
     private var videoProgress by mutableIntStateOf(0)
     private var remainingSeconds by mutableStateOf<Long?>(null)
     private var pendingVideo by mutableStateOf<String?>(null)
+    private var sharedVideo = false
+    private var saving by mutableStateOf(false)
+    private var rendering by mutableStateOf<VideoTimeline?>(null)
+    private var renderView by mutableStateOf<WebView?>(null)
+    private val memoryDao get() = (application as TrackingApp).database.memories()
     private val createVideo = registerForActivityResult(ActivityResultContracts.CreateDocument("video/mp4")) { uri ->
         val file = pendingVideo?.let { File(cacheDir, it) } ?: return@registerForActivityResult
-        pendingVideo = null
+        saving = true
         lifecycleScope.launch {
             try {
                 if (uri == null) return@launch
@@ -109,49 +119,79 @@ class ReplayActivity : ComponentActivity() {
             } catch (_: Exception) {
                 Toast.makeText(this@ReplayActivity, R.string.video_save_failed, Toast.LENGTH_LONG).show()
             } finally {
-                file.delete()
+                saving = false
             }
         }
     }
 
-    private fun exportVideo(view: WebView, replay: WorkoutReplay, video: VideoExport) {
+    private fun exportVideo(workout: Workout, timeline: VideoTimeline) {
+        if (videoJob != null || pendingVideo != null) return
+        val video = timeline.video
         videoProgress = 0
         remainingSeconds = null
-        videoJob = lifecycleScope.launch(Dispatchers.Main) {
+        rendering = timeline
+        videoJob = lifecycleScope.launch {
             var file: File? = null
-            view.keepScreenOn = true
             try {
-                withContext(Dispatchers.IO) {
+                val render = withContext(Dispatchers.IO) {
+                    val directory = File(cacheDir, "replays").apply { mkdirs() }
                     val expiry = System.currentTimeMillis() - 86_400_000
-                    cacheDir.listFiles()?.filter {
-                        it.name.startsWith("flyover-") && it.extension == "mp4" && it.lastModified() < expiry
-                    }?.forEach { it.delete() }
-                    file = File.createTempFile("flyover-", ".mp4", cacheDir)
+                    for (folder in listOf(cacheDir, directory)) {
+                        folder.listFiles()?.filter {
+                            it.name.startsWith("flyover-") && it.extension == "mp4" && it.lastModified() < expiry
+                        }?.forEach { it.delete() }
+                    }
+                    file = File.createTempFile("flyover-", ".mp4", directory)
+                    val photos = timeline.selected.filter { it.memory.hasPhoto }.associate {
+                        it.memory.id to (memoryDao.photo(it.memory.id) ?: throw VideoAssetUnavailable())
+                    }
+                    VideoRender(this@ReplayActivity, workout, timeline, photos)
                 }
+                val ready = CompletableDeferred<Unit>()
+                val view = createReplayView(render.route, render) { event ->
+                    if (event == "ready") ready.complete(Unit)
+                }
+                view.keepScreenOn = true
+                renderView = view
+                withTimeoutOrNull(20_000) { ready.await() } ?: throw VideoMapUnavailable()
                 val output = checkNotNull(file)
                 var firstFrameAt = 0L
-                exportReplayVideo(view, replay, video, output) { completed ->
+                exportReplayVideo(view, render, output) { completed ->
                     val now = SystemClock.elapsedRealtime()
                     if (completed == 1) firstFrameAt = now
                     videoProgress = completed
                     remainingSeconds = video.remainingSeconds(completed, now - firstFrameAt)
                 }
-                pendingVideo = output.name
-                createVideo.launch("survol.mp4")
+                sharedVideo = false
+                pendingVideo = output.relativeTo(cacheDir).path
                 file = null
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                pendingVideo = null
-                val message = if (error is VideoMapUnavailable) R.string.video_map_failed else R.string.video_failed
+                val message = when (error) {
+                    is VideoMapUnavailable -> R.string.video_map_failed
+                    is VideoAssetUnavailable -> R.string.video_asset_error
+                    else -> R.string.video_failed
+                }
                 Toast.makeText(this@ReplayActivity, message, Toast.LENGTH_LONG).show()
             } finally {
                 file?.delete()
-                view.keepScreenOn = false
-                if (view.isAttachedToWindow) view.evaluateJavascript("window.finishVideo?.()", null)
+                renderView?.keepScreenOn = false
+                renderView = null
+                rendering = null
                 videoJob = null
             }
         }
+    }
+
+    private fun closePreview() {
+        if (!sharedVideo) pendingVideo?.let { File(cacheDir, it).delete() }
+        pendingVideo = null
+    }
+
+    override fun onDestroy() {
+        if (isFinishing && !saving) closePreview()
+        super.onDestroy()
     }
 
     override fun onStop() {
@@ -161,12 +201,14 @@ class ReplayActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("pendingVideo", pendingVideo)
+        outState.putBoolean("sharedVideo", sharedVideo)
         super.onSaveInstanceState(outState)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        pendingVideo = savedInstanceState?.getString("pendingVideo")
+        pendingVideo = savedInstanceState?.getString("pendingVideo")?.takeIf { File(cacheDir, it).exists() }
+        sharedVideo = savedInstanceState?.getBoolean("sharedVideo") == true
         enableEdgeToEdge()
         val workoutId = intent.getLongExtra(WORKOUT_ID, -1)
         setContent {
@@ -185,7 +227,7 @@ class ReplayActivity : ComponentActivity() {
                             val speeds = replay.colorBands(ReplayMetric.SPEED)
                             val grades = replay.colorBands(ReplayMetric.GRADE)
                             val route = """{"geometry":$geometry,"SPEED":"$speeds","GRADE":"$grades"}"""
-                            ReplayLoad.Ready(workout.sport, replay, route.encodeToByteArray())
+                            ReplayLoad.Ready(workout, points, replay, route.encodeToByteArray())
                         }
                     }
                 } catch (error: CancellationException) {
@@ -214,6 +256,7 @@ class ReplayActivity : ComponentActivity() {
     private fun ReplayPlayer(loaded: ReplayLoad.Ready) {
         val replay = loaded.replay
         var time by rememberSaveable { mutableLongStateOf(0L) }
+        var seek by remember { mutableIntStateOf(0) }
         var playing by rememberSaveable { mutableStateOf(false) }
         var reload by remember { mutableIntStateOf(0) }
         var webView by remember { mutableStateOf<WebView?>(null) }
@@ -226,7 +269,8 @@ class ReplayActivity : ComponentActivity() {
             if (pageLoaded) webView?.evaluateJavascript("window.setReplayCamera('${camera.name}')", null)
         }
         val lifecycle = LocalLifecycleOwner.current.lifecycle
-        val frame = replay.at(time)
+        var activeMemory by remember { mutableStateOf<TimedMemory?>(null) }
+        val frame = activeMemory?.frame ?: replay.at(time)
         val duration = replay.durationMillis.coerceAtLeast(1L)
         var pace by rememberSaveable { mutableStateOf(ReplayPace.STANDARD) }
         val rate = pace.rate(duration)
@@ -237,7 +281,7 @@ class ReplayActivity : ComponentActivity() {
         var showHighlights by rememberSaveable { mutableStateOf(getPreferences(MODE_PRIVATE).getBoolean("highlights", true)) }
         var selectedHighlight by remember { mutableStateOf<ReplayHighlight?>(null) }
         val focused = selectedHighlight?.takeIf { it.time == time && !playing && showHighlights }
-        val finished = time >= duration && !dragging && focused == null
+        val finished = time >= duration && !dragging && focused == null && activeMemory == null
         val highlight = if (showHighlights && !dragging && !finished) {
             focused ?: replay.highlights.lastOrNull {
                 time > 0 && time >= it.time && time - it.time < 1800 * rate
@@ -248,8 +292,15 @@ class ReplayActivity : ComponentActivity() {
             if (pageLoaded) webView?.evaluateJavascript("window.setReplayColor('${coloring?.name.orEmpty()}')", null)
         }
         var profile by rememberSaveable { mutableStateOf(replay.profiles.firstOrNull()) }
-        var videoQuality by rememberSaveable { mutableStateOf(VideoQuality.BALANCED) }
-        val video = remember(replay, videoQuality) { VideoExport(videoQuality, replay.samples.last().frame.distanceMeters) }
+        val memories by remember(loaded.workout.id) {
+            memoryDao.observe(loaded.workout.id).catch {
+                Toast.makeText(this@ReplayActivity, R.string.video_asset_error, Toast.LENGTH_LONG).show()
+            }
+        }.collectAsStateWithLifecycle(initialValue = null)
+        val timed = remember(memories, replay) { timedMemories(loaded.points, replay, memories.orEmpty()) }
+        var selected by rememberSaveable { mutableStateOf(longArrayOf()) }
+        var editor by rememberSaveable { mutableStateOf(false) }
+        val editorState = rememberSaveableStateHolder()
         var optionsOpen by rememberSaveable { mutableStateOf(false) }
         var metrics by remember(replay) {
             val saved = getPreferences(MODE_PRIVATE).getStringSet("metrics", null)
@@ -259,7 +310,18 @@ class ReplayActivity : ComponentActivity() {
         LaunchedEffect(finished) { if (finished) controlsVisible = true }
         if (optionsOpen) {
             ReplayOptions(replay, metrics, camera, profile, onProfile = { profile = it },
-                video = video, onQuality = { videoQuality = it },
+                editor = editor, openEditor = { editor = true },
+                memories = memories.orEmpty(), selectedMemories = selected.toSet(), onMemories = { selected = it.toLongArray() },
+                videoEditor = {
+                    editorState.SaveableStateProvider("video") {
+                        VideoEditor(loaded.workout, loaded.points, replay, timed, memories != null,
+                            onRender = {
+                                playing = false
+                                optionsOpen = false
+                                exportVideo(loaded.workout, it)
+                            }, onBack = { editor = false })
+                    }
+                },
                 coloring = coloring, onColor = { coloring = it },
                 showHighlights = showHighlights, onShowHighlights = {
                 showHighlights = it
@@ -273,32 +335,41 @@ class ReplayActivity : ComponentActivity() {
             }, onCamera = { camera = it }, onMetrics = { selection ->
                 metrics = selection
                 getPreferences(MODE_PRIVATE).edit { putStringSet("metrics", selection.map { it.name }.toSet()) }
-            }, onExport = if (mapReady && videoJob == null && pendingVideo == null && replay.durationMillis > 0) {
-                {
-                    playing = false
-                    optionsOpen = false
-                    webView?.let { exportVideo(it, replay, video) }
-                }
-            } else null, onDismiss = { optionsOpen = false })
+            }, onDismiss = { optionsOpen = false; editor = false })
         }
-        LaunchedEffect(playing, dragging, lifecycle, replay, rate, mapReady, optionsOpen) {
+        val playbackMemories = remember(timed, selected) { timed.filter { it.memory.id in selected } }
+        LaunchedEffect(playing, dragging, lifecycle, replay, rate, mapReady, optionsOpen, playbackMemories, seek) {
             if (playing && !dragging && mapReady && !optionsOpen) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 if (time == 0L && ValueAnimator.areAnimatorsEnabled()) delay(900)
                 var remainder = 0.0
                 var last = SystemClock.elapsedRealtime()
-                while (time < duration) {
-                    delay(45)
-                    val now = SystemClock.elapsedRealtime()
-                    val advance = (now - last) * rate + remainder
-                    val wholeMillis = advance.toLong()
-                    remainder = advance - wholeMillis
-                    time = (time + wholeMillis).coerceAtMost(duration)
-                    last = now
+                var next = playbackMemories.indexOfFirst { it.time > time || time == 0L }
+                try {
+                    while (time < duration || next in playbackMemories.indices) {
+                        val memory = playbackMemories.getOrNull(next)
+                        if (memory != null && memory.time <= time) {
+                            activeMemory = memory
+                            delay(3000)
+                            activeMemory = null
+                            next++
+                            last = SystemClock.elapsedRealtime()
+                            continue
+                        }
+                        delay(45)
+                        val now = SystemClock.elapsedRealtime()
+                        val advance = (now - last) * rate + remainder
+                        val wholeMillis = advance.toLong()
+                        remainder = advance - wholeMillis
+                        time = (time + wholeMillis).coerceAtMost(memory?.time ?: duration)
+                        last = now
+                    }
+                    playing = false
+                } finally {
+                    activeMemory = null
                 }
-                playing = false
             }
         }
-        LaunchedEffect(pageLoaded, time, webView, rate, overview) {
+        LaunchedEffect(pageLoaded, time, webView, rate, overview, activeMemory) {
             if (!pageLoaded) return@LaunchedEffect
             // Sample in playback milliseconds so the camera anticipates turns at any replay rate.
             fun nearby(offset: Int): ReplayFrame {
@@ -359,7 +430,7 @@ class ReplayActivity : ComponentActivity() {
                     MapIconButton(R.drawable.ic_arrow_back, R.string.replay_back, ::finish)
                     Surface(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.large, shadowElevation = 3.dp) {
                         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                            Text(stringResource(R.string.replay_summary, stringResource(if (finished) R.string.replay_finished else loaded.sport.label),
+                            Text(stringResource(R.string.replay_summary, stringResource(if (finished) R.string.replay_finished else loaded.workout.sport.label),
                                 distance(replay.at(duration).distanceMeters)),
                                 style = MaterialTheme.typography.titleMedium)
                             Text(stringResource(if (replay.constantSpeed) R.string.replay_speed_constant else R.string.replay_speed_recorded),
@@ -373,7 +444,17 @@ class ReplayActivity : ComponentActivity() {
                             else webView?.evaluateJavascript("window.recenterReplayMap?.()", null)
                         }, enabled = mapReady)
                 }
-                if (highlight != null) {
+                val memory = activeMemory?.memory
+                if (memory != null) {
+                    Surface(Modifier.align(Alignment.Center).widthIn(max = 360.dp).padding(20.dp),
+                        shape = MaterialTheme.shapes.large, shadowElevation = 4.dp) {
+                        Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            if (memory.hasPhoto) MemoryPhoto(memory.id, Modifier.fillMaxWidth().heightIn(max = 160.dp))
+                            if (memory.text.isNotBlank()) Text(memory.text, maxLines = 4,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        }
+                    }
+                } else if (highlight != null) {
                     Surface(Modifier.align(Alignment.BottomCenter)
                         .padding(bottom = with(LocalDensity.current) { panelHeight.toDp() } + 64.dp),
                         color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.large) {
@@ -390,6 +471,7 @@ class ReplayActivity : ComponentActivity() {
                             ReplayTimeline(replay, time, frame, profile, dragging, sliderInteractions) {
                                 selectedHighlight = null
                                 time = it
+                                seek++
                             }
                         }
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -397,7 +479,7 @@ class ReplayActivity : ComponentActivity() {
                                 val scope = rememberCoroutineScope()
                                 var sharing by remember { mutableStateOf(false) }
                                 val details = listOfNotNull(
-                                    stringResource(loaded.sport.label), distance(frame.distanceMeters),
+                                    stringResource(loaded.workout.sport.label), distance(frame.distanceMeters),
                                     if (!replay.constantSpeed) duration(duration) else null,
                                     if (!replay.constantSpeed) speed(frame.distanceMeters * 1000 / duration) else null,
                                     if (showElevation) getString(R.string.replay_share_gain, elevation(frame)) else null,
@@ -417,7 +499,7 @@ class ReplayActivity : ComponentActivity() {
                                     enabled = mapReady && !sharing,
                                     modifier = Modifier.align(Alignment.CenterStart),
                                 ) { Text(stringResource(R.string.replay_share)) }
-                            } else IconButton(onClick = { selectedHighlight = null; time = 0 }, enabled = time > 0,
+                            } else IconButton(onClick = { selectedHighlight = null; time = 0; seek++ }, enabled = time > 0,
                                 modifier = Modifier.align(Alignment.CenterStart)) {
                                 Icon(painterResource(R.drawable.ic_replay_restart), stringResource(R.string.replay_reset))
                             }
@@ -453,7 +535,12 @@ class ReplayActivity : ComponentActivity() {
                     }
                 }
             }
-            if (videoJob != null) {
+            renderView?.let { view ->
+                AndroidView(factory = { view }, modifier = Modifier.matchParentSize(),
+                    onRelease = { it.destroy() }, update = {})
+            }
+            rendering?.let { timeline ->
+                val video = timeline.video
                 BackHandler { videoJob?.cancel() }
                 Surface(Modifier.matchParentSize()) {
                     Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(28.dp),
@@ -470,6 +557,23 @@ class ReplayActivity : ComponentActivity() {
                         TextButton(onClick = { videoJob?.cancel() }) { Text(stringResource(R.string.cancel)) }
                     }
                 }
+            }
+            pendingVideo?.let { name ->
+                val file = File(cacheDir, name)
+                VideoPreview(file, saving, onSave = {
+                    try {
+                        createVideo.launch("survol.mp4")
+                    } catch (_: android.content.ActivityNotFoundException) {
+                        Toast.makeText(this@ReplayActivity, R.string.video_save_failed, Toast.LENGTH_LONG).show()
+                    }
+                }, onShare = {
+                    try {
+                        shareVideo(file)
+                        sharedVideo = true
+                    } catch (_: RuntimeException) {
+                        Toast.makeText(this@ReplayActivity, R.string.video_share_error, Toast.LENGTH_LONG).show()
+                    }
+                }, close = ::closePreview)
             }
             MapSystemBarBackgrounds()
         }
@@ -509,7 +613,7 @@ class ReplayActivity : ComponentActivity() {
     } ?: stringResource(R.string.no_speed)
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun createReplayView(route: ByteArray, onEvent: (String) -> Unit) = WebView(this).apply {
+    private fun createReplayView(route: ByteArray, render: VideoRender? = null, onEvent: (String) -> Unit) = WebView(this).apply {
         settings.javaScriptEnabled = true
         settings.allowFileAccess = false
         settings.allowContentAccess = false
@@ -523,6 +627,16 @@ class ReplayActivity : ComponentActivity() {
                     if (url.host == "appassets.androidplatform.net") {
                         val path = url.path?.removePrefix("/replay/")
                         if (path == "route.json") return WebResourceResponse("application/json", "UTF-8", route.inputStream())
+                        if (render != null && path != null) {
+                            val bytes = when {
+                                path == "logo.png" -> render.logo
+                                path.startsWith("photo/") && path.endsWith(".jpg") ->
+                                    path.removePrefix("photo/").removeSuffix(".jpg").toLongOrNull()?.let { render.photos[it] }
+                                else -> null
+                            }
+                            if (bytes != null) return WebResourceResponse(
+                                if (path == "logo.png") "image/png" else "image/jpeg", null, bytes.inputStream())
+                        }
                         val type = REPLAY_ASSETS[path]
                         if (type != null) return WebResourceResponse(type, "UTF-8", assets.open("replay/$path"))
                     }
@@ -542,8 +656,8 @@ class ReplayActivity : ComponentActivity() {
                 onEvent("loaded")
             }
         }
-        val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        loadUrl("$REPLAY_URL?motion=${if (ValueAnimator.areAnimatorsEnabled()) 1 else 0}&dark=${if (dark) 1 else 0}")
+        val dark = render?.timeline?.settings?.dark ?: (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
+        loadUrl("$REPLAY_URL?motion=${if (render == null && ValueAnimator.areAnimatorsEnabled()) 1 else 0}&dark=${if (dark) 1 else 0}")
     }
 
     companion object {
@@ -560,5 +674,5 @@ class ReplayActivity : ComponentActivity() {
 private sealed interface ReplayLoad {
     data object Loading : ReplayLoad
     data object Unavailable : ReplayLoad
-    data class Ready(val sport: Sport, val replay: WorkoutReplay, val route: ByteArray) : ReplayLoad
+    data class Ready(val workout: Workout, val points: List<TrackPoint>, val replay: WorkoutReplay, val route: ByteArray) : ReplayLoad
 }

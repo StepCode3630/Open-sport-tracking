@@ -69,7 +69,7 @@ html, body {
 }
 
 .exporting #map, .exporting #trace {
-  width: 360px;
-  height: 640px;
+  width: var(--video-width);
+  height: var(--video-height);
   pointer-events: none;
 }

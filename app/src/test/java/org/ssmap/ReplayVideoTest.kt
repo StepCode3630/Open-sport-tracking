@@ -37,8 +37,8 @@ class ReplayVideoTest {
         ))
         val video = VideoExport(VideoQuality.BALANCED, 1_000.0)
         val distance = replay.at(650).distanceMeters
-        assertEquals("[[6.1,46.0],[6.1,46.0],[6.1,46.0],1,1.0,$distance,720,1280,30]", video.frameRequest(replay, 70))
-        assertTrue(video.frameRequest(replay, 75).startsWith("[[6.5,46.0],[6.5,46.0],"))
+        assertEquals("[[6.1,46.0],[6.1,46.0],[6.1,46.0],1,1.0,$distance,720,1280,30,{}]", video.frameRequest(replay, 700L, "{}", video.frames))
+        assertTrue(video.frameRequest(replay, 750L, "{}", video.frames).startsWith("[[6.5,46.0],[6.5,46.0],"))
     }
 
     @Test

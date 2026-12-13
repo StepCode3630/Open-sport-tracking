@@ -29,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -158,7 +159,7 @@ private fun PhotoSuggestions(workout: Workout, onChoose: (Uri, Long) -> Unit) {
     val resolver = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()
     var photos by remember { mutableStateOf(emptyList<SuggestedPhoto>()) }
-    var message by remember { mutableStateOf(R.string.memory_suggest_access) }
+    var message by remember { mutableIntStateOf(R.string.memory_suggest_access) }
     var searching by remember { mutableStateOf(false) }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         if (grants.values.none { it }) message = R.string.memory_suggest_denied

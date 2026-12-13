@@ -248,12 +248,13 @@ function drawTrace(chunks) {
   pen.lineCap = 'round';
   pen.lineJoin = 'round';
   pen.strokeStyle = '#242f40';
-  pen.lineWidth = 7;
+  const thickness = video?.settings.thickness ?? 4;
+  pen.lineWidth = thickness + 3;
   pen.stroke(route);
-  pen.lineWidth = 4;
+  pen.lineWidth = thickness;
   pen.strokeStyle = '#e5e5e5';
   pen.stroke(route);
-  pen.strokeStyle = '#cca43b';
+  pen.strokeStyle = video?.settings.color ?? '#cca43b';
   pen.stroke(completed);
   if (bands) {
     pen.strokeStyle = '#55bcf5';
@@ -468,29 +469,57 @@ window.prepareReplayImage = details => {
   renderPhoto();
 };
 
-// Render on the player's map to reuse its tile cache. Only one frame is in flight.
+// Only one frame is in flight. Retain the logo and at most the current photo.
 let video;
 window.videoStats = () => [Math.round(video.mapMs), Math.round(video.jpegMs)];
-function renderVideoFrame(port, center, behind, ahead, section, routeProgress, meters, width, height, fps) {
+
+async function videoImage(url) {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  return image;
+}
+
+async function renderVideoFrame(port, center, behind, ahead, section, routeProgress, meters, width, height, fps, frame) {
   if (!ready || !pitch || !retry.hidden) return port.postMessage('');
-  if (!video) {
-    beginVideo(width, height);
-  }
+  if (!video) beginVideo(width, height);
   const session = video;
   const started = performance.now();
+  const photoId = frame.memory?.photo ? frame.memory.id : null;
+  try {
+    if (session.settings.logo && !session.logo) session.logo = await videoImage('logo.png');
+    if (session !== video) return;
+    if (session.photoId !== photoId) {
+      session.photo = photoId == null ? null : await videoImage(`photo/${photoId}.jpg`);
+      session.photoId = photoId;
+    }
+  } catch {
+    if (session === video) port.postMessage('asset');
+    return;
+  }
+  if (session !== video) return;
   current = center;
   progress = routeProgress;
-  const camera = cameraTarget(center, behind, ahead, section, 0, session.lastCamera);
-  if (session.lastCamera?.section === section) {
-    const turn = (camera.bearing - map.getBearing() + 540) % 360 - 180;
+  const last = session.lastCamera;
+  const camera = cameraTarget(center, behind, ahead, section, 0, last);
+  if (last?.section === section) {
+    const delta = camera.bearing - last.bearing;
+    const turn = delta - 360 * Math.round(delta / 360);
     const step = 30 / fps;
     const maxTurn = 3 * step;
-    camera.bearing = map.getBearing() + Math.max(-maxTurn, Math.min(maxTurn, turn * (1 - 0.85 ** step)));
-    camera.zoom = map.getZoom() + (camera.zoom - map.getZoom()) * (1 - 0.88 ** step);
+    camera.bearing = last.bearing + Math.max(-maxTurn, Math.min(maxTurn, turn * (1 - 0.85 ** step)));
+    camera.zoom = last.zoom + (camera.zoom - last.zoom) * (1 - 0.88 ** step);
   }
   session.lastCamera = camera;
-  map.jumpTo({ center, bearing: camera.bearing, zoom: camera.zoom, pitch,
-    elevation: map.queryTerrainElevation(center) ?? 0 });
+  const blend = frame.overview;
+  const follow = session.settings.overhead ? 0 : 1 - blend;
+  const zoom = camera.zoom + (session.overview.zoom - camera.zoom) * blend;
+  // Scale the pan by the zoom change so long routes stay in view during the descent.
+  const pan = blend * Math.min(1, 2 ** (session.overview.zoom - zoom));
+  const focus = center.map((value, i) => value + (session.overview.center[i] - value) * pan);
+  if (!blend || last?.section !== section) session.north = 360 * Math.round(camera.bearing / 360);
+  map.jumpTo({ center: focus, bearing: follow ? (camera.bearing - session.north) * follow : 0, zoom,
+    pitch: pitch * follow, elevation: map.queryTerrainElevation(focus) ?? 0 });
   let adjusted = false;
   function capture() {
     if (session !== video) return;
@@ -503,7 +532,7 @@ function renderVideoFrame(port, center, behind, ahead, section, routeProgress, m
       return;
     }
     // The first jump can precede the elevation tiles for the new center.
-    const elevation = map.queryTerrainElevation(center);
+    const elevation = map.queryTerrainElevation(focus);
     if (!adjusted && elevation != null && Math.abs(elevation - map.getCenterElevation()) > 0.5) {
       adjusted = true;
       map.once('render', capture);
@@ -512,43 +541,151 @@ function renderVideoFrame(port, center, behind, ahead, section, routeProgress, m
     }
     const composed = performance.now();
     session.mapMs += composed - started;
-    const ctx = session.canvas.getContext('2d');
-    // Keep the overlays in the original 720 × 1280 coordinate system.
-    ctx.setTransform(width / 720, 0, 0, height / 1280, 0, 0);
-    for (const layer of [map.getCanvas(), trace]) ctx.drawImage(layer, 0, 0, 720, 1280);
-    ctx.fillStyle = '#242f40';
-    ctx.fillRect(28, 30, 270, 76);
-    ctx.fillRect(28, 1210, 664, 54);
-    ctx.fillStyle = '#cca43b';
-    ctx.fillRect(28, 30, 7, 76);
-    ctx.font = 'bold 42px sans-serif';
-    ctx.fillStyle = '#fff';
-    ctx.fillText((meters / 1000).toFixed(2).replace('.', ',') + ' km', 52, 82, 226);
-    ctx.font = '18px sans-serif';
-    ctx.fillText('OpenFreeMap © OpenMapTiles © OpenStreetMap contributors · Mapterhorn', 40, 1243, 640);
+    drawVideoFrame(session, frame);
     const jpeg = session.canvas.toDataURL('image/jpeg', 0.94);
     session.jpegMs += performance.now() - composed;
     port.postMessage(jpeg);
   }
-  map.once('render', capture);
+  function requestCapture() {
+    if (session !== video) return;
+    map.once('render', capture);
+    map.triggerRepaint();
+  }
+  if (last) return requestCapture();
+  // Before the first idle event even an empty set of tiles can report ready.
+  map.once('idle', requestCapture);
   map.triggerRepaint();
+}
+
+function drawVideoFrame(session, frame) {
+  const { canvas, pixelRatio, width, height, settings, logo } = session;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  for (const layer of [map.getCanvas(), trace]) ctx.drawImage(layer, 0, 0, width, height);
+
+  const navy = 'rgba(25, 36, 53, 0.94)';
+  const gold = '#f3c85c';
+  const available = width - 24 - (logo ? 50 : 0);
+  ctx.textBaseline = 'middle';
+  function panel(y, w, h) {
+    ctx.fillStyle = navy;
+    ctx.fillRect(12, y, w, h);
+    ctx.fillStyle = gold;
+    ctx.fillRect(12, y, 3, h);
+  }
+  if (logo) {
+    ctx.fillStyle = navy;
+    ctx.fillRect(width - 54, 12, 42, 42);
+    ctx.drawImage(logo, width - 51, 15, 36, 36);
+  }
+  if (frame.intro || frame.outro) {
+    const w = Math.min(available, 420);
+    ctx.globalAlpha = frame.overview;
+    panel(12, w, 76);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 25px sans-serif';
+    ctx.fillText(settings.title, 27, 37, w - 30);
+    ctx.fillStyle = gold;
+    ctx.font = 'bold 15px sans-serif';
+    const details = frame.intro ? [settings.distance, settings.date] : settings.summary;
+    ctx.fillText(details.filter(Boolean).join('  ·  '), 27, 66, w - 30);
+    ctx.globalAlpha = 1;
+  } else {
+    if (frame.metrics.length) {
+      const text = frame.metrics.join('  ·  ');
+      ctx.font = frame.metrics.length === 1 ? 'bold 21px sans-serif' : 'bold 16px sans-serif';
+      const w = Math.min(available, ctx.measureText(text).width + 30);
+      panel(12, w, 42);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(text, 27, 34, w - 30);
+    }
+    if (frame.highlight) {
+      const y = frame.metrics.length ? 61 : 12;
+      ctx.font = 'bold 14px sans-serif';
+      const w = Math.min(available, ctx.measureText(frame.highlight).width + 30);
+      panel(y, w, 33);
+      ctx.fillText(frame.highlight, 27, y + 17, w - 30);
+    }
+    if (frame.memory) drawVideoMemory(ctx, session, frame.memory.text, navy);
+  }
+  ctx.fillStyle = navy;
+  ctx.fillRect(0, height - 24, width, 24);
+  ctx.fillStyle = '#fff';
+  ctx.font = width > 360 ? '11px sans-serif' : '9px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('OpenFreeMap © OpenMapTiles © OpenStreetMap contributors · Mapterhorn',
+    width / 2, height - 12, width - 18);
+  ctx.textAlign = 'left';
+}
+
+function videoCaption(ctx, caption, space, maxLines) {
+  const lines = [];
+  for (const word of caption.split(' ')) {
+    const line = lines[lines.length - 1];
+    if (line && ctx.measureText(line + ' ' + word).width <= space) {
+      lines[lines.length - 1] += ' ' + word;
+    } else if (lines.length >= maxLines) {
+      lines[lines.length - 1] += '…';
+      break;
+    } else if (ctx.measureText(word).width <= space) {
+      lines.push(word);
+    } else {
+      let part = '';
+      for (const char of word) {
+        if (ctx.measureText(part + char + '…').width > space) break;
+        part += char;
+      }
+      lines.push(part + '…');
+      break;
+    }
+  }
+  return lines;
+}
+
+function drawVideoMemory(ctx, { width, height, photo }, text, navy) {
+  const caption = text.trim().replace(/\s+/g, ' ');
+  const maxWidth = Math.min(width - 24, 440);
+  const maxHeight = height === 640 ? 200 : 104;
+  const area = caption ? maxWidth * 0.45 : maxWidth;
+  const scale = photo ? Math.min((area - 12) / photo.naturalWidth, (maxHeight - 12) / photo.naturalHeight) : 0;
+  const pw = photo ? photo.naturalWidth * scale : 0;
+  const ph = photo ? photo.naturalHeight * scale : 0;
+  const w = caption ? maxWidth : pw + 12;
+  const space = w - 28 - pw;
+  ctx.font = 'bold 15px sans-serif';
+  const lines = caption ? videoCaption(ctx, caption, space, Math.floor((maxHeight - 16) / 21)) : [];
+  const h = Math.max(ph + 12, lines.length * 21 + 16);
+  const x = (width - w) / 2;
+  const y = height - 34 - h;
+  ctx.fillStyle = navy;
+  ctx.fillRect(x, y, w, h);
+  if (photo) ctx.drawImage(photo, x + 6, y + (h - ph) / 2, pw, ph);
+  ctx.fillStyle = '#fff';
+  const top = y + (h - (lines.length - 1) * 21) / 2;
+  lines.forEach((line, i) => ctx.fillText(line, x + pw + 14, top + i * 21, space));
 }
 
 function beginVideo(width, height) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
+  const pixelRatio = Math.min(width, height) / 360;
   video = {
     mapMs: 0, jpegMs: 0, canvas, current, progress, following, ratio: map.getPixelRatio(),
-    pixelRatio: width / 360,
+    pixelRatio, width: width / pixelRatio, height: height / pixelRatio, settings: routeData.video,
     camera: { center: map.getCenter(), bearing: map.getBearing(), zoom: map.getZoom(), pitch: map.getPitch() },
   };
   following = false;
   map.stop();
-  document.documentElement.classList.add('exporting');
-  map.setPixelRatio(video.pixelRatio);
+  const root = document.documentElement;
+  root.style.setProperty('--video-width', `${video.width}px`);
+  root.style.setProperty('--video-height', `${video.height}px`);
+  root.classList.add('exporting');
+  map.setPixelRatio(pixelRatio);
   map.resize();
-  map.setPadding({ top: 100, bottom: 0, left: 0, right: 0 });
+  map.setPadding({ top: video.height === 640 ? 130 : 82, bottom: 30, left: 0, right: 0 });
+  const bounds = map.cameraForBounds(routeBounds, { padding: 32, maxZoom: 16, bearing: 0 });
+  video.overview = { center: bounds.center.toArray(), zoom: bounds.zoom };
 }
 
 window.finishVideo = () => {
@@ -561,6 +698,8 @@ window.finishVideo = () => {
   progress = saved.progress;
   following = saved.following;
   document.documentElement.classList.remove('exporting');
+  document.documentElement.style.removeProperty('--video-width');
+  document.documentElement.style.removeProperty('--video-height');
   map.setPixelRatio(saved.ratio);
   map.resize();
   applyPadding();

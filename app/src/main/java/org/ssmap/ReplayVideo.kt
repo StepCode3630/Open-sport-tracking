@@ -35,7 +35,9 @@ internal enum class VideoQuality(
     HIGH(R.string.video_high, 1080, 1920, 30, 10_000_000),
 }
 
-internal class VideoExport(val quality: VideoQuality, distanceMeters: Double) {
+internal class VideoExport(val quality: VideoQuality, distanceMeters: Double, format: VideoFormat = VideoFormat.PORTRAIT) {
+    val width = if (format == VideoFormat.LANDSCAPE) quality.height else quality.width
+    val height = if (format == VideoFormat.PORTRAIT) quality.height else quality.width
     val seconds = (30 * sqrt(distanceMeters / 10_000)).roundToInt().coerceIn(15, 120)
     val frames = seconds * quality.fps
     val estimatedMegabytes = seconds * quality.bitRate / 8_000_000.0
@@ -46,35 +48,35 @@ internal class VideoExport(val quality: VideoQuality, distanceMeters: Double) {
         return (remainingMillis + 999) / 1000
     }
 
-    fun videoTime(index: Int, duration: Long): Long =
-        (duration.toDouble() * index / (frames - 1)).roundToLong()
+    fun videoTime(index: Int, duration: Long, count: Int = frames): Long =
+        (duration.toDouble() * index / (count - 1)).roundToLong()
 
     fun timestampUs(index: Int): Long = index * 1_000_000L / quality.fps
 
-    fun frameRequest(replay: WorkoutReplay, index: Int): String {
-        val frame = replay.at(videoTime(index, replay.durationMillis))
+    fun frameRequest(replay: WorkoutReplay, time: Long, overlays: String, motionFrames: Int, frame: ReplayFrame = replay.at(time)): String {
         // Keep the original 30 fps camera lookahead in playback time.
         fun position(offset: Int): String {
-            val nearby = index + (offset * quality.fps / 30.0).roundToInt()
-            val at = videoTime(nearby.coerceIn(0, frames - 1), replay.durationMillis)
-            val sample = replay.at(at).takeIf { it.section == frame.section } ?: frame
+            val delta = (offset * quality.fps / 30.0).roundToInt() * replay.durationMillis.toDouble() / (motionFrames - 1)
+            val at = (time + delta.roundToLong()).coerceIn(0L, replay.durationMillis)
+            val sample = if (offset == 0) frame else replay.at(at).takeIf { it.section == frame.section } ?: frame
             return "[${sample.longitude},${sample.latitude}]"
         }
         return "[${position(0)},${position(-5)},${position(9)}," +
             "${frame.section},${frame.routeProgress},${frame.distanceMeters}," +
-            "${quality.width},${quality.height},${quality.fps}]"
+            "$width,$height,${quality.fps},$overlays]"
     }
 }
 
+internal class VideoAssetUnavailable : Exception()
 internal class VideoMapUnavailable : Exception()
 
 internal suspend fun exportReplayVideo(
     view: WebView,
-    replay: WorkoutReplay,
-    video: VideoExport,
+    render: VideoRender,
     file: File,
     onProgress: (Int) -> Unit,
 ): Unit = withContext(Dispatchers.Main) {
+    val video = render.timeline.video
     val start = System.nanoTime()
     // A separate port keeps late frames from a cancelled export out of the next one.
     val (port, remote) = view.createWebMessageChannel()
@@ -83,7 +85,7 @@ internal suspend fun exportReplayVideo(
     var requestedAt = 0L
     fun request(index: Int) {
         requestedAt = System.nanoTime()
-        port.postMessage(WebMessage(video.frameRequest(replay, index)))
+        port.postMessage(WebMessage(render.frameRequest(index)))
     }
     try {
         port.setWebMessageCallback(object : WebMessagePort.WebMessageCallback() {
@@ -94,11 +96,12 @@ internal suspend fun exportReplayVideo(
         })
         view.postWebMessage(WebMessage("video", arrayOf(remote)), "https://appassets.androidplatform.net".toUri())
         request(0)
-        val stats = video.encodeVideo(file, onProgress, start) { index ->
+        val stats = video.encodeVideo(file, onProgress, start, render.timeline) { next ->
             val jpeg = withTimeoutOrNull(15_000) { frames.receive() } ?: throw VideoMapUnavailable()
+            if (jpeg == "asset") throw VideoAssetUnavailable()
             if (!jpeg.startsWith("data:image/jpeg;base64,")) throw VideoMapUnavailable()
             // Render one frame ahead while the encoder processes this JPEG.
-            if (index + 1 < video.frames) withContext(Dispatchers.Main) { request(index + 1) }
+            if (next < video.frames) withContext(Dispatchers.Main) { request(next) }
             jpeg
         }
         val render = withTimeoutOrNull(500) { view.evaluate("window.videoStats()") }
@@ -112,14 +115,13 @@ private suspend fun VideoExport.encodeVideo(
     file: File,
     onProgress: (Int) -> Unit,
     start: Long,
+    timeline: VideoTimeline,
     nextFrame: suspend (Int) -> String,
 ) = withContext(Dispatchers.IO) {
     var waitNs = 0L
     var decodeNs = 0L
     var convertNs = 0L
     var codecNs = 0L
-    val width = quality.width
-    val height = quality.height
     val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
         setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
         setInteger(MediaFormat.KEY_BIT_RATE, quality.bitRate)
@@ -156,11 +158,14 @@ private suspend fun VideoExport.encodeVideo(
                 }
                 return false
             }
+            var nextCapture = 0
             for (index in 0..frames) {
                 val end = index == frames
-                if (!end) {
+                // Reuse the decoded pixels for stills, keeping every encoder timestamp.
+                if (!end && index == nextCapture) {
                     val captureStart = System.nanoTime()
-                    val jpeg = nextFrame(index)
+                    nextCapture = timeline.nextCapture(index)
+                    val jpeg = nextFrame(nextCapture)
                     val decodeStart = System.nanoTime()
                     waitNs += decodeStart - captureStart
                     val bytes = Base64.decode(jpeg.substringAfter(','), Base64.DEFAULT)

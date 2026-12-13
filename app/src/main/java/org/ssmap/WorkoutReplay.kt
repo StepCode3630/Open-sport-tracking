@@ -5,10 +5,21 @@ import kotlin.math.roundToLong
 internal val Workout.usesConstantSpeedReplay: Boolean
     get() = imported && activeMillis == 0L
 
-internal enum class ReplayPace(val seconds: Int?) {
-    SHORT(15), STANDARD(45), LONG(90), EXTENDED(180), REAL_TIME(null);
+internal enum class ReplayPace(val multiplier: Int) {
+    NORMAL(1), DOUBLE(2), TRIPLE(3), FIVE(5), TEN(10);
 
-    fun rate(durationMillis: Long): Double = seconds?.let { durationMillis / (it * 1000.0) } ?: 1.0
+    fun next() = entries[(ordinal + 1) % entries.size]
+
+    fun rate(sport: Sport, constantSpeed: Boolean): Double {
+        if (!constantSpeed) return multiplier.toDouble()
+        // The untimed timeline allocates one second per metre.
+        val kmh = when (sport) {
+            Sport.WALKING -> 5
+            Sport.RUNNING -> 10
+            Sport.CYCLING -> 20
+        }
+        return multiplier * kmh / 3.6
+    }
 }
 
 internal enum class ReplayMetric(val label: Int) {
@@ -116,7 +127,6 @@ internal class WorkoutReplay(
     }
     val defaultMetrics = availableMetrics.takeWhile { it <= ReplayMetric.GAIN }
 
-    val availablePaces = ReplayPace.entries.filter { !constantSpeed || it != ReplayPace.REAL_TIME }
     val durationMillis = samples.lastOrNull()?.time ?: 0L
 
     // One band per drawn edge. Zero keeps the default gold for missing measurements.

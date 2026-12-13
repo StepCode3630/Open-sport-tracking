@@ -52,7 +52,7 @@ Items 1–9 are available in the interactive player. Item 10 builds on the [fore
 2. **Progressive route line.** Distinguish the completed section from the remaining route and mark the start and finish.
 3. **Interactive elevation chart.** Sync the chart with playback and let users scrub to a point on the route.
 4. **Player layout.** Group live metrics, the timeline, and playback controls while keeping the map visible and the speed mode clear.
-5. **Adjustable playback speed.** Let users change the playback pace during the flyover. Offer real-time playback when timestamps are available.
+5. **Adjustable playback speed.** Let users change the playback pace during the flyover. Cycle through 1×, 2×, 3×, 5× and 10×. Use recorded active time at 1× or estimate 5 km/h walking, 10 km/h running and 20 km/h cycling for untimed tracks.
 6. **Opening and closing sequences.** Preview the route before playback and return to an overview with a summary at the end. Respect Android's reduced-animation setting.
 7. **Customizable metrics.** Let users choose which available statistics to display during playback.
 8. **Camera modes.** Offer cinematic follow, an overhead view, and free exploration.

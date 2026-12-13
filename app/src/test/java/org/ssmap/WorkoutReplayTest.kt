@@ -37,10 +37,15 @@ class WorkoutReplayTest {
     }
 
     @Test
-    fun adjustsPlaybackDurationForShortAndLongTracks() {
-        assertEquals(0.5, ReplayPace.STANDARD.rate(22_500), 0.0001)
-        assertEquals(240.0, ReplayPace.SHORT.rate(3_600_000), 0.0001)
-        assertEquals(1.0, ReplayPace.REAL_TIME.rate(3_600_000), 0.0001)
+    fun cyclesPlaybackRatesAndEstimatesUntimedTenKilometresBySport() {
+        var pace = ReplayPace.NORMAL
+        for (factor in listOf(1, 2, 3, 5, 10, 1)) {
+            assertEquals(factor.toDouble(), pace.rate(Sport.CYCLING, false), 0.0)
+            for ((sport, seconds) in mapOf(Sport.WALKING to 7200, Sport.RUNNING to 3600, Sport.CYCLING to 1800)) {
+                assertEquals(seconds.toDouble() / factor, 10000 / pace.rate(sport, true), 0.001)
+            }
+            pace = pace.next()
+        }
     }
 
     @Test
@@ -91,7 +96,6 @@ class WorkoutReplayTest {
         assertEquals(listOf(ReplayMetric.DISTANCE, ReplayMetric.GAIN), replay.defaultMetrics)
         assertEquals(false, ReplayMetric.AVERAGE in replay.availableMetrics)
         assertEquals(false, replay.highlights.any { it.label == R.string.replay_fastest })
-        assertEquals(false, ReplayPace.REAL_TIME in replay.availablePaces)
         assertEquals("000", replay.colorBands(ReplayMetric.SPEED))
         assertEquals(listOf(ReplayMetric.ALTITUDE), replay.profiles)
         assertEquals(2, replay.track.segments.size)

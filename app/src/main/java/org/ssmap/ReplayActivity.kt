@@ -25,6 +25,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,6 +60,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -276,8 +280,8 @@ class ReplayActivity : ComponentActivity() {
         var activeMemory by remember { mutableStateOf<TimedMemory?>(null) }
         val frame = activeMemory?.frame ?: replay.at(time)
         val duration = replay.durationMillis.coerceAtLeast(1L)
-        var pace by rememberSaveable { mutableStateOf(ReplayPace.STANDARD) }
-        val rate = pace.rate(duration)
+        var pace by rememberSaveable { mutableStateOf(ReplayPace.NORMAL) }
+        val rate by rememberUpdatedState(pace.rate(loaded.workout.sport, replay.constantSpeed))
         val sliderInteractions = remember { MutableInteractionSource() }
         val dragging by sliderInteractions.collectIsDraggedAsState()
         val showElevation = replay.at(duration).elevationGainMeters != null
@@ -333,7 +337,7 @@ class ReplayActivity : ComponentActivity() {
             }, onDismiss = { optionsOpen = false })
         }
         val playbackMemories = remember(timed, selected) { timed.filter { it.memory.id in selected } }
-        LaunchedEffect(playing, dragging, lifecycle, replay, rate, mapReady, optionsOpen, playbackMemories, seek) {
+        LaunchedEffect(playing, dragging, lifecycle, replay, mapReady, optionsOpen, playbackMemories, seek) {
             if (playing && !dragging && mapReady && !optionsOpen) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 if (time == 0L && ValueAnimator.areAnimatorsEnabled()) delay(900)
                 var remainder = 0.0
@@ -420,11 +424,13 @@ class ReplayActivity : ComponentActivity() {
                 )
             }
             if (!editor && controlsVisible && videoJob == null) Box(Modifier.matchParentSize().padding(insets).padding(12.dp)) {
+                val edge = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                val iconEdge = Modifier.border(edge, CircleShape)
                 Row(Modifier.align(Alignment.TopCenter).widthIn(max = 500.dp).fillMaxWidth()
                     .onSizeChanged { headerHeight = it.height }, horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    MapIconButton(R.drawable.ic_arrow_back, R.string.replay_back, ::finish)
-                    Surface(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.large, shadowElevation = 3.dp) {
+                    MapIconButton(R.drawable.ic_arrow_back, R.string.replay_back, ::finish, iconEdge)
+                    Surface(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.large, border = edge, shadowElevation = 3.dp) {
                         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                             Text(stringResource(R.string.replay_summary, stringResource(if (finished) R.string.replay_finished else loaded.workout.sport.label),
                                 distance(replay.at(duration).distanceMeters)),
@@ -434,7 +440,7 @@ class ReplayActivity : ComponentActivity() {
                         }
                     }
                     Box {
-                        MapIconButton(R.drawable.ic_map_tools, R.string.replay_actions, { menu = true })
+                        MapIconButton(R.drawable.ic_map_tools, R.string.replay_actions, { menu = true }, iconEdge)
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(text = { Text(stringResource(R.string.replay_options)) },
                                 leadingIcon = { Icon(painterResource(R.drawable.ic_settings), null) },
@@ -444,12 +450,13 @@ class ReplayActivity : ComponentActivity() {
                                 onClick = { menu = false; playing = false; editor = true })
                         }
                     }
-                    MapIconButton(R.drawable.ic_locate, R.string.live_map_recenter,
-                        {
-                            if (camera == ReplayCamera.FREE) camera = ReplayCamera.CINEMATIC
-                            else webView?.evaluateJavascript("window.recenterReplayMap?.()", null)
-                        }, enabled = mapReady)
                 }
+                val panelBottom = with(LocalDensity.current) { panelHeight.toDp() }
+                MapIconButton(R.drawable.ic_locate, R.string.live_map_recenter, {
+                    if (camera == ReplayCamera.FREE) camera = ReplayCamera.CINEMATIC
+                    else webView?.evaluateJavascript("window.recenterReplayMap?.()", null)
+                }, Modifier.align(Alignment.BottomEnd).padding(bottom = panelBottom + 8.dp).then(iconEdge),
+                    enabled = mapReady)
                 val memory = activeMemory?.memory
                 if (memory != null) {
                     Surface(Modifier.align(Alignment.Center).widthIn(max = 360.dp).padding(20.dp),
@@ -462,14 +469,14 @@ class ReplayActivity : ComponentActivity() {
                     }
                 } else if (highlight != null) {
                     Surface(Modifier.align(Alignment.BottomCenter)
-                        .padding(bottom = with(LocalDensity.current) { panelHeight.toDp() } + 64.dp),
+                        .padding(bottom = panelBottom + 64.dp),
                         color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.large) {
                         Text(stringResource(R.string.replay_summary, stringResource(highlight.label), highlightValue(highlight)),
                             Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
                     }
                 }
                 Surface(modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = 500.dp).fillMaxWidth()
-                    .onSizeChanged { panelHeight = it.height }, shape = MaterialTheme.shapes.extraLarge, shadowElevation = 4.dp) {
+                    .onSizeChanged { panelHeight = it.height }, shape = MaterialTheme.shapes.extraLarge, border = edge, shadowElevation = 4.dp) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Column(Modifier.heightIn(max = (panelLimit - 56.dp).coerceAtLeast(64.dp)).verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -539,7 +546,12 @@ class ReplayActivity : ComponentActivity() {
                                 Icon(painterResource(icon), stringResource(label), Modifier.size(28.dp))
                             }
                             Box(Modifier.align(Alignment.CenterEnd)) {
-                                PaceMenu(replay.availablePaces, pace) { pace = it }
+                                val label = stringResource(R.string.replay_multiplier, pace.multiplier)
+                                val description = stringResource(R.string.replay_pace, label)
+                                TextButton(onClick = { pace = pace.next() },
+                                    modifier = Modifier.semantics { contentDescription = description }) {
+                                    Text(label)
+                                }
                             }
                         }
                     }
@@ -600,34 +612,6 @@ class ReplayActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun PaceMenu(options: List<ReplayPace>, selected: ReplayPace, onSelect: (ReplayPace) -> Unit) {
-        var expanded by remember { mutableStateOf(false) }
-        @Composable
-        fun label(pace: ReplayPace): String {
-            val seconds = pace.seconds ?: return stringResource(R.string.replay_real_time)
-            return if (seconds % 60 == 0) stringResource(R.string.replay_minutes, seconds / 60)
-            else stringResource(R.string.replay_seconds, seconds)
-        }
-        val description = stringResource(R.string.replay_pace, label(selected))
-        TextButton(onClick = { expanded = true }, modifier = Modifier.semantics { contentDescription = description }) {
-            Text(if (selected == ReplayPace.REAL_TIME) stringResource(R.string.replay_normal_rate) else label(selected))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            Text(stringResource(R.string.replay_duration), Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                style = MaterialTheme.typography.labelMedium)
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(label(option)) },
-                    onClick = {
-                        onSelect(option)
-                        expanded = false
-                    },
-                )
-            }
-        }
-    }
-
-    @Composable
     private fun elevation(frame: ReplayFrame): String = frame.elevationGainMeters?.let {
         stringResource(R.string.replay_elevation_value, it.roundToLong())
     } ?: stringResource(R.string.no_speed)
@@ -677,7 +661,7 @@ class ReplayActivity : ComponentActivity() {
             }
         }
         val dark = render?.timeline?.settings?.dark ?: (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
-        loadUrl("$REPLAY_URL?motion=${if (render == null && ValueAnimator.areAnimatorsEnabled()) 1 else 0}&dark=${if (dark) 1 else 0}")
+        loadUrl("$REPLAY_URL?motion=${if (render == null && ValueAnimator.areAnimatorsEnabled()) 1 else 0}&dark=${if (dark) 1 else 0}&export=${render != null}")
     }
 
     companion object {

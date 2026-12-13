@@ -21,7 +21,9 @@ const canvas = {
   fillText(str, x, y, max) { text.push({ str, x, y, max }); },
   drawImage(image, x, y, w, h) { images.push({ src: image.src, x, y, w, h }); },
 };
+let overviewPadding;
 const document = {
+  querySelector: () => ({ offsetHeight: 72 }),
   documentElement: {
     classList: { toggle() {}, add() {}, remove() {} },
     style: { setProperty(key, value) { css[key] = value; }, removeProperty(key) { delete css[key]; } },
@@ -44,7 +46,10 @@ const context = vm.createContext({
     stop() {}, resize() {}, easeTo() {},
     setPixelRatio(r) { ratio = r; }, getPixelRatio: () => 1,
     setPadding(value) { padding = value; },
-    cameraForBounds: () => ({ center: { toArray: () => overview }, zoom: 8 }),
+    cameraForBounds(_, { padding }) {
+      if (typeof padding === 'object') overviewPadding = padding;
+      return { center: { toArray: () => overview }, zoom: 8 };
+    },
     jumpTo(next) { camera = next; },
     getCenter: () => point, getPitch: () => 0, getBearing: () => 0, getZoom: () => 12,
     queryTerrainElevation: () => 0, getCenterElevation: () => 0,
@@ -97,6 +102,7 @@ async function check() {
   await frame({}, east, 1, [960, 540]);
   assert.equal(idle, null);
   context.window.finishVideo();
+  assert.equal(overviewPadding.bottom - overviewPadding.top, 72);
 
   // A stopped frame must not inherit the interactive player's heading or zoom.
   for (const direction of [north, east]) {

@@ -37,7 +37,8 @@ html, body {
 }
 
 .maplibregl-ctrl-bottom-right {
-  right: var(--replay-right, 0px);
+  right: calc(var(--replay-right, 0px) + 64px);
+  max-width: calc(100% - var(--replay-left, 0px) - var(--replay-right, 0px) - 64px);
 }
 
 .dark body, .dark #status {

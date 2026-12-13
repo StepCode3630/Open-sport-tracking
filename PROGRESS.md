@@ -46,3 +46,9 @@ No completed 100 or 160 km export, full hardware matrix, battery drain benchmark
 V10-A completed by lead. ProfileScreen, TrackerScreen and WorkoutMap provide direct replay and video actions and an overflow menu for secondary actions. ReplayActivity and ReplayOptions separate playback settings from video creation. VideoEditor and VideoPreview use collapsible settings, an adaptive summary and icon actions. Updated French resources, vector icons and README.
 
 V10-B verified V10-A on a disposable Pixel emulator with a synthetic 3.48 km ride. Checked light and dark layouts, 1.6× text, overflow and deletion confirmation, direct editor and replay navigation, format changes and privacy recalculation (200 m reduced 18 s to 17 s). Cancelling a render restored the selected preset and expanded section. Debug build and 47 unit tests passed. Lint had 0 errors and 11 existing warnings including unavailable lifecycle checks. No physical device or full MP4 export retest for this interface change.
+
+## V11 · Interactive replay
+
+V11-A completed by lead. Replace duration presets with 1×, 2×, 3×, 5× and 10×. Apply sport estimates to playback only.
+
+V11-B completed by lead. Updated ReplayActivity, WorkoutReplay, French resources, replay map assets, tests, README and product context. Kept fixed map positioning after an absolute layout produced a blank WebView. Placed the trace beneath attribution and reserved space for credits and the lower right recenter button. Verified the speed cycle during playback and inspected the dark overview and tracking view at 320 dp on a disposable emulator. Debug build, 47 unit tests, JS syntax and simulated map tests passed. Lint reported 0 errors and 11 existing warnings. No physical device or full MP4 retest.

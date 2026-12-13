@@ -5,7 +5,9 @@ const terrainSource = 'replay-terrain';
 let map;
 let current;
 let progress = 0;
-const dark = new URLSearchParams(location.search).get('dark') === '1';
+const params = new URLSearchParams(location.search);
+const dark = params.get('dark') === '1';
+const exporting = params.get('export') === 'true';
 document.documentElement.classList.toggle('dark', dark);
 const retry = document.getElementById('retry');
 retry.onclick = () => events?.postMessage('retry');
@@ -123,8 +125,12 @@ function frameRoute(duration) {
   const motion = window.replayMotionEnabled;
   if (overview) {
     map.stop();
-    const margin = Math.max(0, Math.min(38, (innerHeight - viewportInsets.top - viewportInsets.bottom) / 5));
-    const camera = map.cameraForBounds(routeBounds, { padding: margin, maxZoom: 16, bearing: 0 });
+    const space = Math.max(0, innerHeight - viewportInsets.top - viewportInsets.bottom);
+    const credits = document.querySelector('.maplibregl-ctrl-bottom-right')?.offsetHeight ?? 0;
+    const reserved = Math.min(space / 2, Math.max(credits, 56));
+    const margin = Math.min(38, (space - reserved) / 5);
+    const padding = { top: margin, bottom: margin + reserved, left: margin, right: margin };
+    const camera = map.cameraForBounds(routeBounds, { padding, maxZoom: 16, bearing: 0 });
     if (camera) map.easeTo({ ...camera, pitch: 0, duration: motion ? duration : 0 });
     return;
   }
@@ -247,14 +253,14 @@ function drawTrace(chunks) {
   }
   pen.lineCap = 'round';
   pen.lineJoin = 'round';
-  pen.strokeStyle = '#242f40';
+  pen.strokeStyle = video ? '#242f40' : '#101925';
   const thickness = video?.settings.thickness ?? 4;
-  pen.lineWidth = thickness + 3;
+  pen.lineWidth = thickness + (video ? 3 : 4);
   pen.stroke(route);
   pen.lineWidth = thickness;
   pen.strokeStyle = '#e5e5e5';
   pen.stroke(route);
-  pen.strokeStyle = video?.settings.color ?? '#cca43b';
+  pen.strokeStyle = video?.settings.color ?? (dark ? '#ffce54' : '#cca43b');
   pen.stroke(completed);
   if (bands) {
     pen.strokeStyle = '#55bcf5';
@@ -266,7 +272,7 @@ function drawTrace(chunks) {
   const start = map.project(chunks[0].points[0]);
   const last = chunks[chunks.length - 1].points;
   const finish = map.project(last[last.length - 1]);
-  drawDot(start, 10, '#fff', '#242f40');
+  drawDot(start, 10, video ? '#fff' : '#59e3b4', '#242f40');
   drawFinish(finish);
   drawDot(position, 7, '#242f40', '#fff');
 }
@@ -282,6 +288,11 @@ function drawDot({ x, y }, radius, fill, outline) {
 }
 
 function drawFinish({ x, y }) {
+  if (!video) {
+    pen.fillStyle = '#fff';
+    pen.fillRect(x - 2, y - 27, 21, 16);
+    pen.fillRect(x - 2, y - 11, 5, 11);
+  }
   pen.fillStyle = '#242f40';
   pen.fillRect(x - 1, y - 26, 3, 26);
   pen.fillRect(x, y - 26, 18, 14);
@@ -321,7 +332,7 @@ function styleTerrainMap(style) {
       paint['fill-outline-color'] = paint['fill-color'];
     }
     if (layer.type === 'line') {
-      paint['line-color'] = source === 'waterway' ? '#407391' : '#637286';
+      paint['line-color'] = source === 'waterway' ? '#407391' : exporting ? '#637286' : '#788da5';
     }
   }
   if (style.sources.openmaptiles && style.glyphs) {
@@ -383,6 +394,8 @@ async function loadReplayMap() {
     pitch: window.replayMotionEnabled ? 0 : (online ? 62 : 0),
     bearing: -20,
   });
+  // Keep the route below map attribution and above the terrain.
+  if (!exporting) map.getCanvas().after(trace);
   applyPadding();
   // Yield before the next animation frame can interrupt MapLibre's drag handler.
   map.getCanvas().addEventListener('pointermove', event => {

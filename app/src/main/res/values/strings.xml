@@ -71,12 +71,8 @@
     <string name="replay_restart">Revoir le replay</string>
     <string name="replay_seek">Position dans le parcours</string>
     <string name="replay_chart">Graphique</string>
-    <string name="replay_pace">Modifier la durée du replay, %1$s</string>
-    <string name="replay_duration">Durée du replay</string>
-    <string name="replay_seconds">%1$d s</string>
-    <string name="replay_minutes">%1$d min</string>
-    <string name="replay_real_time">Temps réel</string>
-    <string name="replay_normal_rate">1×</string>
+    <string name="replay_pace">Modifier la vitesse de lecture, actuellement %1$s</string>
+    <string name="replay_multiplier">%1$d×</string>
     <string name="replay_time">%1$s / %2$s</string>
     <string name="replay_elevation_gain">Dénivelé positif</string>
     <string name="replay_elevation_value">%1$d m</string>

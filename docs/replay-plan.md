@@ -1,6 +1,6 @@
 # Replay video execution plan
 
-The user approved this sequence with product choices confirmed before each affected lot. See [progress](../PROGRESS.md) for live status, [product scope](product-context.md#video-and-memories-beyond-the-prototype) for open choices and [export checks](replay-video.md) for the baseline. A planning example does not settle a product decision.
+The user approved this sequence with product choices confirmed before each affected lot. See [progress](../PROGRESS.md) for live status, [product scope](product-context.md#video-and-memories-beyond-the-prototype) for the agreed behavior and [export checks](replay-video.md) for measurements. A planning example does not settle a product decision.
 
 ## Dependencies and acceptance
 
@@ -18,8 +18,8 @@ The user approved this sequence with product choices confirmed before each affec
 | V5F | V5D, V3 | Agree on optional memory visibility and duration. Check timing in player and MP4. |
 | V6 | V4, V5F | Confirm editor and preview. Save independent presentations per workout and reopen after restart. |
 | V7 | V6 | Confirm masking scope. Default off. Test every visible layer, including overview and memories. Share via Android and preserve document saving. |
-| V8A | V1 | Assess background and locked-screen feasibility on hardware. A visible WebView currently depends on ReplayActivity. |
-| V8B | V8A, V7, user decision | Only if viable, verify progress, cancellation, resources and interruption handling while locked. |
+| V8A | V1 | Assess foreground dependence on hardware. The Samsung stopped supplying frames when backgrounded. No lock test was authorized. |
+| V8B | V8A, V7, user decision | Deferred by the user. Keep the current foreground-only renderer. Study background and locked-screen operation separately. |
 | V9 | V5E, V7 and V8B if approved | Integrated regression run, outstanding risks, documentation and final local checkpoints. |
 
 After V1, run V2–V4 in parallel with V5A–V5D when staffed. V5E can proceed independently of V5F. Reassess the longer branch at the V6 join. V8A may run early without changing the foreground architecture.

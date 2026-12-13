@@ -46,7 +46,7 @@ The suggested starting point is the GPS banner, recording controls, and map fram
 
 ## 3D replay development order
 
-Items 1–9 are available in the interactive player. Item 10 builds on the [foreground prototype](replay-video.md) introduced in commit `6bbc562`. The exported clip includes only the features listed in item 10.
+Items 1–9 are available in the interactive player. Item 10 builds on the [foreground prototype](replay-video.md) introduced in commit `6bbc562`.
 
 1. **Smooth cinematic camera.** Follow the route with smooth movement, anticipate turns, and adjust framing as the route changes.
 2. **Progressive route line.** Distinguish the completed section from the remaining route and mark the start and finish.
@@ -57,20 +57,19 @@ Items 1–9 are available in the interactive player. Item 10 builds on the [fore
 7. **Customizable metrics.** Let users choose which available statistics to display during playback.
 8. **Camera modes.** Offer cinematic follow, an overhead view, and free exploration.
 9. **Route highlights.** Mark points of interest such as the highest elevation or the halfway point when the data supports them.
-10. **Local video export.** The [foreground exporter](replay-video.md) renders the entire track with a progressive line and distance, then saves a silent portrait MP4 through the Android document picker. Round `30 × √(distance in km / 10)` to whole seconds and clamp to 15–120 seconds. Offer Rapide, Équilibré (default) and Qualité with the [confirmed settings](../README.md#export-a-replay-video).
+10. **Local video export.** The [foreground exporter](replay-video.md) renders a silent MP4. Round `30 × √(visible distance in km / 10)` to whole seconds and clamp to 15–120 seconds. Offer Rapide, Équilibré (default) and Qualité with the [confirmed settings](../README.md#export-a-replay-video).
 
 ### Video and memories beyond the prototype
 
-- Confirmed direction: support Android sharing, fully customizable presets, multiple independent presentations per workout, an optional logo, and optional endpoint hiding (off by default). Background or locked-screen generation depends on performance tests. Audio may follow later.
-- Add photos after a workout, suggest photos with permission, and store optimized local copies. Support text-only memories, show memories on the main map with filters, and make them optional in both interactive playback and exported videos. Personal video clips and capture during recording are deferred.
+The [execution plan](replay-plan.md) and [handoff](../PROGRESS.md) track the approved work. Prioritize reliability on long rides, then speed at unchanged quality. Estimate file size before rendering and time remaining during rendering.
 
-**Proposals and open questions**
-
-- Compare cinematic, performance, minimal and memories presets. Possible controls include a manual duration override, landscape or square output, map theme, camera, line color, metrics, highlights and transitions. An overview, descent, follow sequence and closing summary were proposed. Presentation presets remain open.
-- Match photo capture time and time zone to `TrackPoint.recordedAt`. Active time excludes pauses. Untimed GPX imports may contain placeholder timestamps. Consider GPS matching and manual placement, with user review for pauses, loops and repeated locations. Keep gallery originals untouched and reuse private copies across presentations.
-- Possible filters include workout, sport, date range, category and media type. Confirm photo display duration, how it affects total clip length, and the scope of masking across overview frames, captions and memories.
-
-**Suggested sequence.** Repeat the [initial phone comparison](replay-video.md#phone-comparison) on longer routes. Then consider local memory management, suggestions and placement, gallery and notes, map filters, interactive replay, saved presentations and the editor. Revisit background generation after profiling. Confirm the next scope with the user before implementation.
+- Include an overview with sport, known date and distance, descent, follow with highlights, ascent and summary within the automatic duration. Scene timing and default settings were delegated. The [export notes](replay-video.md) document the choices.
+- Support portrait, landscape and square. Provide customizable cinematic, performance, minimal and memories presets. Include map theme, line color and thickness, camera, transitions, metrics, highlights and an optional app logo.
+- Keep optimized private photos per workout. Suggest with permission, confirm placement, allow manual placement, notes and a gallery. Filter map memories by workout, sport, date range, category and media type. Deleting a memory or workout removes the private copy. Keep originals intact.
+- Start with no memories selected in the player or video. Select each individually. Reserve three seconds per memory within the automatic clip and show the limit.
+- Create, edit, duplicate and delete named presentations per workout. Play the actual rendered MP4 before saving or sharing that same file.
+- Optional privacy radii of 200, 500 or 1,000 m around both endpoints exclude every passage through either zone. Recalculate statistics, exclude all memories and keep the underlying basemap. Default off.
+- Keep rendering in the foreground. The user deferred background rendering to a separate feasibility study after the Samsung test stalled. The user stopped long device tests. Manual duration, audio, personal video clips and capture during recording remain outside this scope.
 
 ## Survey evidence and hypotheses
 
@@ -83,13 +82,3 @@ Prioritizing offline route following for a broader release is a hypothesis from 
 - Decide whether to add terrain downloads for offline 3D playback in a later release.
 - Confirm when to add the period dashboard and offline route calculation.
 - Evaluate local routing and place search. BRouter is a candidate for cycling routes.
-
-### Approved replay video milestones
-
-The [execution plan](replay-plan.md) and [handoff](../PROGRESS.md) supersede the suggested order above. Prioritize reliability on long rides, then speed without reducing quality. Show estimated size and remaining render time.
-
-- Include overview with sport, known date and distance, descent, follow with highlights, ascent and summary within the automatic duration. Timing and transitions are delegated.
-- Offer portrait, landscape and square, theme, line color and thickness, camera, transitions, metrics, highlights, optional app logo and the four customizable presets above. Defaults are delegated.
-- Store optimized private photos per workout. Suggest with permission, confirm placement, allow manual placement, notes, gallery and all five proposed filters. Remove copies with the workout or memory. Memories are off by default and individually selected. Reserve three seconds each within the automatic clip and show the selection limit.
-- Create, edit, duplicate and delete named presentations per workout. Play the actual rendered MP4 before saving or sharing that same file.
-- Optional privacy radii of 200, 500 or 1,000 m around both endpoints exclude every passage through either zone. Recalculate statistics, exclude all memories, and keep the underlying basemap. Default off.

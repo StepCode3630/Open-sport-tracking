@@ -69,9 +69,17 @@ For GPX tracks without usable timestamps, **Voir le survol 3D** moves along the 
 
 The route stays on the device. An internet connection loads the basemap and terrain. The player bundles MapLibre GL JS 5.24.1 under its [upstream license](app/src/main/assets/replay/vendor/LICENSE.txt). [OpenFreeMap basemap](https://openfreemap.org/quick_start/) · [Mapterhorn terrain and data credits](https://mapterhorn.com/attribution/)
 
+### Add memories to a workout
+
+Open a finished workout under **Profil → Sorties**. In **Souvenirs**, add a note, choose a photo or tap **Suggérer des photos** to search accessible images taken during the workout. Suggestions require permission. You can still choose a single photo or write a note if you decline. Check the suggested position or select a point on the trace, then confirm. Use manual placement for GPX files without reliable timestamps.
+
+The app keeps an optimized private copy. Deleting the memory or workout removes that copy and leaves the original photo intact. On the main map, open **Souvenirs** to filter by workout, sport, dates, category and media type. Tap a marker for details.
+
+In **Options du replay**, choose the memories to show during playback. Video selection is separate. Both start empty.
+
 ### Export a replay video
 
-In **Profil → Sorties**, open a workout and enter the 3D replay or flyover. Open **Options du replay → Vidéo du parcours**. Check the automatic duration, choose a mode, then tap **Exporter en MP4**.
+In **Profil → Sorties**, open a workout and enter the 3D replay or flyover. Open **Options du replay → Préparer une vidéo**. Choose **Cinématique**, **Performance**, **Minimaliste** or **Souvenirs** and adjust the camera, map, trace, statistics, highlights, transitions and optional logo. Give your presentation a name to save the settings for this workout. You can reopen, update, duplicate or delete it.
 
 | Mode | Portrait resolution | Frames per second | Target bitrate |
 | --- | --- | ---: | ---: |
@@ -79,9 +87,11 @@ In **Profil → Sorties**, open a workout and enter the 3D replay or flyover. Op
 | Équilibré (default) | 720 × 1280 | 30 | 5 Mbit/s |
 | Qualité | 1080 × 1920 | 30 | 10 Mbit/s |
 
-Duration depends on route distance and ranges from 15 to 120 seconds. A 10 km route produces a 30-second clip and a 40 km route produces a 60-second clip in every mode. The silent video shows the entire route, including both endpoints, with a progressive line and distance.
+Landscape swaps the dimensions. Square uses the shorter dimension for both sides. The automatic duration is 15–120 seconds based on visible distance. A 10 km route produces a 30-second clip and a 40 km route produces a 60-second clip. The overview, transitions, summary and three seconds per selected memory fit within this time. The editor shows the selection limit and estimated size.
 
-Internet access is required for the map and terrain. Rendering can take much longer than the video duration. Keep the player open until Android asks where to save the file. Choose local storage to keep it on the phone. **Annuler** stops rendering. See the [technical notes and verification procedure](docs/replay-video.md).
+**Privacy.** Both endpoints are visible by default. **Masquer les extrémités** removes all passages within 200, 500 or 1,000 m of either endpoint, recalculates statistics and excludes every memory. The underlying map and place names stay visible. Check the preview before sharing.
+
+Tap **Créer et prévisualiser le MP4**. Keep the player open and connected to the internet for map and terrain tiles. Rendering can take longer than the clip. The app estimates remaining time. **Annuler** or leaving the player stops the render. Watch the silent MP4, then tap **Enregistrer** or **Partager** to use that same file. See the [technical notes and verification procedure](docs/replay-video.md).
 
 ## License
 

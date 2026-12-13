@@ -1,0 +1,25 @@
+<resources>
+    <string name="pace">Allure</string>
+    <string name="average_pace">Allure moyenne</string>
+    <string name="fastest_pace">Meilleure allure</string>
+    <string name="pace_value">%1$s min/km</string>
+    <string name="workout_details">Statistiques détaillées</string>
+    <string name="total_time">Temps total</string>
+    <string name="pause_time">Temps de pause</string>
+    <string name="start_time">Départ</string>
+    <string name="end_time">Arrivée</string>
+    <string name="minimum_height">Altitude minimale</string>
+    <string name="average_height">Altitude moyenne</string>
+    <string name="maximum_grade">Pente maximale</string>
+    <string name="climb_grade">Pente moyenne en montée (≥ 3 %)</string>
+    <string name="best_km">Meilleur kilomètre</string>
+    <string name="best_five_km">Meilleurs 5 km</string>
+    <string name="splits">Temps intermédiaires</string>
+    <string name="split_distance">Distance (m)</string>
+    <string name="split_custom">Autre</string>
+    <string name="split_apply">Appliquer</string>
+    <string name="split_best">Meilleur intervalle</string>
+    <string name="split_range">%1$s – %2$s</string>
+    <string name="split_page">%1$d / %2$d</string>
+    <string name="split_km">%1$d km</string>
+</resources>

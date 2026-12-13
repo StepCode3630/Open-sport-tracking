@@ -63,6 +63,10 @@ In **Profil**, tap **Importer un GPX**, pick a local file, and choose its sport.
 
 Open a workout from **Profil → Sorties**. The summary shows distance, active time, average speed and elevation gain. Tap or drag on the altitude and speed charts to inspect a value. Choose **Distance** or **Temps actif** to change the horizontal axis. Untimed GPX tracks only show distance and available elevation data.
 
+Running shows pace in min/km with faster values higher on the chart. Cycling and walking use km/h. Expand **Temps intermédiaires** for fixed splits of 500 m, 1, 2, 5 or 10 km, or enter a positive whole number of metres in **Autre**. Cycling defaults to 5 km, running and walking to 1 km. Bars compare average speeds. The last partial split is shown but cannot win. Split times use active time and gains are interpolated at distance boundaries.
+
+Expand **Statistiques détaillées** for available times, altitude, gradients and best continuous 1 km and 5 km averages. Pause duration is only reported for native recordings. Rolling efforts cannot cross pauses or GPS breaks. Mean altitude and uphill grade are distance-weighted. Grade uses the replay’s 20–50 m window and includes slopes of at least 3% in the uphill average.
+
 The speed chart and maximum use the median of three consecutive measurements. Fewer than three consecutive speeds cannot establish a peak. Altitude uses a three-point median where possible, keeping section endpoints. A reversal must reach 3 m from the last extreme before it counts toward ascent or descent. Pauses, GPS breaks and missing measurements interrupt filtering. These calculations leave stored points and GPX exports unchanged.
 
 ### Replay a saved workout

@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToLong
 
 @Composable
-private fun elevation(meters: Double?) = if (meters == null) stringResource(R.string.no_speed)
+internal fun elevation(meters: Double?) = if (meters == null) stringResource(R.string.no_speed)
     else stringResource(R.string.replay_elevation_value, meters.roundToLong())
 
 @Composable
@@ -57,8 +57,21 @@ private fun MetricPair(first: Int, left: String, second: Int, right: String) {
     }
 }
 
+internal fun paceTime(seconds: Double): String {
+    val rounded = seconds.roundToLong()
+    return "${rounded / 60}:${(rounded % 60).toString().padStart(2, '0')}"
+}
+
+@Composable
+internal fun performance(metersPerSecond: Double?, running: Boolean): String = when {
+    !running -> speed(metersPerSecond)
+    metersPerSecond == null || metersPerSecond <= 0 -> stringResource(R.string.no_speed)
+    else -> stringResource(R.string.pace_value, paceTime(1000 / metersPerSecond))
+}
+
 @Composable
 internal fun WorkoutStatistics(workout: Workout, replay: WorkoutReplay?) {
+    val running = workout.sport == Sport.RUNNING
     val average = workout.activeMillis.takeIf { it > 0 }?.let { workout.distanceMeters * 1000 / it }
     val gain = replay?.samples?.lastOrNull()?.frame?.elevationGainMeters
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -68,51 +81,64 @@ internal fun WorkoutStatistics(workout: Workout, replay: WorkoutReplay?) {
             } else {
                 MetricPair(R.string.distance, distance(workout.distanceMeters), R.string.active_time, workoutDuration(workout))
                 HorizontalDivider()
-                MetricPair(R.string.average_speed, speed(average), R.string.replay_elevation_gain, elevation(gain))
+                MetricPair(if (running) R.string.average_pace else R.string.average_speed, performance(average, running),
+                    R.string.replay_elevation_gain, elevation(gain))
             }
         }
     }
-    if (replay == null || (gain == null && replay.fastest == null)) return
+    if (replay == null) return
+    val hasSpeed = replay.fastest != null && (!running || (replay.fastest.medianSpeed ?: 0.0) > 0)
     var byTime by rememberSaveable(workout.id) { mutableStateOf(false) }
-    if (!replay.constantSpeed && replay.durationMillis > 0 && workout.distanceMeters > 0) {
+    if ((gain != null || hasSpeed) && !replay.constantSpeed && replay.durationMillis > 0 && workout.distanceMeters > 0) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(!byTime, { byTime = false }, { Text(stringResource(R.string.distance)) })
             FilterChip(byTime, { byTime = true }, { Text(stringResource(R.string.active_time)) })
         }
     }
     val timeAxis = byTime || (!replay.constantSpeed && workout.distanceMeters == 0.0)
-    if (gain != null) {
-        WorkoutChart(replay, if (timeAxis) workout.activeMillis else null, altitude = true, average = null)
-    }
-    if (replay.fastest != null) {
-        WorkoutChart(replay, if (timeAxis) workout.activeMillis else null, altitude = false, average = average)
-    }
+    val axis = workout.activeMillis.takeIf { timeAxis }
+    if (gain != null && !running) WorkoutChart(replay, axis, altitude = true, average = null)
+    if (hasSpeed) WorkoutChart(replay, axis, altitude = false, average = average, running = running)
+    if (gain != null && running) WorkoutChart(replay, axis, altitude = true, average = null)
+    WorkoutBreakdown(workout, replay)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun WorkoutChart(replay: WorkoutReplay, activeMillis: Long?, altitude: Boolean, average: Double?) {
+private fun WorkoutChart(replay: WorkoutReplay, activeMillis: Long?, altitude: Boolean,
+                         average: Double?, running: Boolean = false) {
+    // Faster paces belong at the top of the chart.
+    fun ordinate(speed: Double?) = if (running) speed?.takeIf { it > 0 }?.let { -1000 / it } else speed
+    val mean = ordinate(average)
     val samples = replay.samples
     val byTime = activeMillis != null
     fun WorkoutReplay.Sample.axis() = if (byTime) (time + replay.firstFixMillis).toDouble() else frame.distanceMeters
-    fun WorkoutReplay.Sample.value() = if (altitude) frame.altitudeMeters else medianSpeed
+    fun WorkoutReplay.Sample.value() = if (altitude) frame.altitudeMeters else ordinate(medianSpeed)
     val end = maxOf(samples.last().axis(), activeMillis?.toDouble() ?: 0.0)
-    val peak = remember(replay, altitude) {
+    val peak = remember(replay, altitude, running) {
         if (altitude) samples.maxBy { it.frame.altitudeMeters ?: Double.NEGATIVE_INFINITY }
         else checkNotNull(replay.fastest)
     }
     val high = checkNotNull(peak.value())
-    val low = remember(replay, altitude) {
-        if (altitude) samples.minOf { it.frame.altitudeMeters ?: Double.POSITIVE_INFINITY } else 0.0
+    val low = remember(replay, altitude, running) {
+        if (altitude || running) samples.minOf { it.value() ?: Double.POSITIVE_INFINITY } else 0.0
     }
-    val title = stringResource(if (altitude) R.string.elevation_profile else R.string.current_speed)
+    val title = stringResource(when {
+        altitude -> R.string.elevation_profile
+        running -> R.string.pace
+        else -> R.string.current_speed
+    })
     val colors = MaterialTheme.colorScheme
     val dark = isSystemInDarkTheme()
     val ink = if (altitude) {
         if (dark) colors.primary else Color(0xFF916600)
     } else if (dark) Color(0xFF80CAFF) else Color(0xFF0065A3)
     @Composable fun axisLabel(x: Double) = if (byTime) duration(x.roundToLong()) else distance(x)
-    @Composable fun valueLabel(value: Double?) = if (altitude) elevation(value) else speed(value)
+    @Composable fun valueLabel(value: Double?) = when {
+        altitude -> elevation(value)
+        running && value != null -> stringResource(R.string.pace_value, paceTime(-value))
+        else -> speed(value)
+    }
 
     Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -120,7 +146,8 @@ private fun WorkoutChart(replay: WorkoutReplay, activeMillis: Long?, altitude: B
             if (altitude) {
                 MetricPair(R.string.elevation_loss, elevation(replay.elevationLossMeters), R.string.replay_summit, elevation(high))
             } else {
-                MetricPair(R.string.average_speed, speed(average), R.string.maximum_speed, speed(high))
+                MetricPair(if (running) R.string.average_pace else R.string.average_speed, performance(average, running),
+                    if (running) R.string.fastest_pace else R.string.maximum_speed, valueLabel(high))
             }
             if (end <= 0) return@Column
             var target by remember(replay, byTime) { mutableDoubleStateOf(peak.axis()) }
@@ -136,9 +163,9 @@ private fun WorkoutChart(replay: WorkoutReplay, activeMillis: Long?, altitude: B
             }
             val reading = stringResource(R.string.replay_summary, axisLabel(target), valueLabel(selected))
             Text(reading, color = ink, style = MaterialTheme.typography.labelLarge)
-            val top = maxOf(high, average ?: high)
-            val bottom = minOf(low, top - 1.0)
-            val plot = remember(replay, end, byTime, ink, colors, average) {
+            val top = maxOf(high, mean ?: high)
+            val bottom = minOf(low, mean ?: low, top - 1.0)
+            val plot = remember(replay, end, byTime, ink, colors, mean, running) {
                 Modifier.fillMaxWidth().height(128.dp).drawWithCache {
                     val range = top - bottom
                     fun x(sample: WorkoutReplay.Sample) = size.width * (sample.axis() / end).toFloat()
@@ -152,8 +179,8 @@ private fun WorkoutChart(replay: WorkoutReplay, activeMillis: Long?, altitude: B
                         }
                         drawPath(area, ink.copy(alpha = 0.13f))
                         drawPath(line, ink, style = Stroke(2.dp.toPx()))
-                        if (average != null) drawLine(colors.onSurfaceVariant, Offset(0f, y(average)),
-                            Offset(size.width, y(average)), 1.dp.toPx(), pathEffect = dash)
+                        if (mean != null) drawLine(colors.onSurfaceVariant, Offset(0f, y(mean)),
+                            Offset(size.width, y(mean)), 1.dp.toPx(), pathEffect = dash)
                         drawCircle(ink, 4.dp.toPx(), Offset(x(peak), y(high)))
                     }
                 }
@@ -163,7 +190,7 @@ private fun WorkoutChart(replay: WorkoutReplay, activeMillis: Long?, altitude: B
                 Column(Modifier.height(128.dp), verticalArrangement = Arrangement.SpaceBetween,
                     horizontalAlignment = Alignment.End) {
                     for (value in listOf(top, (top + bottom) / 2, bottom)) {
-                        Text(decimal(if (altitude) value else value * 3.6, if (altitude) 0 else 1), style = tick)
+                        Text(if (running) paceTime(-value) else decimal(if (altitude) value else value * 3.6, if (altitude) 0 else 1), style = tick)
                     }
                 }
                 Column(Modifier.weight(1f)) {

@@ -1,0 +1,67 @@
+package org.ssmap
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class WorkoutAnalysisTest {
+    private fun fix(meters: Int, seconds: Int, height: Double? = null, segment: Int = 0) = TrackPoint(
+        workoutId = 1, segment = segment, recordedAt = seconds * 1000L, activeMillis = seconds * 1000L,
+        latitude = 0.0, longitude = Math.toDegrees(meters / 6371000.0), altitudeMeters = height,
+        accuracyMeters = 1f, speedMetersPerSecond = null,
+    )
+
+    @Test
+    fun rollingRecordsInterpolateEitherBoundary() {
+        val points = listOf(fix(0, 0), fix(400, 80), fix(1200, 120), fix(1600, 160), fix(5200, 880))
+        val forward = WorkoutReplay(points, imported = true).analyze()
+        val reverse = WorkoutReplay(points.reversed().map { it.copy(activeMillis = 880000 - it.activeMillis) },
+            imported = true).analyze()
+        for (result in listOf(forward, reverse)) {
+            assertEquals(1000.0 / 60, result.bestKm!!, .001)
+            assertEquals(5000.0 / 840, result.bestFiveKm!!, .001)
+        }
+    }
+
+    @Test
+    fun pausesAndGapsBreakRecordsButFixedSplitsUseActiveTime() {
+        val replay = WorkoutReplay(listOf(fix(0, 0), fix(600, 20), fix(800, 60),
+            fix(1400, 80), fix(1800, 80, segment = 1), fix(2400, 100, segment = 1)))
+        assertNull(replay.analyze().bestKm)
+        val splits = replay.splitPage(1000, 0, 100000)
+        assertEquals(2, splits.count)
+        assertEquals(73333.33, splits.rows.first().millis!!, .1)
+        assertEquals(splits.rows.first(), splits.fastest)
+        assertNull(splits.rows.first().gain)
+    }
+
+    @Test
+    fun splitsDistributeGainAndTimeAcrossMultipleBoundaries() {
+        val replay = WorkoutReplay(listOf(fix(0, 0, 100.0), fix(1630, 163, 263.0)), imported = true)
+        val page = replay.splitPage(250, 1, 163000)
+        assertEquals(7, page.count)
+        assertEquals(2, page.rows.size)
+        assertEquals(25.0, page.rows.first().gain!!, .001)
+        assertEquals(13000.0, page.rows.last().millis!!, .001)
+        assertEquals(13.0, page.rows.last().gain!!, .001)
+    }
+
+    @Test
+    fun distanceWeightedTerrainUsesOnlyClimbsOfAtLeastThreePercent() {
+        val replay = WorkoutReplay(listOf(fix(0, 0, 100.0), fix(40, 0, 100.4),
+            fix(80, 0, 102.0), fix(100, 0, 104.0)), imported = true, constantSpeed = true)
+        val stats = replay.analyze()
+        assertEquals(100.0, stats.minimum!!, .001)
+        assertEquals(101.16, stats.meanAltitude!!, .001)
+        assertEquals(10.0, stats.steepest!!, .001)
+        assertEquals(6.0, stats.meanClimb!!, .001)
+        assertNull(stats.bestKm)
+        assertNull(replay.splitPage(50, 0, 0).fastest)
+    }
+
+    @Test
+    fun paceRoundsAcrossMinuteBoundaries() {
+        assertEquals("5:00", paceTime(299.8))
+        assertEquals("5:09", paceTime(309.2))
+    }
+}

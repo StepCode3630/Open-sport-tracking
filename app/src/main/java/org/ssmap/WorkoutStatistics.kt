@@ -71,9 +71,10 @@ internal fun performance(metersPerSecond: Double?, running: Boolean): String = w
 }
 
 @Composable
-internal fun WorkoutStatistics(workout: Workout, replay: WorkoutReplay?) {
+internal fun WorkoutStatistics(workout: Workout, overlay: WorkoutOverlay?) {
+    val replay = overlay?.data?.replay
     val running = workout.sport == Sport.RUNNING
-    val average = workout.activeMillis.takeIf { it > 0 }?.let { workout.distanceMeters * 1000 / it }
+    val average = workout.averageSpeed
     val gain = replay?.samples?.lastOrNull()?.frame?.elevationGainMeters
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -89,13 +90,15 @@ internal fun WorkoutStatistics(workout: Workout, replay: WorkoutReplay?) {
     }
     if (replay == null) return
     val hasSpeed = replay.fastest != null && (!running || (replay.fastest.medianSpeed ?: 0.0) > 0)
-    if (gain != null || hasSpeed) WorkoutGraphs(workout, replay, gain != null, hasSpeed, average)
-    WorkoutBreakdown(workout, replay)
+    if (gain != null || hasSpeed) WorkoutGraphs(overlay, gain != null, hasSpeed)
+    WorkoutBreakdown(overlay.data)
 }
 
 @Composable
-private fun WorkoutGraphs(workout: Workout, replay: WorkoutReplay, hasAltitude: Boolean, hasSpeed: Boolean,
-                          average: Double?) {
+private fun WorkoutGraphs(overlay: WorkoutOverlay, hasAltitude: Boolean, hasSpeed: Boolean) {
+    val workout = overlay.data.workout
+    val replay = overlay.data.replay
+    val average = overlay.data.average
     val running = workout.sport == Sport.RUNNING
     val canSwitch = !replay.constantSpeed && replay.durationMillis > 0 && workout.distanceMeters > 0
     var byTime by rememberSaveable(workout.id) { mutableStateOf(!replay.constantSpeed && workout.distanceMeters == 0.0) }
@@ -129,7 +132,7 @@ private fun WorkoutGraphs(workout: Workout, replay: WorkoutReplay, hasAltitude: 
     axes()
     charts(null)
     if (expanded) {
-        WorkoutExplorer(workout.id, replay, selected, target, axes, onBack = { expanded = false }, charts)
+        WorkoutExplorer(overlay, selected, target, axes, onBack = { expanded = false }, charts)
     }
 }
 
@@ -177,7 +180,7 @@ private fun WorkoutChart(
     val reading = stringResource(R.string.replay_summary, axisLabel(target), valueLabel(selected))
     val compact = analysisHeight != null
     val height = analysisHeight ?: 128.dp
-    val short = height < 80.dp
+    val short = height < 72.dp
     Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().padding(horizontal = if (compact) 10.dp else 16.dp,
             vertical = if (short) 6.dp else if (compact) 10.dp else 16.dp),

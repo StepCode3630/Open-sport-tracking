@@ -485,13 +485,14 @@ internal fun WorkoutDetails(workout: Workout, observeTrack: (Long) -> Flow<List<
     var gallery by rememberSaveable(workout.id) { mutableStateOf(false) }
     var menu by remember(workout.id) { mutableStateOf(false) }
     var readFailed by remember(workout.id) { mutableStateOf(false) }
-    val replay by remember(workout.id) {
-        observeTrack(workout.id).map { WorkoutReplay(it, workout.imported, workout.usesConstantSpeedReplay) }
+    val data by remember(workout) {
+        observeTrack(workout.id).map { WorkoutInsights(workout, WorkoutReplay(it, workout.imported, workout.usesConstantSpeedReplay)) }
             .flowOn(Dispatchers.Default).onEach { readFailed = false }.catch { readFailed = true }
     }.collectAsStateWithLifecycle(initialValue = null)
-    val track = replay?.track ?: WorkoutTrack(emptyList(), null)
+    val overlay = rememberWorkoutOverlay(workout.id, data)
+    val track = data?.replay?.track ?: WorkoutTrack(emptyList(), null)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        WorkoutMap(workout.id, track, readFailed, onOpenReplay = onOpenReplay,
+        WorkoutMap(workout.id, track, readFailed, overlay = overlay, onOpenReplay = onOpenReplay,
             constantSpeedReplay = workout.usesConstantSpeedReplay, header = { canExport ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onBack) {
@@ -536,7 +537,7 @@ internal fun WorkoutDetails(workout: Workout, observeTrack: (Long) -> Flow<List<
             val points by remember(workout.id) { observeTrack(workout.id) }.collectAsStateWithLifecycle(emptyList())
             MemoryGallery(workout, points) { gallery = false }
         }
-        WorkoutStatistics(workout, replay)
+        WorkoutStatistics(workout, overlay)
     }
 }
 

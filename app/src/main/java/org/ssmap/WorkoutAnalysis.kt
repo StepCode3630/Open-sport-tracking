@@ -31,7 +31,7 @@ internal fun WorkoutReplay.analyze(): WorkoutAnalysis {
         heightDistance += meters
         val grade = frame.grade ?: continue
         if (grade > 0) steepest = maxOf(steepest ?: grade, grade)
-        if (grade >= 3) {
+        if (terrainBand(grade) == TrackBand.HIGH) {
             gradeSum += grade * meters
             climbDistance += meters
         }

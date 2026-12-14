@@ -37,14 +37,14 @@ internal fun gradeNumber(grade: Double): String {
 
 @Composable
 internal fun WorkoutExplorer(
-    workoutId: Long,
-    replay: WorkoutReplay,
+    overlay: WorkoutOverlay,
     selection: ChartSelection?,
     target: Double?,
     axes: @Composable () -> Unit,
     onBack: () -> Unit,
     charts: @Composable (Dp) -> Unit,
 ) {
+    val replay = overlay.data.replay
     Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
@@ -63,8 +63,8 @@ internal fun WorkoutExplorer(
                     val short = panelHeight < 340.dp
                     val map: @Composable () -> Unit = {
                         val marker = selection?.let { Point.fromLngLat(it.longitude, it.latitude) }
-                        WorkoutMap(workoutId, replay.track.copy(position = marker), trackReadFailed = false,
-                            freshFix = marker != null, analysis = true)
+                        WorkoutMap(overlay.data.workout.id, replay.track.copy(position = marker), trackReadFailed = false,
+                            freshFix = marker != null, analysis = true, overlay = overlay)
                     }
                     val panel: @Composable (Modifier) -> Unit = { modifier ->
                         Column(modifier.verticalScroll(rememberScrollState()).padding(if (short) 6.dp else 10.dp),
@@ -86,7 +86,12 @@ internal fun WorkoutExplorer(
                                     }
                                 }
                             }
-                            charts(if (short) 52.dp else 88.dp)
+                            TrackLegend(overlay)
+                            charts(when {
+                                short -> 52.dp
+                                overlay.mode != TrackMode.ROUTE -> 72.dp
+                                else -> 88.dp
+                            })
                         }
                     }
                     if (landscape) {

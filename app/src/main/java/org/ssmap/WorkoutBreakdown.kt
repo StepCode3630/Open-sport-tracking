@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -72,10 +73,18 @@ private fun Detail(label: Int, value: String) {
 }
 
 @Composable
-internal fun WorkoutBreakdown(workout: Workout, replay: WorkoutReplay) {
+internal fun WorkoutBreakdown(data: WorkoutInsights) {
+    val workout = data.workout
+    val replay = data.replay
     val running = workout.sport == Sport.RUNNING
     if (!replay.constantSpeed && workout.distanceMeters > 0) {
         BreakdownSection(R.string.splits) { SplitChart(workout, replay) }
+    }
+    if (TrackMode.GRADE in data.modes) {
+        BreakdownSection(R.string.terrain_summary) { TerrainSummary(data) }
+    }
+    if (data.times.isNotEmpty()) {
+        BreakdownSection(if (running) R.string.pace_summary else R.string.speed_summary) { SpeedSummary(data) }
     }
     if (replay.constantSpeed && replay.samples.none { it.frame.altitudeMeters != null }) return
     BreakdownSection(R.string.workout_details) {
@@ -173,4 +182,56 @@ private fun DetailRange(split: WorkoutSplit, running: Boolean) {
         split.millis?.let { Text(duration((it / 1000).roundToLong() * 1000), style = MaterialTheme.typography.bodySmall) }
         split.gain?.let { Text(stringResource(R.string.replay_share_gain, elevation(it)), style = MaterialTheme.typography.bodySmall) }
     }
+}
+
+@Composable
+private fun share(fraction: Double) = stringResource(R.string.track_share, decimal(fraction * 100, 1))
+
+@Composable
+private fun TerrainSummary(data: WorkoutInsights) {
+    val total = data.terrain.values.sum()
+    val parts = listOf(TrackBand.HIGH to R.string.terrain_up, TrackBand.MIDDLE to R.string.terrain_flat,
+        TrackBand.LOW to R.string.terrain_down, TrackBand.UNKNOWN to R.string.track_unknown)
+    Row(Modifier.fillMaxWidth().clip(CircleShape)) {
+        for ((band, _) in parts) {
+            val fraction = data.terrain.getValue(band) / total
+            if (fraction > 0) Box(Modifier.weight(fraction.toFloat()).height(14.dp).background(colorResource(band.color)))
+        }
+    }
+    for ((band, label) in parts) {
+        val meters = data.terrain.getValue(band)
+        if (band == TrackBand.UNKNOWN && meters == 0.0) continue
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            BandLabel(band, stringResource(label))
+            Text(stringResource(R.string.replay_summary, distance(meters), share(meters / total)),
+                style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+private fun SpeedSummary(data: WorkoutInsights) {
+    val sport = data.workout.sport
+    val running = sport == Sport.RUNNING
+    val total = data.workout.activeMillis.toDouble()
+    @Composable fun Bar(label: String, time: Long, band: TrackBand? = null) {
+        val fraction = time / total
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(label, style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.replay_summary, duration(time), share(fraction)),
+                    style = MaterialTheme.typography.bodyMedium)
+            }
+            Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant)) {
+                Box(Modifier.fillMaxWidth(fraction.toFloat()).height(8.dp)
+                    .background(colorResource(band?.color ?: R.color.golden_bronze), CircleShape))
+            }
+        }
+    }
+    for ((bucket, time) in data.times) {
+        if (bucket == STOPPED) Bar(stringResource(R.string.track_stopped), time)
+        else Bar(stringResource(if (running) R.string.track_pace_bucket else R.string.track_speed_bucket,
+            bucket.toLong() * sport.bucketWidth, (bucket + 1L) * sport.bucketWidth), time)
+    }
+    if (data.missingTime > 0) Bar(stringResource(R.string.track_unknown), data.missingTime, TrackBand.UNKNOWN)
 }

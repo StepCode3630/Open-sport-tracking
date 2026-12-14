@@ -71,6 +71,10 @@ Expand **Statistiques détaillées** for available times, altitude, gradients an
 
 The speed chart and maximum use the median of three consecutive measurements. Fewer than three consecutive speeds cannot establish a peak. Altitude uses a three-point median where possible, keeping section endpoints. A reversal must reach 3 m from the last extreme before it counts toward ascent or descent. Pauses, GPS breaks and missing measurements interrupt filtering. These calculations leave stored points and GPX exports unchanged.
 
+Use the **Tracé** menu on the workout map or in full-screen analysis. The two maps share the same display settings. The default route is gold. For speed, grade and altitude, blue marks the low range, gold the middle range and orange the high range. Gray indicates missing measurements. Speed boundaries are 80% and 120% of the workout average. Grade counts as climbing from +3% and descending from −3%. Altitude uses thirds of the recorded range. Enable **Points remarquables** to see numbered pins and their key in the menu. The steepest point uses the same smoothed grade as the workout details.
+
+Expand **Répartition du terrain** for distance by grade. **Répartition des vitesses** shows active time in 10 km/h cycling or 2 km/h walking intervals. **Répartition des allures** uses 1 min/km intervals for running, with stops listed separately. Each connected interval uses the ending sample’s filtered speed, falling back to its recorded speed when the three-point median is unavailable. Unmeasured time and distance are shown separately. Untimed tracks never use flyover speed for these statistics.
+
 ### Replay a saved workout
 
 Tap the play button at the bottom right of the workout map. Press **Lire** or drag the timeline. Distance, speed, and elevation gain update as the route plays. Elevation gain uses the recorded GPS altitudes when available. From the workout details, you can also change its sport or confirm deletion of the workout and its GPS points.

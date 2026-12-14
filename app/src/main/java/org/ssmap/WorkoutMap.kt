@@ -91,6 +91,7 @@ internal fun WorkoutMap(
     mapInsets: PaddingValues = PaddingValues(0.dp),
     bottomOverlay: Dp = 0.dp,
     analysis: Boolean = false,
+    overlay: WorkoutOverlay? = null,
 ) {
     val context = LocalContext.current
     val previewPadding = with(LocalDensity.current) { 24.dp.roundToPx() }
@@ -177,6 +178,7 @@ internal fun WorkoutMap(
         }
         loaded.drawTrack(track.segments)
     }
+    if (overlay != null) TrackColors(style, overlay)
     LaunchedEffect(style, track.position, freshFix) { style?.drawPosition(track.position.takeIf { freshFix }) }
     LaunchedEffect(map, location, follow, routeBounds) {
         val ready = map ?: return@LaunchedEffect
@@ -199,6 +201,7 @@ internal fun WorkoutMap(
         header?.invoke(track.position != null && !trackReadFailed)
         Box(if (preview) Modifier.fillMaxWidth().height(232.dp).clip(MaterialTheme.shapes.large) else Modifier.fillMaxSize()) {
             AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
+            if (overlay != null) map?.let { LandmarkPins(it, overlay, location.takeIf { analysis }, Modifier.matchParentSize()) }
             val warning = when {
                 trackReadFailed -> R.string.live_map_track_unavailable
                 preview && track.segments.isEmpty() -> R.string.replay_not_enough_points
@@ -206,8 +209,12 @@ internal fun WorkoutMap(
                 else -> null
             }
             Box(Modifier.matchParentSize().padding(mapInsets).padding(bottom = bottomOverlay)) {
+                if (overlay != null && !trackReadFailed && track.segments.isNotEmpty()) {
+                    TrackMenu(overlay, Modifier.align(Alignment.TopEnd).padding(6.dp))
+                }
                 if (warning != null) {
-                    Surface(shape = MaterialTheme.shapes.small, modifier = Modifier.align(Alignment.TopStart).padding(8.dp)) {
+                    Surface(shape = MaterialTheme.shapes.small, modifier = Modifier.align(Alignment.TopStart)
+                        .padding(8.dp).then(if (overlay == null) Modifier else Modifier.fillMaxWidth(.55f))) {
                         Text(stringResource(warning), modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                             style = MaterialTheme.typography.bodySmall)
                     }
@@ -245,6 +252,7 @@ internal fun WorkoutMap(
                 }
             }
         }
+        if (overlay != null && preview) TrackLegend(overlay)
         if (preview && track.segments.isNotEmpty() && !trackReadFailed) {
             Text(stringResource(if (constantSpeedReplay) R.string.replay_speed_constant else R.string.replay_speed_recorded),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

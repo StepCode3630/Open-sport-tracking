@@ -28,4 +28,27 @@
     <string name="analysis_overview">Vue d’ensemble</string>
     <string name="analysis_gap">%1$s · Position GPS indisponible</string>
     <string name="analysis_grade">%1$s %%</string>
+    <string name="track_plain">Tracé</string>
+    <string name="track_points">Points remarquables</string>
+    <string name="terrain_summary">Répartition du terrain</string>
+    <string name="speed_summary">Répartition des vitesses</string>
+    <string name="pace_summary">Répartition des allures</string>
+    <string name="terrain_up">Montée</string>
+    <string name="terrain_down">Descente</string>
+    <string name="terrain_flat">Plat</string>
+    <string name="track_unknown">Sans mesure</string>
+    <string name="track_stopped">À l’arrêt</string>
+    <string name="track_share">%1$s %%</string>
+    <string name="track_speed_bucket">%1$d–%2$d km/h</string>
+    <string name="track_pace_bucket">%1$d–%2$d min/km</string>
+    <string name="track_speed_low">&lt; 80 %</string>
+    <string name="track_speed_mid">80–120 %</string>
+    <string name="track_speed_high">&gt; 120 %</string>
+    <string name="track_speed_ref">Moyenne · %1$s</string>
+    <string name="track_grade_low">≤ −3 %</string>
+    <string name="track_grade_mid">Plat</string>
+    <string name="track_grade_high">≥ +3 %</string>
+    <string name="track_height_low">&lt; %1$s m</string>
+    <string name="track_height_mid">%1$s–%2$s m</string>
+    <string name="track_height_high">&gt; %1$s m</string>
 </resources>

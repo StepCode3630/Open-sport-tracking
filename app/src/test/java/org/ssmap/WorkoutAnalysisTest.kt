@@ -64,4 +64,43 @@ class WorkoutAnalysisTest {
         assertEquals("5:00", paceTime(299.8))
         assertEquals("5:09", paceTime(309.2))
     }
+
+    @Test
+    fun gradeRoundsWithoutNegativeZeroAndUsesFrenchDecimals() {
+        assertEquals("0,0", gradeNumber(-0.02))
+        assertEquals("+1,8", gradeNumber(1.82))
+        assertEquals("-6,4", gradeNumber(-6.399))
+    }
+
+    @Test
+    fun cursorMapsDistanceAndActiveTimeToTheSameLocation() {
+        val replay = WorkoutReplay(listOf(fix(0, 5, 100.0), fix(25, 15, 102.0), fix(60, 20, 106.0)))
+        val time = replay.selectionAt(17500.0, byTime = true)!!
+        val distance = replay.selectionAt(42.5, byTime = false)!!
+        assertEquals(time.longitude, distance.longitude, 1e-10)
+        assertEquals(104.0, time.value { it.frame.altitudeMeters }!!, .001)
+        assertEquals(42.5, time.value { it.frame.distanceMeters }!!, .001)
+        assertEquals(17500.0, distance.value { replay.axis(it, true) }!!, .001)
+        assertEquals((8.0 + 400.0 / 35) / 2, distance.grade!!, .001)
+        assertNull(replay.selectionAt(4999.0, true))
+        assertNull(replay.selectionAt(20001.0, true))
+    }
+
+    @Test
+    fun cursorDoesNotBridgePausesOutagesOrMissingMeasurements() {
+        val replay = WorkoutReplay(listOf(fix(0, 0), fix(20, 5, 105.0), fix(800, 45, 800.0),
+            fix(820, 50, 810.0), fix(900, 51, segment = 1)))
+        assertNull(replay.selectionAt(25000.0, true))
+        assertNull(replay.selectionAt(50500.0, true))
+        assertNull(replay.selectionAt(2000.0, true)!!.value { it.frame.altitudeMeters })
+        val boundary = replay.samples[1].frame.distanceMeters
+        assertEquals(800.0, replay.selectionAt(boundary, false)!!.value { it.frame.altitudeMeters }!!, .001)
+    }
+
+    @Test
+    fun untimedCursorUsesDistanceWithoutExposingSyntheticTime() {
+        val replay = WorkoutReplay(listOf(fix(0, 0, 100.0), fix(60, 0, 110.0)), imported = true, constantSpeed = true)
+        assertEquals(105.0, replay.selectionAt(30.0, false)!!.value { it.frame.altitudeMeters }!!, .001)
+        assertNull(replay.selectionAt(0.0, true))
+    }
 }

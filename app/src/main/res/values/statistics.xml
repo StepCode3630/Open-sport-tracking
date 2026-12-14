@@ -22,4 +22,10 @@
     <string name="split_range">%1$s – %2$s</string>
     <string name="split_page">%1$d / %2$d</string>
     <string name="split_km">%1$d km</string>
+    <string name="analyze_workout">Analyser</string>
+    <string name="workout_analysis">Analyse</string>
+    <string name="analysis_follow">Suivre</string>
+    <string name="analysis_overview">Vue d’ensemble</string>
+    <string name="analysis_gap">%1$s · Position GPS indisponible</string>
+    <string name="analysis_grade">%1$s %%</string>
 </resources>

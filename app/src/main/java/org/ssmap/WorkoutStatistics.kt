@@ -14,13 +14,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToLong
 
@@ -88,31 +89,62 @@ internal fun WorkoutStatistics(workout: Workout, replay: WorkoutReplay?) {
     }
     if (replay == null) return
     val hasSpeed = replay.fastest != null && (!running || (replay.fastest.medianSpeed ?: 0.0) > 0)
-    var byTime by rememberSaveable(workout.id) { mutableStateOf(false) }
-    if ((gain != null || hasSpeed) && !replay.constantSpeed && replay.durationMillis > 0 && workout.distanceMeters > 0) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(!byTime, { byTime = false }, { Text(stringResource(R.string.distance)) })
-            FilterChip(byTime, { byTime = true }, { Text(stringResource(R.string.active_time)) })
+    if (gain != null || hasSpeed) WorkoutGraphs(workout, replay, gain != null, hasSpeed, average)
+    WorkoutBreakdown(workout, replay)
+}
+
+@Composable
+private fun WorkoutGraphs(workout: Workout, replay: WorkoutReplay, hasAltitude: Boolean, hasSpeed: Boolean,
+                          average: Double?) {
+    val running = workout.sport == Sport.RUNNING
+    val canSwitch = !replay.constantSpeed && replay.durationMillis > 0 && workout.distanceMeters > 0
+    var byTime by rememberSaveable(workout.id) { mutableStateOf(!replay.constantSpeed && workout.distanceMeters == 0.0) }
+    var target by rememberSaveable(workout.id) { mutableStateOf<Double?>(null) }
+    var expanded by rememberSaveable(workout.id) { mutableStateOf(false) }
+    val selected = target?.let { replay.selectionAt(it, byTime) }
+    val axis = workout.activeMillis.takeIf { byTime }
+    val axes: @Composable () -> Unit = {
+        if (canSwitch) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (time in listOf(false, true)) {
+                FilterChip(byTime == time, {
+                    if (time != byTime) {
+                        target = selected?.value { replay.axis(it, time) } ?: if (expanded) 0.0 else null
+                        byTime = time
+                    }
+                }, { Text(stringResource(if (time) R.string.active_time else R.string.distance)) })
+            }
         }
     }
-    val timeAxis = byTime || (!replay.constantSpeed && workout.distanceMeters == 0.0)
-    val axis = workout.activeMillis.takeIf { timeAxis }
-    if (gain != null && !running) WorkoutChart(replay, axis, altitude = true, average = null)
-    if (hasSpeed) WorkoutChart(replay, axis, altitude = false, average = average, running = running)
-    if (gain != null && running) WorkoutChart(replay, axis, altitude = true, average = null)
-    WorkoutBreakdown(workout, replay)
+    val charts: @Composable (Dp?) -> Unit = { height ->
+        for (altitude in listOf(!running, running)) {
+            if (altitude && !hasAltitude || !altitude && !hasSpeed) continue
+            WorkoutChart(replay, axis, altitude, average.takeUnless { altitude }, running && !altitude,
+                target, selected, height, onSeek = { target = it },
+                onExpand = {
+                    target = it
+                    expanded = true
+                })
+        }
+    }
+    axes()
+    charts(null)
+    if (expanded) {
+        WorkoutExplorer(workout.id, replay, selected, target, axes, onBack = { expanded = false }, charts)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun WorkoutChart(replay: WorkoutReplay, activeMillis: Long?, altitude: Boolean,
-                         average: Double?, running: Boolean = false) {
+private fun WorkoutChart(
+    replay: WorkoutReplay, activeMillis: Long?, altitude: Boolean, average: Double?, running: Boolean,
+    cursor: Double?, selection: ChartSelection?, analysisHeight: Dp?, onSeek: (Double) -> Unit, onExpand: (Double) -> Unit,
+) {
     // Faster paces belong at the top of the chart.
     fun ordinate(speed: Double?) = if (running) speed?.takeIf { it > 0 }?.let { -1000 / it } else speed
     val mean = ordinate(average)
     val samples = replay.samples
     val byTime = activeMillis != null
-    fun WorkoutReplay.Sample.axis() = if (byTime) (time + replay.firstFixMillis).toDouble() else frame.distanceMeters
+    fun WorkoutReplay.Sample.axis() = replay.axis(this, byTime)
     fun WorkoutReplay.Sample.value() = if (altitude) frame.altitudeMeters else ordinate(medianSpeed)
     val end = maxOf(samples.last().axis(), activeMillis?.toDouble() ?: 0.0)
     val peak = remember(replay, altitude, running) {
@@ -140,33 +172,42 @@ private fun WorkoutChart(replay: WorkoutReplay, activeMillis: Long?, altitude: B
         else -> speed(value)
     }
 
+    val target = cursor ?: peak.axis()
+    val selected = if (cursor == null) high else selection?.value { it.value() }
+    val reading = stringResource(R.string.replay_summary, axisLabel(target), valueLabel(selected))
+    val compact = analysisHeight != null
+    val height = analysisHeight ?: 128.dp
+    val short = height < 80.dp
     Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceContainerLow) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Heading(title, compact = true)
-            if (altitude) {
-                MetricPair(R.string.elevation_loss, elevation(replay.elevationLossMeters), R.string.replay_summit, elevation(high))
+        Column(Modifier.fillMaxWidth().padding(horizontal = if (compact) 10.dp else 16.dp,
+            vertical = if (short) 6.dp else if (compact) 10.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {
+            if (compact) {
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(if (altitude) stringResource(R.string.replay_height) else title,
+                        style = MaterialTheme.typography.titleSmall)
+                    Text(valueLabel(selected), color = ink, style = MaterialTheme.typography.titleSmall)
+                }
             } else {
-                MetricPair(if (running) R.string.average_pace else R.string.average_speed, performance(average, running),
-                    if (running) R.string.fastest_pace else R.string.maximum_speed, valueLabel(high))
+                Heading(title, compact = true)
+                if (altitude) {
+                    MetricPair(R.string.elevation_loss, elevation(replay.elevationLossMeters), R.string.replay_summit, elevation(high))
+                } else {
+                    MetricPair(if (running) R.string.average_pace else R.string.average_speed, performance(average, running),
+                        if (running) R.string.fastest_pace else R.string.maximum_speed, valueLabel(high))
+                }
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(reading, Modifier.align(Alignment.CenterVertically), color = ink, style = MaterialTheme.typography.labelLarge)
+                    if (end > 0 && replay.track.segments.isNotEmpty()) {
+                        TextButton({ onExpand(target) }) { Text(stringResource(R.string.analyze_workout)) }
+                    }
+                }
             }
             if (end <= 0) return@Column
-            var target by remember(replay, byTime) { mutableDoubleStateOf(peak.axis()) }
-            val index = samples.binarySearch { it.axis().compareTo(target) }
-            val selected = if (index >= 0) samples[index].value() else {
-                val right = -index - 1
-                val a = samples.getOrNull(right - 1)
-                val b = samples.getOrNull(right)
-                val from = a?.value()
-                val to = b?.value()
-                if (from == null || to == null || !b.connected) null
-                else from + (to - from) * (target - a.axis()) / (b.axis() - a.axis())
-            }
-            val reading = stringResource(R.string.replay_summary, axisLabel(target), valueLabel(selected))
-            Text(reading, color = ink, style = MaterialTheme.typography.labelLarge)
             val top = maxOf(high, mean ?: high)
             val bottom = minOf(low, mean ?: low, top - 1.0)
-            val plot = remember(replay, end, byTime, ink, colors, mean, running) {
-                Modifier.fillMaxWidth().height(128.dp).drawWithCache {
+            val plot = remember(replay, end, byTime, ink, colors, mean, running, height) {
+                Modifier.fillMaxWidth().height(height).drawWithCache {
                     val range = top - bottom
                     fun x(sample: WorkoutReplay.Sample) = size.width * (sample.axis() / end).toFloat()
                     fun y(value: Double) = size.height * (0.92 - (value - bottom) / range * 0.84).toFloat()
@@ -187,19 +228,20 @@ private fun WorkoutChart(replay: WorkoutReplay, activeMillis: Long?, altitude: B
             }
             val tick = MaterialTheme.typography.labelSmall
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(Modifier.height(128.dp), verticalArrangement = Arrangement.SpaceBetween,
+                Column(Modifier.height(height).then(if (compact) Modifier.width(48.dp) else Modifier), verticalArrangement = Arrangement.SpaceBetween,
                     horizontalAlignment = Alignment.End) {
-                    for (value in listOf(top, (top + bottom) / 2, bottom)) {
+                    val ticks = if (short) listOf(top, bottom) else listOf(top, (top + bottom) / 2, bottom)
+                    for (value in ticks) {
                         Text(if (running) paceTime(-value) else decimal(if (altitude) value else value * 3.6, if (altitude) 0 else 1), style = tick)
                     }
                 }
                 Column(Modifier.weight(1f)) {
-                    Slider((target / end).toFloat(), { target = it * end }, Modifier.fillMaxWidth().semantics {
+                    Slider((target / end).toFloat(), { onSeek(it * end) }, Modifier.fillMaxWidth().semantics {
                         contentDescription = title
                         stateDescription = reading
-                    }, thumb = { Box(Modifier.width(2.dp).height(128.dp).background(ink)) },
+                    }, thumb = { Box(Modifier.width(2.dp).height(height).background(ink)) },
                         track = { Box(plot) })
-                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    if (!short) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(axisLabel(0.0), style = tick)
                         Text(axisLabel(end), style = tick)
                     }

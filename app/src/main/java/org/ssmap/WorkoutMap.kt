@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -89,6 +90,7 @@ internal fun WorkoutMap(
     constantSpeedReplay: Boolean = false,
     mapInsets: PaddingValues = PaddingValues(0.dp),
     bottomOverlay: Dp = 0.dp,
+    analysis: Boolean = false,
 ) {
     val context = LocalContext.current
     val previewPadding = with(LocalDensity.current) { 24.dp.roundToPx() }
@@ -97,8 +99,9 @@ internal fun WorkoutMap(
     val online = mapNetworkAvailable(context.getSystemService(ConnectivityManager::class.java))
     val location = track.position?.let { LatLng(it.latitude(), it.longitude()) }
     val preview = onOpenReplay != null
-    val routeBounds = remember(preview, track.segments) {
-        if (!preview || track.segments.isEmpty()) null else LatLngBounds.Builder().apply {
+    val live = !preview && !analysis
+    val routeBounds = remember(live, track.segments) {
+        if (live || track.segments.isEmpty()) null else LatLngBounds.Builder().apply {
             track.segments.forEach { line -> line.forEach { include(LatLng(it.latitude(), it.longitude())) } }
         }.build()
     }
@@ -112,10 +115,10 @@ internal fun WorkoutMap(
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember(context) { trackMapView(context).apply { onCreate(null) } }
-    if (!preview) FrameMapViewport(mapView, mapInsets, bottomControls = bottomOverlay)
+    if (live) FrameMapViewport(mapView, mapInsets, bottomControls = bottomOverlay)
     var map by remember(mapView) { mutableStateOf<MapLibreMap?>(null) }
     var style by remember(mapView) { mutableStateOf<Style?>(null) }
-    var follow by rememberSaveable(workoutId) { mutableStateOf(true) }
+    var follow by rememberSaveable(workoutId) { mutableStateOf(live) }
     var centered by remember(mapView) { mutableStateOf(false) }
 
     DisposableEffect(mapView, lifecycle) {
@@ -177,11 +180,15 @@ internal fun WorkoutMap(
     LaunchedEffect(style, track.position, freshFix) { style?.drawPosition(track.position.takeIf { freshFix }) }
     LaunchedEffect(map, location, follow, routeBounds) {
         val ready = map ?: return@LaunchedEffect
-        if (routeBounds != null && !centered) {
-            val framing = CameraUpdateFactory.newLatLngBounds(routeBounds, previewPadding)
-            if (ValueAnimator.areAnimatorsEnabled()) ready.animateCamera(framing, 600) else ready.moveCamera(framing)
+        if (analysis && follow && location != null) {
+            ready.moveCamera(CameraUpdateFactory.newLatLngZoom(location, maxOf(ready.cameraPosition.zoom, 15.0)))
             centered = true
-        } else if (!preview && location != null && (follow || !centered)) {
+        } else if (routeBounds != null && !centered) {
+            val framing = CameraUpdateFactory.newLatLngBounds(routeBounds,
+                previewPadding, previewPadding, previewPadding, if (analysis) previewPadding * 3 else previewPadding)
+            if (preview && ValueAnimator.areAnimatorsEnabled()) ready.animateCamera(framing, 600) else ready.moveCamera(framing)
+            centered = true
+        } else if (live && location != null && (follow || !centered)) {
             ready.moveCamera(if (centered) CameraUpdateFactory.newLatLng(location)
                 else CameraUpdateFactory.newLatLngZoom(location, 15.0))
             centered = true
@@ -219,7 +226,20 @@ internal fun WorkoutMap(
                         }
                     }
                 }
-                if (!preview && !follow && location != null) {
+                if (analysis) {
+                    FilledTonalButton(
+                        onClick = {
+                            if (follow) centered = false
+                            follow = !follow
+                        },
+                        enabled = follow || location != null,
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
+                    ) {
+                        if (follow) ActionLabel(R.drawable.ic_tab_map, R.string.analysis_overview)
+                        else ActionLabel(R.drawable.ic_locate, R.string.analysis_follow)
+                    }
+                }
+                if (live && !follow && location != null) {
                     MapIconButton(R.drawable.ic_locate, R.string.live_map_recenter, { follow = true },
                         Modifier.align(Alignment.BottomEnd).padding(8.dp))
                 }

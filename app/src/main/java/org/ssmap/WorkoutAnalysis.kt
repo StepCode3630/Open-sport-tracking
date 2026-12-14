@@ -123,3 +123,42 @@ internal fun WorkoutReplay.splitPage(meters: Int, page: Int, activeMillis: Long)
     }
     return SplitPage(rows, count, fastest, maxSpeed)
 }
+
+internal fun WorkoutReplay.axis(sample: WorkoutReplay.Sample, byTime: Boolean): Double =
+    if (byTime) (sample.time + firstFixMillis).toDouble() else sample.frame.distanceMeters
+
+internal class ChartSelection(
+    private val start: WorkoutReplay.Sample,
+    private val end: WorkoutReplay.Sample,
+    private val fraction: Double,
+) {
+    private fun blend(a: Double, b: Double) = a + (b - a) * fraction
+
+    fun value(read: (WorkoutReplay.Sample) -> Double?): Double? {
+        val a = read(start) ?: return null
+        val b = read(end) ?: return null
+        return blend(a, b)
+    }
+
+    val distanceMeters = blend(start.frame.distanceMeters, end.frame.distanceMeters)
+    val elapsedMillis = blend(start.time.toDouble(), end.time.toDouble())
+    val latitude = blend(start.frame.latitude, end.frame.latitude)
+    val longitude = blend(start.frame.longitude, end.frame.longitude)
+    val grade = value { it.frame.grade }
+}
+
+internal fun WorkoutReplay.selectionAt(target: Double, byTime: Boolean): ChartSelection? {
+    if (byTime && constantSpeed) return null
+    // Use the last fix at a repeated distance or timestamp, including the start of a new section.
+    var left = 0
+    var right = samples.size
+    while (left < right) {
+        val mid = (left + right) ushr 1
+        if (axis(samples[mid], byTime) <= target) left = mid + 1 else right = mid
+    }
+    val a = samples.getOrNull(left - 1) ?: return null
+    val from = axis(a, byTime)
+    if (from == target) return ChartSelection(a, a, 0.0)
+    val b = samples.getOrNull(left)?.takeIf { it.connected } ?: return null
+    return ChartSelection(a, b, (target - from) / (axis(b, byTime) - from))
+}

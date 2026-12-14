@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -71,6 +72,31 @@ internal fun ProfileScreen(
     onExportWorkout: (Workout) -> Unit,
     importWorkout: suspend (Uri, Sport) -> Long,
 ) {
+    val context = LocalContext.current
+    AppearanceSettings.load(context.applicationContext)
+    var showAppearance by rememberSaveable { mutableStateOf(false) }
+    if (showAppearance) {
+        AlertDialog(onDismissRequest = { showAppearance = false },
+            title = { Text(stringResource(R.string.appearance)) },
+            text = {
+                Column(Modifier.selectableGroup()) {
+                    Appearance.entries.forEach { option ->
+                        Row(Modifier.fillMaxWidth().selectable(
+                            selected = AppearanceSettings.choice == option,
+                            role = Role.RadioButton,
+                            onClick = {
+                                AppearanceSettings.set(context.applicationContext, option)
+                                showAppearance = false
+                            }).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = AppearanceSettings.choice == option, onClick = null)
+                            Text(stringResource(option.label), Modifier.padding(start = 12.dp))
+                        }
+                    }
+                }
+            }, confirmButton = {
+                TextButton(onClick = { showAppearance = false }) { Text(stringResource(R.string.cancel)) }
+            })
+    }
     var showItineraries by rememberSaveable { mutableStateOf(false) }
     if (showItineraries) {
         val routes by itineraries.collectAsStateWithLifecycle(initialValue = null)
@@ -186,6 +212,14 @@ internal fun ProfileScreen(
                     modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
                         .clickable(role = Role.Button) { showItineraries = true },
                 )
+            }
+            item {
+                ListItem(headlineContent = { Text(stringResource(R.string.appearance)) },
+                    supportingContent = { Text(stringResource(AppearanceSettings.choice.label)) },
+                    trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(20.dp)) },
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                        .clickable(role = Role.Button) { showAppearance = true })
             }
             item { Heading(stringResource(R.string.history), compact = true) }
             if (saved == null) item { Text(stringResource(R.string.loading)) }

@@ -7,7 +7,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -201,7 +200,7 @@ private fun WorkoutChart(
         else -> R.string.current_speed
     })
     val colors = MaterialTheme.colorScheme
-    val dark = isSystemInDarkTheme()
+    val dark = useDarkAppearance()
     val ink = colorResource(if (altitude) R.color.sunflower_gold else R.color.wisteria_blue)
     val readingColor = if (dark) ink else colors.onSurface
     @Composable fun axisLabel(x: Double) = if (byTime) duration(x.roundToLong()) else distance(x)

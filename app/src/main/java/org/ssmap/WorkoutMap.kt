@@ -4,7 +4,6 @@ import android.net.ConnectivityManager
 import android.animation.ValueAnimator
 import android.net.Network
 import android.net.NetworkCapabilities
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -112,7 +111,8 @@ internal fun WorkoutMap(
     }
     var failedBasemap by remember { mutableStateOf(false) }
     val showBasemap = useBasemap && !failedBasemap
-    val background = "#" + context.rgbHex(if (isSystemInDarkTheme()) R.color.prussian_blue else R.color.platinum)
+    val darkMap = useDarkAppearance()
+    val background = "#" + context.rgbHex(if (darkMap) R.color.prussian_blue else R.color.platinum)
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember(context) { trackMapView(context).apply { onCreate(null) } }
@@ -155,6 +155,7 @@ internal fun WorkoutMap(
         if (showBasemap) builder.fromUri(MAP_STYLE_URL)
         else builder.fromJson("""{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"$background"}}]}""")
         ready.setStyle(builder) { loaded ->
+            if (darkMap && showBasemap) loaded.applyDarkMap(context)
             loaded.addTrackLayers(context)
             style = loaded
         }

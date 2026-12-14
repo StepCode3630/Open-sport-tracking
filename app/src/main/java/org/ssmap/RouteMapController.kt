@@ -54,6 +54,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     private val offlineMaps get() = (activity.application as TrackingApp).offlineMaps
     private val routeFile by lazy { AtomicFile(File(activity.noBackupFilesDir, "prepared-route.gpx")) }
     private val locations by lazy { activity.getSystemService(LocationManager::class.java) }
+    private var darkMap = false
     private var camera: CameraPosition? = null
     private var routeRestored = false
     private var map: MapLibreMap? = null
@@ -103,6 +104,13 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
 
     @Composable
     fun Content(insets: PaddingValues) {
+        val currentDark = useDarkAppearance()
+        androidx.compose.runtime.LaunchedEffect(currentDark) {
+            if (darkMap != currentDark) {
+                darkMap = currentDark
+                if (map != null) loadStyle()
+            }
+        }
         val maps = offlineMaps
         val downloads by maps.state.collectAsStateWithLifecycle()
         val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -207,6 +215,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     }
 
     private fun onStyleLoaded(style: Style) {
+        if (darkMap) style.applyDarkMap(activity)
         style.addTrackLayers(activity)
         style.addMemoryPins(activity)
         style.addItineraryPins(activity)

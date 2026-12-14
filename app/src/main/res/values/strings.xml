@@ -182,4 +182,8 @@
     <string name="video_failed">Échec de l’encodage MP4. Vérifie l’espace disponible et la compatibilité H.264 de l’appareil.</string>
     <string name="video_map_failed">Carte 3D indisponible. Vérifie ta connexion et recharge le relief avant de réessayer.</string>
     <string name="video_save_failed">Impossible d’enregistrer la vidéo à cet emplacement.</string>
+    <string name="appearance">Apparence</string>
+    <string name="appearance_system">Système</string>
+    <string name="appearance_light">Clair</string>
+    <string name="appearance_dark">Sombre</string>
 </resources>

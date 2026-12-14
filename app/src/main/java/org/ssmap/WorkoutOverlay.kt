@@ -1,6 +1,8 @@
 package org.ssmap
 
 import android.content.Context
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +56,7 @@ import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory.lineCap
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
 import org.maplibre.android.style.layers.PropertyFactory.lineJoin
+import org.maplibre.android.style.layers.PropertyFactory.lineOpacity
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.FeatureCollection
@@ -77,11 +80,23 @@ internal fun rememberWorkoutOverlay(id: Long, data: WorkoutInsights?): WorkoutOv
 internal fun TrackColors(style: Style?, overlay: WorkoutOverlay) {
     val context = LocalContext.current
     val mode = overlay.mode
+    val opacity = remember(style) { Animatable(0f) }
     LaunchedEffect(style, overlay.data, mode) {
         if (style == null) return@LaunchedEffect
         val geometry = withContext(Dispatchers.Default) {
             overlay.data.overlays(mode).mapValues { MultiLineString.fromLngLats(it.value) }
         }
+        // Keep the gold route visible while replacing only the colored segments.
+        suspend fun fadeTo(alpha: Float, millis: Int) {
+            val layers = TrackBand.entries.mapNotNull { style.getLayerAs<LineLayer>("workout-${it.name}") }
+            if (layers.isEmpty() || opacity.value == alpha) return
+            opacity.animateTo(alpha, tween(millis)) {
+                if (style.isFullyLoaded) layers.forEach { it.setProperties(lineOpacity(value)) }
+            }
+        }
+        if (!style.isFullyLoaded) return@LaunchedEffect
+        fadeTo(0f, 100)
+        if (!style.isFullyLoaded) return@LaunchedEffect
         for (band in TrackBand.entries) {
             if (band == TrackBand.MIDDLE) continue
             val id = "workout-${band.name}"
@@ -91,13 +106,14 @@ internal fun TrackColors(style: Style?, overlay: WorkoutOverlay) {
             else if (source != null) source.setGeoJson(line)
             else style.addColorLayer(context, id, band, line)
         }
+        if (geometry.isNotEmpty()) fadeTo(1f, 180)
     }
 }
 
 private fun Style.addColorLayer(context: Context, id: String, band: TrackBand, line: MultiLineString) {
     addSource(GeoJsonSource(id, line))
     addLayerBelow(LineLayer(id, id).withProperties(
-        lineColor(context.getColor(band.color)), lineWidth(4f), lineCap(Property.LINE_CAP_ROUND),
+        lineColor(context.getColor(band.color)), lineOpacity(0f), lineWidth(4f), lineCap(Property.LINE_CAP_ROUND),
         lineJoin(Property.LINE_JOIN_ROUND),
     ), "current-position")
 }

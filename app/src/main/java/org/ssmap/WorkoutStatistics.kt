@@ -1,6 +1,12 @@
 package org.ssmap
 
+import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +26,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,7 +39,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -104,6 +115,20 @@ private fun WorkoutGraphs(overlay: WorkoutOverlay, hasAltitude: Boolean, hasSpee
     var byTime by rememberSaveable(workout.id) { mutableStateOf(!replay.constantSpeed && workout.distanceMeters == 0.0) }
     var target by rememberSaveable(workout.id) { mutableStateOf<Double?>(null) }
     var expanded by rememberSaveable(workout.id) { mutableStateOf(false) }
+    val view = LocalView.current
+    val feedback = remember(overlay, byTime, overlay.showPins) {
+        LandmarkFeedback(overlay.data.landmarks.values.map { replay.axis(it, byTime) })
+    }
+    var destination by remember(replay, byTime, expanded) { mutableStateOf<Double?>(null) }
+    LaunchedEffect(destination) {
+        val to = destination ?: return@LaunchedEffect
+        val from = target ?: to
+        animate(0f, 1f, animationSpec = tween(140)) { progress, _ ->
+            target = from + (to - from) * progress
+        }
+        target = to
+        destination = null
+    }
     val selected = target?.let { replay.selectionAt(it, byTime) }
     val axis = workout.activeMillis.takeIf { byTime }
     val axes: @Composable () -> Unit = {
@@ -122,7 +147,19 @@ private fun WorkoutGraphs(overlay: WorkoutOverlay, hasAltitude: Boolean, hasSpee
         for (altitude in listOf(!running, running)) {
             if (altitude && !hasAltitude || !altitude && !hasSpeed) continue
             WorkoutChart(replay, axis, altitude, average.takeUnless { altitude }, running && !altitude,
-                target, selected, height, onSeek = { target = it },
+                target, selected, height, onSeek = { position, end, dragging, start ->
+                    if (overlay.showPins && replay.selectionAt(position, byTime) != null &&
+                        feedback.entered(position, end)) {
+                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    }
+                    if (dragging) {
+                        destination = null
+                        target = position
+                    } else {
+                        if (target == null) target = start
+                        destination = position
+                    }
+                },
                 onExpand = {
                     target = it
                     expanded = true
@@ -140,7 +177,7 @@ private fun WorkoutGraphs(overlay: WorkoutOverlay, hasAltitude: Boolean, hasSpee
 @Composable
 private fun WorkoutChart(
     replay: WorkoutReplay, activeMillis: Long?, altitude: Boolean, average: Double?, running: Boolean,
-    cursor: Double?, selection: ChartSelection?, analysisHeight: Dp?, onSeek: (Double) -> Unit, onExpand: (Double) -> Unit,
+    cursor: Double?, selection: ChartSelection?, analysisHeight: Dp?, onSeek: (Double, Double, Boolean, Double) -> Unit, onExpand: (Double) -> Unit,
 ) {
     // Faster paces belong at the top of the chart.
     fun ordinate(speed: Double?) = if (running) speed?.takeIf { it > 0 }?.let { -1000 / it } else speed
@@ -209,6 +246,14 @@ private fun WorkoutChart(
             if (end <= 0) return@Column
             val top = maxOf(high, mean ?: high)
             val bottom = minOf(low, mean ?: low, top - 1.0)
+            val interactions = remember { MutableInteractionSource() }
+            val dragging = interactions.collectIsDraggedAsState()
+            val reveal = remember(replay, byTime) { Animatable(if (cursor == null) 0f else 1f) }
+            var appeared by remember(reveal) { mutableStateOf(false) }
+            LaunchedEffect(reveal, appeared, cursor != null) {
+                if (cursor != null) reveal.snapTo(1f)
+                else if (appeared) reveal.animateTo(1f, tween(480))
+            }
             val plot = remember(replay, end, byTime, ink, colors, mean, running, height) {
                 Modifier.fillMaxWidth().height(height).drawWithCache {
                     val range = top - bottom
@@ -221,11 +266,15 @@ private fun WorkoutChart(
                             val h = size.height * (0.08f + i * 0.21f)
                             drawLine(colors.outlineVariant, Offset(0f, h), Offset(size.width, h))
                         }
-                        drawPath(area, ink.copy(alpha = 0.13f))
-                        drawPath(line, ink, style = Stroke(2.dp.toPx()))
+                        clipRect(right = size.width * reveal.value) {
+                            drawPath(area, ink.copy(alpha = 0.13f))
+                            drawPath(line, ink, style = Stroke(2.dp.toPx()))
+                        }
                         if (mean != null) drawLine(colors.onSurfaceVariant, Offset(0f, y(mean)),
                             Offset(size.width, y(mean)), 1.dp.toPx(), pathEffect = dash)
-                        drawCircle(ink, 4.dp.toPx(), Offset(x(peak), y(high)))
+                        if (x(peak) <= size.width * reveal.value) {
+                            drawCircle(ink, 4.dp.toPx(), Offset(x(peak), y(high)))
+                        }
                     }
                 }
             }
@@ -239,11 +288,15 @@ private fun WorkoutChart(
                     }
                 }
                 Column(Modifier.weight(1f)) {
-                    Slider((target / end).toFloat(), { onSeek(it * end) }, Modifier.fillMaxWidth().semantics {
+                    Slider((target / end).toFloat(), { onSeek(it * end, end, dragging.value, target) }, Modifier.fillMaxWidth().semantics {
                         contentDescription = title
                         stateDescription = reading
-                    }, thumb = { Box(Modifier.width(2.dp).height(height).background(ink)) },
-                        track = { Box(plot) })
+                    }, interactionSource = interactions, thumb = { Box(Modifier.width(2.dp).height(height).background(ink)) },
+                        track = {
+                            Box(if (appeared) plot else plot.onGloballyPositioned {
+                                if (it.boundsInWindow().height > 0f) appeared = true
+                            })
+                        })
                     if (!short) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(axisLabel(0.0), style = tick)
                         Text(axisLabel(end), style = tick)

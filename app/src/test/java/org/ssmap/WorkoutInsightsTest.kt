@@ -6,6 +6,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WorkoutInsightsTest {
+    @Test
+    fun landmarkTicksIgnoreJitterAndHandleDirectJumpsBetweenPins() {
+        val feedback = LandmarkFeedback(listOf(0.0, 500.0, 500.0, 1000.0))
+        assertFalse(feedback.entered(480.0, 1000.0))
+        assertTrue(feedback.entered(495.0, 1000.0))
+        assertFalse(feedback.entered(511.0, 1000.0))
+        assertFalse(feedback.entered(500.0, 1000.0))
+        assertTrue(feedback.entered(1000.0, 1000.0))
+        assertFalse(feedback.entered(970.0, 1000.0))
+        assertTrue(feedback.entered(999.0, 1000.0))
+    }
+
     private fun point(x: Int, t: Long, altitude: Double?, speed: Double? = null, segment: Int = 0) =
         TrackPoint(workoutId = 1, segment = segment, recordedAt = t, activeMillis = t, latitude = 0.0,
             longitude = Math.toDegrees(x / 6371000.0), altitudeMeters = altitude, accuracyMeters = 0f,

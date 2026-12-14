@@ -1,6 +1,7 @@
 package org.ssmap
 
 import org.maplibre.geojson.Point
+import kotlin.math.abs
 
 internal enum class TrackMode(val label: Int) {
     ROUTE(R.string.track_plain),
@@ -158,5 +159,16 @@ internal class WorkoutInsights(val workout: Workout, val replay: WorkoutReplay) 
             current = next
         }
         return lines
+    }
+}
+
+// Use a wider exit threshold so finger jitter around a pin does not repeat the tick.
+internal class LandmarkFeedback(private val positions: List<Double>) {
+    private var last: Double? = null
+
+    fun entered(position: Double, end: Double): Boolean {
+        if (last?.let { abs(position - it) <= end * 0.015 } == true) return false
+        last = positions.minByOrNull { abs(position - it) }?.takeIf { abs(position - it) <= end * 0.0075 }
+        return last != null
     }
 }

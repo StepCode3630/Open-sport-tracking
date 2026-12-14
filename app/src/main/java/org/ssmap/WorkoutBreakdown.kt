@@ -1,5 +1,12 @@
 package org.ssmap
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,10 +63,15 @@ private fun BreakdownSection(title: Int, content: @Composable () -> Unit) {
                 .clickable(role = Role.Button) { expanded = !expanded }.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.rotate(if (expanded) 90f else 0f))
+                val angle by animateFloatAsState(if (expanded) 90f else 0f, tween(200), label = "Section chevron")
+                Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.rotate(angle))
             }
-            if (expanded) Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+            AnimatedVisibility(expanded,
+                enter = expandVertically(tween(200), expandFrom = Alignment.Top) + fadeIn(tween(160)),
+                exit = shrinkVertically(tween(200), shrinkTowards = Alignment.Top) + fadeOut(tween(120))) {
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+            }
         }
     }
 }

@@ -11,7 +11,7 @@ internal enum class TrackMode(val label: Int) {
 }
 
 internal enum class TrackBand(val color: Int) {
-    LOW(R.color.track_blue), MIDDLE(R.color.golden_bronze), HIGH(R.color.track_orange), UNKNOWN(R.color.track_unknown)
+    LOW(R.color.wisteria_blue), MIDDLE(R.color.sunflower_gold), HIGH(R.color.strawberry_red), UNKNOWN(R.color.platinum)
 }
 
 internal enum class Landmark(val label: Int) {

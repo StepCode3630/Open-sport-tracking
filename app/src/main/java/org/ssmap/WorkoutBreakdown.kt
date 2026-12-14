@@ -38,7 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -207,7 +206,7 @@ private fun TerrainSummary(data: WorkoutInsights) {
     Row(Modifier.fillMaxWidth().clip(CircleShape)) {
         for ((band, _) in parts) {
             val fraction = data.terrain.getValue(band) / total
-            if (fraction > 0) Box(Modifier.weight(fraction.toFloat()).height(14.dp).background(colorResource(band.color)))
+            if (fraction > 0) Box(Modifier.weight(fraction.toFloat()).height(14.dp).background(band.chartColor()))
         }
     }
     for ((band, label) in parts) {
@@ -236,7 +235,7 @@ private fun SpeedSummary(data: WorkoutInsights) {
             }
             Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant)) {
                 Box(Modifier.fillMaxWidth(fraction.toFloat()).height(8.dp)
-                    .background(colorResource(band?.color ?: R.color.golden_bronze), CircleShape))
+                    .background((band ?: TrackBand.MIDDLE).chartColor(), CircleShape))
             }
         }
     }

@@ -168,8 +168,8 @@
     <string name="replay_steepest">Pente maximale</string>
     <string name="replay_line">Couleur du tracé parcouru</string>
     <string name="replay_gold">Doré</string>
-    <string name="replay_speed_key">Bleu sous 80 % de la vitesse moyenne, orange au-dessus de 120 %. Doré entre les deux ou sans mesure.</string>
-    <string name="replay_grade_key">Bleu en descente (moins de −3 %). Orange en montée (plus de +3 %). Doré entre les deux ou sans mesure.</string>
+    <string formatted="false" name="replay_speed_key">Bleu sous 80 % de la vitesse moyenne, rouge au-dessus de 120 %. Doré entre les deux ou sans mesure.</string>
+    <string formatted="false" name="replay_grade_key">Bleu en descente (moins de −3 %). Rouge en montée (plus de +3 %). Doré entre les deux ou sans mesure.</string>
     <string name="video_title">Vidéo du parcours</string>
     <string name="video_fast">Rapide</string>
     <string name="video_balanced">Équilibré</string>

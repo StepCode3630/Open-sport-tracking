@@ -36,8 +36,8 @@ private const val MEMORY_PINS = "workout-memories"
 internal fun Style.addMemoryPins(context: Context) {
     addSource(GeoJsonSource(MEMORY_PINS))
     addLayerBelow(CircleLayer(MEMORY_PINS, MEMORY_PINS).withProperties(
-        circleColor(context.getColor(R.color.jet_black)), circleRadius(9f),
-        circleStrokeColor(context.getColor(R.color.golden_bronze)), circleStrokeWidth(3f),
+        circleColor(context.getColor(R.color.prussian_blue)), circleRadius(9f),
+        circleStrokeColor(context.getColor(R.color.sunflower_gold)), circleStrokeWidth(3f),
     ), "current-position")
 }
 

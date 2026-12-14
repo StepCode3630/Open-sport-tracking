@@ -200,8 +200,8 @@ internal fun TrackerScreen(
                     AppTab.PROFILE -> null
                 }
                 val targetBackdrop = when (signal) {
-                    true -> colorResource(R.color.golden_bronze)
-                    false -> colorResource(R.color.jet_black)
+                    true -> colorResource(R.color.sunflower_gold)
+                    false -> colorResource(R.color.prussian_blue)
                     null -> Color.Transparent
                 }
                 var lastSignal by remember { mutableStateOf(false) }

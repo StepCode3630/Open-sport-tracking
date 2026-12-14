@@ -1,6 +1,6 @@
 html, body {
   margin: 0;
-  background: #e5e5e5;
+  background: var(--platinum);
 }
 
 #map, #trace {
@@ -22,8 +22,8 @@ html, body {
   margin: 0;
   padding: 6px 10px;
   border-radius: 6px;
-  background: #fff;
-  color: #242f40;
+  background: var(--platinum);
+  color: var(--prussian-blue);
   font: 14px system-ui, sans-serif;
 }
 
@@ -42,8 +42,8 @@ html, body {
 }
 
 .dark body, .dark #status {
-  background: #242f40;
-  color: #fff;
+  background: var(--prussian-blue);
+  color: var(--platinum);
 }
 
 #retry {
@@ -57,12 +57,12 @@ html, body {
 }
 
 .dark .maplibregl-ctrl-attrib {
-  background-color: #242f40;
-  color: #fff;
+  background-color: var(--prussian-blue);
+  color: var(--platinum);
 }
 
 .dark .maplibregl-ctrl-attrib a {
-  color: #fff;
+  color: var(--platinum);
 }
 
 .dark .maplibregl-ctrl-attrib-button {

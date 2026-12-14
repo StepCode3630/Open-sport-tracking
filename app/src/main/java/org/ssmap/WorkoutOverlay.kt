@@ -134,9 +134,9 @@ private fun Landmark.label(data: WorkoutInsights): String {
 
 @Composable
 private fun Badge(index: Int, modifier: Modifier = Modifier) {
-    Box(modifier.size(22.dp).background(colorResource(R.color.jet_black), CircleShape)
-        .border(2.dp, colorResource(R.color.white), CircleShape), contentAlignment = Alignment.Center) {
-        Text(index.toString(), color = colorResource(R.color.white), style = MaterialTheme.typography.labelSmall)
+    Box(modifier.size(22.dp).background(colorResource(R.color.prussian_blue), CircleShape)
+        .border(2.dp, colorResource(R.color.platinum), CircleShape), contentAlignment = Alignment.Center) {
+        Text(index.toString(), color = colorResource(R.color.platinum), style = MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -218,9 +218,15 @@ internal fun LandmarkPins(map: MapLibreMap, overlay: WorkoutOverlay, cursor: Lat
 }
 
 @Composable
+internal fun TrackBand.chartColor() = if (this == TrackBand.UNKNOWN) {
+    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+} else colorResource(color)
+
+@Composable
 internal fun BandLabel(band: TrackBand, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Box(Modifier.size(10.dp).background(colorResource(band.color), CircleShape))
+        Box(Modifier.size(10.dp).background(band.chartColor(), CircleShape)
+            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
         Text(label, style = MaterialTheme.typography.labelMedium)
     }
 }

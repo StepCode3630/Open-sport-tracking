@@ -130,7 +130,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                 mapError = true
                 if (!mapReady) {
                     map?.setStyle(Style.Builder().fromJson(
-                        """{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"#e5e5e5"}}]}""",
+                        """{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"#${activity.rgbHex(R.color.platinum)}"}}]}""",
                     ), ::onStyleLoaded)
                 }
             }

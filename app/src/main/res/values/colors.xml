@@ -1,10 +1,7 @@
 <resources>
-    <color name="graphite">#363636</color>
-    <color name="jet_black">#242F40</color>
-    <color name="golden_bronze">#CCA43B</color>
-    <color name="alabaster_grey">#E5E5E5</color>
-    <color name="white">#FFFFFF</color>
-    <color name="track_blue">#55BCF5</color>
-    <color name="track_orange">#FF7945</color>
-    <color name="track_unknown">#ACB2BD</color>
+    <color name="wisteria_blue">#98A6D4</color>
+    <color name="prussian_blue">#142339</color>
+    <color name="sunflower_gold">#E5B02B</color>
+    <color name="strawberry_red">#E83C3C</color>
+    <color name="platinum">#EFEFEF</color>
 </resources>

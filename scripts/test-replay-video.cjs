@@ -10,7 +10,15 @@ const overview = [7, 47];
 const metrics = ['24,8 km/h', 'D+ 498 m', '12,52 km'];
 const settings = { title: 'Vélo', distance: metrics[2], date: '12 décembre', summary: metrics };
 const decoded = [];
-const location = { search: '' };
+const colors = fs.readFileSync(path.join(__dirname, '../app/src/main/res/values/colors.xml'), 'utf8');
+const palette = new URLSearchParams();
+const expectedCss = {};
+for (const [, resource, rgb] of colors.matchAll(/<color name="(\w+)">#([0-9A-F]{6})<\/color>/gi)) {
+  const name = resource.replaceAll('_', '-');
+  palette.set(name, rgb.toLowerCase());
+  expectedCss['--' + name] = '#' + rgb.toLowerCase();
+}
+const location = { search: '?' + palette };
 const css = {};
 let camera, capture, idle, ratio, padding, text, images, result;
 let sourcesReady = true;
@@ -73,6 +81,8 @@ const context = vm.createContext({
 });
 const source = path.join(__dirname, '../app/src/main/assets/replay/replay.js');
 vm.runInContext(fs.readFileSync(source, 'utf8'), context);
+assert.equal(palette.size, 5);
+assert.deepEqual(css, expectedCss);
 vm.runInContext('map = testMap; ready = true; pitch = 62; routeData = { video: settings }', context);
 
 async function frame(data = {}, ahead = point, section = 1, size = [720, 1280]) {
@@ -159,7 +169,7 @@ async function check() {
       await draw({ memory: { ...memory, id: 99 } });
       assert.equal(images.length, 0);
       context.window.finishVideo();
-      assert.deepEqual(css, {});
+      assert.deepEqual(css, expectedCss);
     }
   }
   settings.overhead = true;

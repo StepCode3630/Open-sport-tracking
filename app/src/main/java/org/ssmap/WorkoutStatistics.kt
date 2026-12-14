@@ -36,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -44,6 +43,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -202,9 +202,8 @@ private fun WorkoutChart(
     })
     val colors = MaterialTheme.colorScheme
     val dark = isSystemInDarkTheme()
-    val ink = if (altitude) {
-        if (dark) colors.primary else Color(0xFF916600)
-    } else if (dark) Color(0xFF80CAFF) else Color(0xFF0065A3)
+    val ink = colorResource(if (altitude) R.color.sunflower_gold else R.color.wisteria_blue)
+    val readingColor = if (dark) ink else colors.onSurface
     @Composable fun axisLabel(x: Double) = if (byTime) duration(x.roundToLong()) else distance(x)
     @Composable fun valueLabel(value: Double?) = when {
         altitude -> elevation(value)
@@ -226,7 +225,7 @@ private fun WorkoutChart(
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(if (altitude) stringResource(R.string.replay_height) else title,
                         style = MaterialTheme.typography.titleSmall)
-                    Text(valueLabel(selected), color = ink, style = MaterialTheme.typography.titleSmall)
+                    Text(valueLabel(selected), color = readingColor, style = MaterialTheme.typography.titleSmall)
                 }
             } else {
                 Heading(title, compact = true)
@@ -237,7 +236,7 @@ private fun WorkoutChart(
                         if (running) R.string.fastest_pace else R.string.maximum_speed, valueLabel(high))
                 }
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(reading, Modifier.align(Alignment.CenterVertically), color = ink, style = MaterialTheme.typography.labelLarge)
+                    Text(reading, Modifier.align(Alignment.CenterVertically), color = readingColor, style = MaterialTheme.typography.labelLarge)
                     if (end > 0 && replay.track.segments.isNotEmpty()) {
                         TextButton({ onExpand(target) }) { Text(stringResource(R.string.analyze_workout)) }
                     }
@@ -268,11 +267,13 @@ private fun WorkoutChart(
                         }
                         clipRect(right = size.width * reveal.value) {
                             drawPath(area, ink.copy(alpha = 0.13f))
+                            if (!dark) drawPath(line, colors.onSurface, style = Stroke(4.dp.toPx()))
                             drawPath(line, ink, style = Stroke(2.dp.toPx()))
                         }
                         if (mean != null) drawLine(colors.onSurfaceVariant, Offset(0f, y(mean)),
                             Offset(size.width, y(mean)), 1.dp.toPx(), pathEffect = dash)
                         if (x(peak) <= size.width * reveal.value) {
+                            if (!dark) drawCircle(colors.onSurface, 5.dp.toPx(), Offset(x(peak), y(high)))
                             drawCircle(ink, 4.dp.toPx(), Offset(x(peak), y(high)))
                         }
                     }
@@ -291,7 +292,7 @@ private fun WorkoutChart(
                     Slider((target / end).toFloat(), { onSeek(it * end, end, dragging.value, target) }, Modifier.fillMaxWidth().semantics {
                         contentDescription = title
                         stateDescription = reading
-                    }, interactionSource = interactions, thumb = { Box(Modifier.width(2.dp).height(height).background(ink)) },
+                    }, interactionSource = interactions, thumb = { Box(Modifier.width(2.dp).height(height).background(readingColor)) },
                         track = {
                             Box(if (appeared) plot else plot.onGloballyPositioned {
                                 if (it.boundsInWindow().height > 0f) appeared = true

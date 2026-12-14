@@ -112,7 +112,7 @@ internal fun WorkoutMap(
     }
     var failedBasemap by remember { mutableStateOf(false) }
     val showBasemap = useBasemap && !failedBasemap
-    val background = if (isSystemInDarkTheme()) "#242F40" else "#E5E5E5"
+    val background = "#" + context.rgbHex(if (isSystemInDarkTheme()) R.color.prussian_blue else R.color.platinum)
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember(context) { trackMapView(context).apply { onCreate(null) } }
@@ -224,12 +224,12 @@ internal fun WorkoutMap(
                         onClick = onOpenReplay,
                         modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp).size(48.dp),
                         shape = CircleShape, shadowElevation = 4.dp,
-                        color = colorResource(R.color.golden_bronze),
+                        color = colorResource(R.color.sunflower_gold),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(painterResource(R.drawable.ic_replay_play),
                                 stringResource(if (constantSpeedReplay) R.string.flyover_open else R.string.replay_open),
-                                tint = colorResource(R.color.jet_black))
+                                tint = colorResource(R.color.prussian_blue))
                         }
                     }
                 }

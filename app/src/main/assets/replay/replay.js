@@ -6,6 +6,19 @@ let map;
 let current;
 let progress = 0;
 const params = new URLSearchParams(location.search);
+// Android supplies the same palette to the controls and the interactive trace.
+function paletteColor(name) {
+  const rgb = params.get(name);
+  if (!rgb) return;
+  const value = '#' + rgb;
+  document.documentElement.style.setProperty('--' + name, value);
+  return value;
+}
+const prussianBlue = paletteColor('prussian-blue');
+const platinum = paletteColor('platinum');
+const sunflowerGold = paletteColor('sunflower-gold');
+const wisteriaBlue = paletteColor('wisteria-blue');
+const strawberryRed = paletteColor('strawberry-red');
 const dark = params.get('dark') === '1';
 const exporting = params.get('export') === 'true';
 document.documentElement.classList.toggle('dark', dark);
@@ -253,28 +266,30 @@ function drawTrace(chunks) {
   }
   pen.lineCap = 'round';
   pen.lineJoin = 'round';
-  pen.strokeStyle = video ? '#242f40' : '#101925';
+  pen.strokeStyle = video ? '#242f40' : prussianBlue;
   const thickness = video?.settings.thickness ?? 4;
   pen.lineWidth = thickness + (video ? 3 : 4);
   pen.stroke(route);
   pen.lineWidth = thickness;
-  pen.strokeStyle = '#e5e5e5';
+  pen.strokeStyle = video ? '#e5e5e5' : platinum;
   pen.stroke(route);
-  pen.strokeStyle = video?.settings.color ?? (dark ? '#ffce54' : '#cca43b');
+  pen.strokeStyle = video?.settings.color ?? (video ? (dark ? '#ffce54' : '#cca43b') : sunflowerGold);
   pen.stroke(completed);
   if (bands) {
-    pen.strokeStyle = '#55bcf5';
+    pen.strokeStyle = video ? '#55bcf5' : wisteriaBlue;
     pen.stroke(slow);
-    pen.strokeStyle = '#ff7945';
+    pen.strokeStyle = video ? '#ff7945' : strawberryRed;
     pen.stroke(fast);
   }
 
   const start = map.project(chunks[0].points[0]);
   const last = chunks[chunks.length - 1].points;
   const finish = map.project(last[last.length - 1]);
-  drawDot(start, 10, video ? '#fff' : '#59e3b4', '#242f40');
-  drawFinish(finish);
-  drawDot(position, 7, '#242f40', '#fff');
+  const outline = video ? '#242f40' : prussianBlue;
+  const light = video ? '#fff' : platinum;
+  drawDot(start, 10, video ? light : wisteriaBlue, outline);
+  drawFinish(finish, outline, light);
+  drawDot(position, 7, outline, light);
 }
 
 function drawDot({ x, y }, radius, fill, outline) {
@@ -287,16 +302,16 @@ function drawDot({ x, y }, radius, fill, outline) {
   pen.stroke();
 }
 
-function drawFinish({ x, y }) {
+function drawFinish({ x, y }, outline, light) {
   if (!video) {
-    pen.fillStyle = '#fff';
+    pen.fillStyle = light;
     pen.fillRect(x - 2, y - 27, 21, 16);
     pen.fillRect(x - 2, y - 11, 5, 11);
   }
-  pen.fillStyle = '#242f40';
+  pen.fillStyle = outline;
   pen.fillRect(x - 1, y - 26, 3, 26);
   pen.fillRect(x, y - 26, 18, 14);
-  pen.fillStyle = '#fff';
+  pen.fillStyle = light;
   for (let row = 0; row < 3; row++) {
     for (let column = row % 2; column < 4; column += 2) {
       pen.fillRect(x + 1 + column * 4, y - 25 + row * 4, 4, 4);

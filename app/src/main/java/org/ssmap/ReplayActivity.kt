@@ -699,7 +699,15 @@ class ReplayActivity : ComponentActivity() {
             }
         }
         val dark = render?.timeline?.settings?.dark ?: (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
-        loadUrl("$REPLAY_URL?motion=${if (render == null && ValueAnimator.areAnimatorsEnabled()) 1 else 0}&dark=${if (dark) 1 else 0}&export=${render != null}")
+        val url = REPLAY_URL.toUri().buildUpon()
+            .appendQueryParameter("motion", if (render == null && ValueAnimator.areAnimatorsEnabled()) "1" else "0")
+            .appendQueryParameter("dark", if (dark) "1" else "0")
+            .appendQueryParameter("export", (render != null).toString())
+        for (id in listOf(R.color.prussian_blue, R.color.platinum, R.color.sunflower_gold,
+            R.color.wisteria_blue, R.color.strawberry_red)) {
+            url.appendQueryParameter(resources.getResourceEntryName(id).replace('_', '-'), context.rgbHex(id))
+        }
+        loadUrl(url.build().toString())
     }
 
     companion object {

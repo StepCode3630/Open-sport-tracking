@@ -30,10 +30,14 @@ const canvas = {
   drawImage(image, x, y, w, h) { images.push({ src: image.src, x, y, w, h }); },
 };
 let overviewPadding;
+const classes = new Set();
 const document = {
   querySelector: () => ({ offsetHeight: 72 }),
   documentElement: {
-    classList: { toggle() {}, add() {}, remove() {} },
+    classList: {
+      toggle(name, enabled) { if (enabled) classes.add(name); else classes.delete(name); },
+      add(name) { classes.add(name); }, remove(name) { classes.delete(name); },
+    },
     style: { setProperty(key, value) { css[key] = value; }, removeProperty(key) { delete css[key]; } },
   },
   getElementById: () => ({ hidden: true, getContext() {} }),
@@ -83,6 +87,12 @@ const source = path.join(__dirname, '../app/src/main/assets/replay/replay.js');
 vm.runInContext(fs.readFileSync(source, 'utf8'), context);
 assert.equal(palette.size, 5);
 assert.deepEqual(css, expectedCss);
+assert.equal(classes.has('dark'), false);
+context.window.setReplayAppearance(true);
+assert.equal(classes.has('dark'), true);
+assert.equal(vm.runInContext('dark', context), false);
+context.window.setReplayAppearance(false);
+assert.equal(classes.has('dark'), false);
 vm.runInContext('map = testMap; ready = true; pitch = 62; routeData = { video: settings }', context);
 
 async function frame(data = {}, ahead = point, section = 1, size = [720, 1280]) {

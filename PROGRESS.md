@@ -2,6 +2,10 @@
 
 Read the [execution plan](docs/replay-plan.md), [product decisions](docs/product-context.md#video-and-memories-beyond-the-prototype) and [export checks](docs/replay-video.md) on resume. Check `git status --short --branch`, recent history, staged and unstaged diffs, new files and test evidence before restarting work. The lead maintains this log on assignment, decisions, interruptions, verification and checkpoints. Use stable task IDs and resume the first unmet dependency.
 
+## Appearance update · 2026-12-14
+
+The appearance work separates the interactive replay controls from the natural terrain style. Export map appearance continues to use the video's saved setting. The debug build, 67 unit tests, Android Lint and simulated replay tests passed. A read-only Pixel emulator showed dark controls over the natural 3D map with a synthetic ride. Physical playback and MP4 rendering remain unverified.
+
 ## Checkpoint · 2026-12-13
 
 The approved foreground implementation is integrated in `3613567` on main. V9 concludes with this documentation checkpoint. No agent, test app or test run remains active. No push. Preserve the pre-existing local changes in `app/build.gradle.kts`, `gradle/wrapper/gradle-wrapper.properties` and `ItineraryPanel.kt`. The clean archive check below does not require those changes.

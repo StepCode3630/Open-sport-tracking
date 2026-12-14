@@ -2,7 +2,6 @@ package org.ssmap
 
 import android.annotation.SuppressLint
 import android.animation.ValueAnimator
-import android.content.res.Configuration
 import android.os.Bundle
 import android.os.SystemClock
 import android.text.format.DateUtils
@@ -218,6 +217,8 @@ class ReplayActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.setBackgroundDrawableResource(
+            if (effectiveDarkAppearance(this)) R.color.prussian_blue else R.color.platinum)
         pendingVideo = savedInstanceState?.getString("pendingVideo")?.takeIf { File(cacheDir, it).exists() }
         previewRadius = savedInstanceState?.getInt("previewRadius") ?: 0
         sharedVideo = savedInstanceState?.getBoolean("sharedVideo") == true
@@ -273,6 +274,10 @@ class ReplayActivity : ComponentActivity() {
         var reload by remember { mutableIntStateOf(0) }
         var webView by remember { mutableStateOf<WebView?>(null) }
         var pageLoaded by remember { mutableStateOf(false) }
+        val darkAppearance = useDarkAppearance()
+        LaunchedEffect(pageLoaded, webView, darkAppearance) {
+            if (pageLoaded) webView?.evaluateJavascript("window.setReplayAppearance($darkAppearance)", null)
+        }
         var mapReady by remember { mutableStateOf(false) }
         var camera by rememberSaveable { mutableStateOf(ReplayCamera.CINEMATIC) }
         var controlsVisible by remember { mutableStateOf(true) }
@@ -698,10 +703,12 @@ class ReplayActivity : ComponentActivity() {
                 onEvent("loaded")
             }
         }
-        val dark = render?.timeline?.settings?.dark ?: (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
+        val dark = render?.timeline?.settings?.dark ?: false
+        val uiDark = render?.timeline?.settings?.dark ?: effectiveDarkAppearance(this@ReplayActivity)
         val url = REPLAY_URL.toUri().buildUpon()
             .appendQueryParameter("motion", if (render == null && ValueAnimator.areAnimatorsEnabled()) "1" else "0")
             .appendQueryParameter("dark", if (dark) "1" else "0")
+            .appendQueryParameter("ui-dark", if (uiDark) "1" else "0")
             .appendQueryParameter("export", (render != null).toString())
         for (id in listOf(R.color.prussian_blue, R.color.platinum, R.color.sunflower_gold,
             R.color.wisteria_blue, R.color.strawberry_red)) {

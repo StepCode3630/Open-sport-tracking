@@ -48,6 +48,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.setBackgroundDrawableResource(
+            if (effectiveDarkAppearance(this)) R.color.prussian_blue else R.color.platinum)
         routeMap.restoreState(savedInstanceState)
         pendingExport = savedInstanceState?.getLong(PENDING_EXPORT)?.takeIf { it > 0 }
         val pendingAction = savedInstanceState?.getString(PENDING_ACTION)

@@ -1,6 +1,7 @@
 package org.ssmap
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
@@ -38,6 +39,15 @@ internal fun useDarkAppearance(): Boolean {
     val system = isSystemInDarkTheme()
     return when (AppearanceSettings.choice) {
         Appearance.SYSTEM -> system
+        Appearance.LIGHT -> false
+        Appearance.DARK -> true
+    }
+}
+
+internal fun effectiveDarkAppearance(context: Context): Boolean {
+    AppearanceSettings.load(context.applicationContext)
+    return when (AppearanceSettings.choice) {
+        Appearance.SYSTEM -> context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         Appearance.LIGHT -> false
         Appearance.DARK -> true
     }

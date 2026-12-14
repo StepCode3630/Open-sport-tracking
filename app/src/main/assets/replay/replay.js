@@ -21,7 +21,10 @@ const wisteriaBlue = paletteColor('wisteria-blue');
 const strawberryRed = paletteColor('strawberry-red');
 const dark = params.get('dark') === '1';
 const exporting = params.get('export') === 'true';
-document.documentElement.classList.toggle('dark', dark);
+window.setReplayAppearance = enabled => {
+  document.documentElement.classList.toggle('dark', enabled);
+};
+window.setReplayAppearance(params.get('ui-dark') === '1');
 const retry = document.getElementById('retry');
 retry.onclick = () => events?.postMessage('retry');
 

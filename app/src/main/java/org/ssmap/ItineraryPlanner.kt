@@ -213,6 +213,10 @@ internal class ItineraryPlanner(
         }
     }
 
+    fun suspendFollow() {
+        following = false
+    }
+
     fun follow() {
         if (preview == null) return
         following = true

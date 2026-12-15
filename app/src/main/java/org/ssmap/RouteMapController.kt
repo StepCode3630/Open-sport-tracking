@@ -51,6 +51,16 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 
+internal enum class MapFocus(val action: Int) {
+    FREE(R.string.route_map_locate), LOCATE(R.string.route_map_follow), FOLLOW(R.string.route_map_suspend);
+
+    fun next() = when (this) {
+        FREE -> LOCATE
+        LOCATE -> FOLLOW
+        FOLLOW -> FREE
+    }
+}
+
 internal class RouteMapController(private val activity: ComponentActivity) : LocationListener {
     private val database get() = (activity.application as TrackingApp).database
     private val offlineMaps get() = (activity.application as TrackingApp).offlineMaps
@@ -63,7 +73,9 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     private var route = emptyList<List<RoutePoint>>()
     private var position: Location? = null
     private var trackingRequested = false
+    private var focus by mutableStateOf(MapFocus.FREE)
     private var centerOnFix = false
+    private var staleFix: Job? = null
     private var frameRoute = true
     private var mapReady by mutableStateOf(false)
     private var routeLoaded by mutableStateOf(false)
@@ -78,8 +90,8 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     private val planner by lazy {
         ItineraryPlanner(
             database.itineraries(), activity.lifecycleScope,
-            activity.getString(R.string.itinerary_gps), onUseGps = { requestPosition(center = false) },
-            onFollow = { requestPosition(center = true) }, onMapChanged = ::updateRoute,
+            activity.getString(R.string.itinerary_gps), onUseGps = { requestPosition(MapFocus.FREE) },
+            onFollow = { requestPosition(MapFocus.FOLLOW) }, onMapChanged = ::updateRoute,
             onFrame = { frameRequest++ },
         )
     }
@@ -91,18 +103,25 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     }
 
     private val permission = activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (hasLocationPermission()) requestPosition(centerOnFix) else message = R.string.location_required
+        if (hasLocationPermission()) requestPosition(focus) else {
+            releaseCamera()
+            message = R.string.location_required
+        }
     }
 
     fun restoreState(state: Bundle?) {
         camera = state?.let { BundleCompat.getParcelable(it, "exploreCamera", CameraPosition::class.java) }
         trackingRequested = state?.getBoolean("exploreLocating") == true
-        frameRoute = camera == null
+        focus = MapFocus.entries.firstOrNull { it.name == state?.getString("mapFocus") } ?: MapFocus.FREE
+        centerOnFix = state?.getBoolean("centerOnFix") == true
+        frameRoute = camera == null && focus == MapFocus.FREE
     }
 
     fun saveState(state: Bundle) {
         state.putParcelable("exploreCamera", map?.cameraPosition ?: camera)
         state.putBoolean("exploreLocating", trackingRequested)
+        state.putString("mapFocus", focus.name)
+        state.putBoolean("centerOnFix", centerOnFix)
     }
 
     @Composable
@@ -129,8 +148,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
 
                 override fun onPause(owner: LifecycleOwner) {
                     locations.removeUpdates(this@RouteMapController)
-                    gpsSignalFound = null
-                    planner.position = null
+                    clearPosition(null)
                     view.onPause()
                 }
 
@@ -148,6 +166,9 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
             view.getMapAsync { readyMap ->
                 map = readyMap
                 camera?.let { readyMap.moveCamera(CameraUpdateFactory.newCameraPosition(it)) }
+                readyMap.addOnCameraMoveStartedListener { reason ->
+                    if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) releaseCamera()
+                }
                 readyMap.addOnMapClickListener { location ->
                     if (planner.picker?.second != EndpointPicker.MAP) false else {
                         planner.select(MapPlace(activity.getString(R.string.itinerary_map_point),
@@ -167,8 +188,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                 mapReady = false
                 lifecycle.removeObserver(observer)
                 locations.removeUpdates(this@RouteMapController)
-                gpsSignalFound = null
-                planner.position = null
+                clearPosition(null)
                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) view.onPause()
                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) view.onStop()
                 view.onDestroy()
@@ -186,7 +206,12 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
             downloads = downloads,
             onOpenGpx = { openGpx.launch(arrayOf("*/*")) },
             onMemories = { showMemories = true },
-            onLocate = { requestPosition() },
+            focus = focus,
+            searching = gpsSignalFound == false,
+            onLocate = {
+                val next = focus.next()
+                if (next == MapFocus.FREE) releaseCamera() else requestPosition(next)
+            },
             onDownload = ::downloadViewport,
             onRetryMap = ::loadStyle,
             onViewRegion = { region -> region.definition.bounds?.let(::showBounds) },
@@ -196,9 +221,9 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
             onFrameItinerary = ::frameItinerary,
             onVisitPlace = { place ->
                 planner.select(place)
-                centerOnFix = false
+                releaseCamera()
                 if (!trackingRequested && hasLocationPermission() && locations.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                    requestPosition(center = false)
+                    requestPosition(MapFocus.FREE)
                 }
                 frameRoute = false
                 val target = CameraUpdateFactory.newLatLngZoom(LatLng(place.latitude, place.longitude), place.zoom)
@@ -206,7 +231,6 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
             },
         )
         MapMemories(database, map.takeIf { mapReady }, planner, showMemories, onDismiss = { showMemories = false }) { bounds ->
-            centerOnFix = false
             frameRoute = false
             showBounds(bounds)
         }
@@ -230,7 +254,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
 
     private fun frameItinerary(padding: IntArray) {
         val points = planner.line?.coordinates().orEmpty()
-        if (points.size < 2) return
+        if (points.size < 2 || focus == MapFocus.FOLLOW) return
         val bounds = LatLngBounds.Builder()
         points.forEach { bounds.include(LatLng(it.latitude(), it.longitude())) }
         map?.moveCamera(CameraUpdateFactory.newLatLngBounds(
@@ -305,13 +329,13 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
 
     private fun frameGpx() {
         if (route.isEmpty() || planner.line != null) return
-        centerOnFix = false
         val bounds = LatLngBounds.Builder()
         route.forEach { segment -> segment.forEach { bounds.include(LatLng(it.latitude, it.longitude)) } }
         showBounds(bounds.build())
     }
 
     private fun showBounds(bounds: LatLngBounds) {
+        releaseCamera()
         if (bounds.latitudeSpan == 0.0 && bounds.longitudeSpan == 0.0) {
             map?.moveCamera(CameraUpdateFactory.newLatLngZoom(bounds.center, 15.0))
         } else {
@@ -331,14 +355,24 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
         offlineMaps.download(readyMap.projection.visibleRegion.latLngBounds, activity.resources.displayMetrics.density)
     }
 
-    private fun requestPosition(center: Boolean = true) {
+    private fun releaseCamera() {
+        focus = MapFocus.FREE
+        centerOnFix = false
+        planner.suspendFollow()
+    }
+
+    private fun requestPosition(mode: MapFocus) {
         trackingRequested = true
-        centerOnFix = center
+        focus = mode
+        centerOnFix = mode != MapFocus.FREE
+        if (centerOnFix) frameRoute = false
         if (!hasLocationPermission()) {
             permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         } else if (!locations.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
             message = R.string.location_disabled
             activity.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+        } else if (gpsSignalFound == true) {
+            position?.let(::updatePosition)
         } else {
             startLocating()
         }
@@ -346,13 +380,14 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
 
     @SuppressLint("MissingPermission")
     private fun startLocating() {
-        if (!hasLocationPermission() || !locations.isProviderEnabled(LocationManager.GPS_PROVIDER)) return
+        if (!hasLocationPermission() || !locations.isProviderEnabled(LocationManager.GPS_PROVIDER)) return releaseCamera()
         try {
             locations.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1_000L, 0f, this, Looper.getMainLooper())
-            message = null
+            if (message == R.string.location_disabled || message == R.string.location_required) message = null
             gpsSignalFound = false
         } catch (_: SecurityException) {
-            gpsSignalFound = null
+            releaseCamera()
+            clearPosition(null)
             message = R.string.location_required
         }
     }
@@ -365,19 +400,25 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
         planner.position = Point.fromLngLat(location.longitude, location.latitude)
         gpsSignalFound = true
         updatePosition(location)
-        if (centerOnFix && mapReady) {
-            centerOnFix = false
-            val target = CameraUpdateFactory.newLatLngZoom(LatLng(location.latitude, location.longitude), 15.0)
-            if (ValueAnimator.areAnimatorsEnabled()) map?.animateCamera(target, 700) else map?.moveCamera(target)
+        staleFix?.cancel()
+        staleFix = activity.lifecycleScope.launch {
+            delay(15_000)
+            clearPosition(false)
         }
+    }
+
+    private fun clearPosition(signal: Boolean?) {
+        staleFix?.cancel()
+        gpsSignalFound = signal
+        position = null
+        planner.position = null
+        map?.style?.drawPosition(null)
     }
 
     override fun onProviderDisabled(provider: String) {
         message = R.string.location_disabled
-        gpsSignalFound = null
-        position = null
-        planner.position = null
-        map?.style?.drawPosition(null)
+        releaseCamera()
+        clearPosition(null)
     }
 
     override fun onProviderEnabled(provider: String) {
@@ -388,6 +429,15 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     }
 
     private fun updatePosition(location: Location) {
-        map?.style?.drawPosition(Point.fromLngLat(location.longitude, location.latitude))
+        val ready = map?.takeIf { mapReady } ?: return
+        ready.style?.drawPosition(Point.fromLngLat(location.longitude, location.latitude))
+        val point = LatLng(location.latitude, location.longitude)
+        if (centerOnFix) {
+            centerOnFix = false
+            val target = CameraUpdateFactory.newLatLngZoom(point, maxOf(15.0, ready.cameraPosition.zoom))
+            if (ValueAnimator.areAnimatorsEnabled()) ready.animateCamera(target, 700) else ready.moveCamera(target)
+        } else if (focus == MapFocus.FOLLOW) {
+            ready.moveCamera(CameraUpdateFactory.newLatLng(point))
+        }
     }
 }

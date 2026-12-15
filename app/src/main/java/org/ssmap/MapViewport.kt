@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -80,7 +81,7 @@ internal fun BoxScope.MapSystemBarBackgrounds() {
 @Composable
 internal fun MapIconButton(
     icon: Int, label: Int, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
-    floating: Boolean = false,
+    floating: Boolean = false, focus: MapFocus = MapFocus.FREE, searching: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = useDarkAppearance()
@@ -88,10 +89,23 @@ internal fun MapIconButton(
         .border(1.dp, colors.onSurface.copy(alpha = if (dark) 0.20f else 0.10f), CircleShape) else Modifier
     FilledTonalIconButton(onClick = onClick, enabled = enabled, modifier = modifier.size(48.dp).then(edge),
         colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = if (floating && dark) colors.surfaceContainerHigh else colors.surface,
-            contentColor = colors.onSurface,
+            containerColor = when {
+                focus == MapFocus.FOLLOW -> colors.primaryContainer
+                focus == MapFocus.LOCATE -> colorResource(R.color.prussian_blue)
+                floating && dark -> colors.surfaceContainerHigh
+                else -> colors.surface
+            },
+            contentColor = when (focus) {
+                MapFocus.FOLLOW -> colors.onPrimaryContainer
+                MapFocus.LOCATE -> colors.primaryContainer
+                MapFocus.FREE -> colors.onSurface
+            },
         )) {
-        Icon(painterResource(icon), stringResource(label), Modifier.size(24.dp))
+        Box(contentAlignment = Alignment.Center) {
+            Icon(painterResource(icon), stringResource(label), Modifier.size(24.dp))
+            if (searching) CircularProgressIndicator(Modifier.size(34.dp), strokeWidth = 2.dp,
+                color = androidx.compose.material3.LocalContentColor.current)
+        }
     }
 }
 

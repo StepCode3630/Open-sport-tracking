@@ -119,6 +119,8 @@
     <string name="recording_error">Une erreur a interrompu l’enregistrement. Vérifie l’espace disponible, puis réessaie.</string>
     <string name="settings">Paramètres</string>
     <string name="dismiss">Fermer</string>
+    <string name="route_map_follow">Suivre ma position</string>
+    <string name="route_map_suspend">Suspendre le suivi de ma position</string>
     <string name="route_map_locate">Me localiser</string>
     <string name="gpx_open">Ouvrir un GPX</string>
     <string name="gpx_frame">Voir tout le parcours GPX</string>

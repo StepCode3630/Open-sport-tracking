@@ -64,6 +64,8 @@ internal fun RouteMapScreen(
     downloads: OfflineMapsState,
     onOpenGpx: () -> Unit,
     onMemories: () -> Unit,
+    focus: MapFocus,
+    searching: Boolean,
     onLocate: () -> Unit,
     onDownload: () -> Unit,
     onRetryMap: () -> Unit,
@@ -159,7 +161,8 @@ internal fun RouteMapScreen(
                 if (canFrameGpx) {
                     MapIconButton(R.drawable.ic_fit_route, R.string.gpx_frame, onFrameGpx, floating = true)
                 }
-                MapIconButton(R.drawable.ic_locate, R.string.route_map_locate, onLocate, floating = true)
+                MapIconButton(R.drawable.ic_locate, focus.action, onLocate, floating = true,
+                    focus = focus, searching = searching)
                 if (panelVisible) {
                     ItineraryPanel(planner, Modifier.fillMaxWidth().heightIn(max = panelMaxHeight)
                         .onSizeChanged { panelHeight = it.height })

@@ -35,6 +35,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.maplibre.android.camera.CameraPosition
@@ -65,6 +67,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     private var frameRoute = true
     private var mapReady by mutableStateOf(false)
     private var routeLoaded by mutableStateOf(false)
+    private var confirmation: Job? = null
     private var readingRoute by mutableStateOf(true)
     private var mapError by mutableStateOf(false)
     private var frameRequest by mutableIntStateOf(0)
@@ -175,7 +178,8 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
             mapView = view,
             insets = insets,
             mapReady = mapReady,
-            routeLoaded = routeLoaded,
+            canFrameGpx = routeLoaded && mapReady && !planner.isOpen,
+            onFrameGpx = ::frameGpx,
             readingRoute = readingRoute,
             message = message,
             mapError = mapError,
@@ -264,6 +268,12 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                 if (uri != null) {
                     planner.close()
                     frameRoute = true
+                    confirmation?.cancel()
+                    message = R.string.gpx_loaded
+                    confirmation = activity.lifecycleScope.launch {
+                        delay(3_000)
+                        if (message == R.string.gpx_loaded) message = null
+                    }
                 }
                 updateRoute()
             } catch (_: IllegalArgumentException) {
@@ -289,10 +299,16 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
         })
         if (itinerary == null && frameRoute && route.isNotEmpty()) {
             frameRoute = false
-            val bounds = LatLngBounds.Builder()
-            route.forEach { segment -> segment.forEach { bounds.include(LatLng(it.latitude, it.longitude)) } }
-            showBounds(bounds.build())
+            frameGpx()
         }
+    }
+
+    private fun frameGpx() {
+        if (route.isEmpty() || planner.line != null) return
+        centerOnFix = false
+        val bounds = LatLngBounds.Builder()
+        route.forEach { segment -> segment.forEach { bounds.include(LatLng(it.latitude, it.longitude)) } }
+        showBounds(bounds.build())
     }
 
     private fun showBounds(bounds: LatLngBounds) {

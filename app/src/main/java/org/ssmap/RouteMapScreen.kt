@@ -56,7 +56,8 @@ internal fun RouteMapScreen(
     mapView: MapView,
     insets: PaddingValues,
     mapReady: Boolean,
-    routeLoaded: Boolean,
+    canFrameGpx: Boolean,
+    onFrameGpx: () -> Unit,
     readingRoute: Boolean,
     message: Int?,
     mapError: Boolean,
@@ -124,7 +125,7 @@ internal fun RouteMapScreen(
                         }
                     }
                 }
-                val status = message ?: downloads.message ?: R.string.gpx_loaded.takeIf { routeLoaded }
+                val status = message ?: downloads.message
                 if (mapError || status != null || downloads.downloading) {
                     Surface(shape = MaterialTheme.shapes.medium, shadowElevation = 2.dp) {
                         Column(Modifier.heightIn(max = 144.dp).verticalScroll(rememberScrollState()).padding(12.dp),
@@ -155,6 +156,9 @@ internal fun RouteMapScreen(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (canFrameGpx) {
+                    MapIconButton(R.drawable.ic_fit_route, R.string.gpx_frame, onFrameGpx, floating = true)
+                }
                 MapIconButton(R.drawable.ic_locate, R.string.route_map_locate, onLocate, floating = true)
                 if (panelVisible) {
                     ItineraryPanel(planner, Modifier.fillMaxWidth().heightIn(max = panelMaxHeight)

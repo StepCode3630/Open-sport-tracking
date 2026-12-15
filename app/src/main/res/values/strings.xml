@@ -121,6 +121,7 @@
     <string name="dismiss">Fermer</string>
     <string name="route_map_locate">Me localiser</string>
     <string name="gpx_open">Ouvrir un GPX</string>
+    <string name="gpx_frame">Voir tout le parcours GPX</string>
     <string name="gpx_loaded">Itinéraire GPX chargé</string>
     <string name="gpx_error">Impossible de lire ce GPX. Choisis un fichier contenant un tracé ou un itinéraire valide.</string>
     <string name="gpx_export">Exporter en GPX</string>

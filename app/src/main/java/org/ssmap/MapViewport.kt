@@ -99,8 +99,8 @@ internal fun MapIconButton(
 internal fun GpsSignalBanner(found: Boolean) {
     val foreground = colorResource(if (found) R.color.prussian_blue else R.color.platinum)
     Row(
-        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
-            .padding(horizontal = 24.dp, vertical = 12.dp),
+        modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {

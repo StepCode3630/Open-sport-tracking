@@ -16,6 +16,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -211,18 +213,24 @@ internal fun TrackerScreen(
                 val backdrop by animateColorAsState(targetBackdrop, animationSpec = tween(220), label = "gps banner color")
                 val navigationShape = RoundedCornerShape(40.dp)
                 val barModifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 16.dp).widthIn(max = 500.dp)
-                    .clip(navigationShape)
+                val colors = MaterialTheme.colorScheme
+                val dark = useDarkAppearance()
+                val navSize = if (LocalDensity.current.fontScale <= 1.1f) Modifier.height(72.dp) else Modifier
                 Box(Modifier.fillMaxWidth().windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
                     contentAlignment = Alignment.Center) {
-                    Column(barModifier.fillMaxWidth().background(backdrop)) {
+                    Column(barModifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         AnimatedVisibility(visible = signal != null,
                             enter = expandVertically(tween(220)) + fadeIn(tween(150)),
                             exit = shrinkVertically(tween(180)) + fadeOut(tween(120))) {
-                            GpsSignalBanner(signal ?: lastSignal)
+                            Box(Modifier.padding(bottom = 8.dp).clip(navigationShape).background(backdrop)
+                                .border(1.dp, colors.outlineVariant, navigationShape)) {
+                                GpsSignalBanner(signal ?: lastSignal)
+                            }
                         }
                         NavigationBar(
-                            modifier = Modifier.clip(navigationShape),
+                            modifier = navSize.clip(navigationShape)
+                                .border(1.dp, colors.outlineVariant, navigationShape),
                             windowInsets = WindowInsets(0),
                             containerColor = MaterialTheme.colorScheme.surfaceContainer,
                         ) {
@@ -236,7 +244,11 @@ internal fun TrackerScreen(
                                     icon = { Icon(painterResource(item.icon), contentDescription = null) },
                                     label = { Text(stringResource(item.label)) },
                                     colors = NavigationBarItemDefaults.colors(
-                                        indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                        selectedIconColor = colors.primaryContainer,
+                                        selectedTextColor = colors.primary,
+                                        indicatorColor = if (dark) colors.secondaryContainer else colors.onSurface,
+                                        unselectedIconColor = colors.onSurfaceVariant,
+                                        unselectedTextColor = colors.onSurfaceVariant,
                                     ),
                                 )
                             }

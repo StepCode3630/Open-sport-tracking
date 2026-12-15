@@ -114,7 +114,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
         val maps = offlineMaps
         val downloads by maps.state.collectAsStateWithLifecycle()
         val lifecycle = LocalLifecycleOwner.current.lifecycle
-        val view = remember { trackMapView(activity).apply { onCreate(null) } }
+        val view = remember { trackMapView(activity).apply { onCreate(null); enableNightIcons() } }
         var showMemories by rememberSaveable { mutableStateOf(false) }
         DisposableEffect(view, lifecycle) {
             val observer = object : DefaultLifecycleObserver {

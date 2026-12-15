@@ -115,7 +115,7 @@ internal fun WorkoutMap(
     val background = "#" + context.rgbHex(if (darkMap) R.color.prussian_blue else R.color.platinum)
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val mapView = remember(context) { trackMapView(context).apply { onCreate(null) } }
+    val mapView = remember(context) { trackMapView(context).apply { onCreate(null); enableNightIcons() } }
     if (live) FrameMapViewport(mapView, mapInsets, bottomControls = bottomOverlay)
     var map by remember(mapView) { mutableStateOf<MapLibreMap?>(null) }
     var style by remember(mapView) { mutableStateOf<Style?>(null) }

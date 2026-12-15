@@ -2,10 +2,14 @@ package org.ssmap
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
+import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression.concat
 import org.maplibre.android.style.expressions.Expression.color
 import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.expressions.Expression.literal
@@ -30,6 +34,35 @@ import org.maplibre.android.style.layers.PropertyFactory.lineDasharray
 import org.maplibre.android.style.layers.PropertyFactory.rasterOpacity
 import org.maplibre.android.style.layers.PropertyFactory.textColor
 import org.maplibre.android.style.layers.PropertyFactory.textHaloColor
+import org.maplibre.android.style.layers.PropertyFactory.textHaloWidth
+
+private const val NIGHT_POI = "night-poi-"
+
+// Convert Liberty's white-backed sprites only when requested, preserving the original icons for daylight.
+internal fun MapView.enableNightIcons() {
+    val paper = context.getColor(R.color.prussian_blue)
+    val ink = context.getColor(R.color.platinum)
+    fun channel(dark: Int, light: Int): FloatArray {
+        val slope = (dark - light) / 160f
+        return floatArrayOf(0.3f * slope, 0.6f * slope, 0.1f * slope, 0f, dark - 255f * slope)
+    }
+    val paint = Paint().apply {
+        colorFilter = ColorMatrixColorFilter(
+            channel(Color.red(paper), Color.red(ink)) + channel(Color.green(paper), Color.green(ink)) +
+                channel(Color.blue(paper), Color.blue(ink)) + floatArrayOf(0f, 0f, 0f, 1f, 0f))
+    }
+    getMapAsync { map ->
+        addOnStyleImageMissingListener { id ->
+            if (!id.startsWith(NIGHT_POI)) return@addOnStyleImageMissingListener
+            val style = map.style ?: return@addOnStyleImageMissingListener
+            val original = style.getImage(id.removePrefix(NIGHT_POI)) ?: return@addOnStyleImageMissingListener
+            val icon = createBitmap(original.width, original.height)
+            icon.density = original.density
+            Canvas(icon).drawBitmap(original, 0f, 0f, paint)
+            style.addImage(id, icon)
+        }
+    }
+}
 
 // Recolor the loaded style without changing its sources, preserving downloaded tiles.
 internal fun Style.applyDarkMap(context: Context) {
@@ -99,7 +132,17 @@ internal fun Style.applyDarkMap(context: Context) {
                 }
             }
             is SymbolLayer -> {
-                layer.setProperties(textColor(light), textHaloColor(base))
+                val label = when {
+                    "shield" in name -> light
+                    layer.sourceLayer == "water_name" || layer.sourceLayer == "waterway" -> lavender
+                    layer.sourceLayer == "poi" -> blend(light, 180)
+                    layer.sourceLayer == "transportation_name" || name == "label_other" -> blend(light, 200)
+                    else -> light
+                }
+                layer.setProperties(textColor(label), textHaloColor(base), textHaloWidth(1.2f))
+                if (layer.sourceLayer == "poi") layer.iconImage.expression?.let { sprite ->
+                    layer.setProperties(iconImage(concat(literal(NIGHT_POI), sprite)))
+                }
                 if ("shield" in name) layer.setProperties(iconImage("night-shield"),
                     iconTextFit("both"), iconTextFitPadding(arrayOf(3f, 5f, 3f, 5f)))
             }

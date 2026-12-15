@@ -19,7 +19,9 @@ import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.layers.PropertyFactory.backgroundColor
 import org.maplibre.android.style.layers.PropertyFactory.fillColor
 import org.maplibre.android.style.layers.PropertyFactory.fillExtrusionColor
+import org.maplibre.android.style.layers.PropertyFactory.fillOpacity
 import org.maplibre.android.style.layers.PropertyFactory.fillOutlineColor
+import org.maplibre.android.style.layers.PropertyFactory.fillPattern
 import org.maplibre.android.style.layers.PropertyFactory.iconImage
 import org.maplibre.android.style.layers.PropertyFactory.iconTextFit
 import org.maplibre.android.style.layers.PropertyFactory.iconTextFitPadding
@@ -45,6 +47,14 @@ internal fun Style.applyDarkMap(context: Context) {
         drawRoundRect(2f, 2f, 46f, 30f, 4f, 4f, paint)
     }
     addImage("night-shield", shield)
+    val forest = createBitmap(16, 16)
+    Canvas(forest).apply {
+        drawColor(blend(lavender, 26))
+        paint.color = blend(lavender, 49)
+        drawCircle(4f, 4f, 1.4f, paint)
+        drawCircle(12f, 12f, 1.4f, paint)
+    }
+    addImage("night-forest", forest)
     for (layer in layers) {
         val name = layer.id.lowercase()
         when (layer) {
@@ -54,12 +64,20 @@ internal fun Style.applyDarkMap(context: Context) {
             is FillLayer -> if (layer.sourceLayer == "building") {
                 layer.setProperties(fillColor(blend(light, 31)), fillOutlineColor(blend(light, 46)))
             } else {
-                val color = blend(if ("water" in name) lavender else light,
-                    if ("water" in name) 40 else 24)
-                layer.setProperties(fillColor(color), fillOutlineColor(color))
+                val fill = when (layer.sourceLayer) {
+                    "water" -> blend(lavender, 77)
+                    "park" -> blend(lavender, 38)
+                    "landcover" -> blend(lavender, 26)
+                    "landuse" -> blend(light, 13)
+                    else -> blend(light, 24)
+                }
+                layer.setProperties(fillColor(fill), fillOutlineColor(fill))
+                if (name == "landcover_wood") layer.setProperties(fillPattern("night-forest"), fillOpacity(1f))
             }
             // Keep Liberty's zoom-dependent widths and distinguish road classes across bridges and tunnels.
             is LineLayer -> when {
+                layer.sourceLayer == "waterway" -> layer.setProperties(lineColor(blend(lavender, 95)))
+                layer.sourceLayer == "boundary" -> layer.setProperties(lineColor(blend(light, 51)))
                 layer.sourceLayer != "transportation" -> layer.setProperties(lineColor(blend(lavender, 85)))
                 name.endsWith("_casing") -> layer.setProperties(lineColor(base))
                 name.endsWith("_path_pedestrian") -> layer.setProperties(

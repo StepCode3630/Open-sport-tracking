@@ -244,6 +244,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
 
     private fun onStyleLoaded(style: Style) {
         if (darkMap) style.applyDarkMap(activity)
+        style.addSportPointsOfInterest(activity, darkMap)
         style.addTrackLayers(activity)
         style.addMemoryPins(activity)
         style.addItineraryPins(activity)

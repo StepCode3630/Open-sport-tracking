@@ -9,6 +9,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.expressions.Expression.concat
 import org.maplibre.android.style.expressions.Expression.color
 import org.maplibre.android.style.expressions.Expression.get
@@ -37,6 +38,8 @@ import org.maplibre.android.style.layers.PropertyFactory.textHaloColor
 import org.maplibre.android.style.layers.PropertyFactory.textHaloWidth
 
 private const val NIGHT_POI = "night-poi-"
+
+internal fun nightPoiIcon(sprite: Expression): Expression = concat(literal(NIGHT_POI), sprite)
 
 // Convert Liberty's white-backed sprites only when requested, preserving the original icons for daylight.
 internal fun MapView.enableNightIcons() {
@@ -141,7 +144,7 @@ internal fun Style.applyDarkMap(context: Context) {
                 }
                 layer.setProperties(textColor(label), textHaloColor(base), textHaloWidth(1.2f))
                 if (layer.sourceLayer == "poi") layer.iconImage.expression?.let { sprite ->
-                    layer.setProperties(iconImage(concat(literal(NIGHT_POI), sprite)))
+                    layer.setProperties(iconImage(nightPoiIcon(sprite)))
                 }
                 if ("shield" in name) layer.setProperties(iconImage("night-shield"),
                     iconTextFit("both"), iconTextFitPadding(arrayOf(3f, 5f, 3f, 5f)))

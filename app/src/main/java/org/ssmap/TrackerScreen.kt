@@ -219,17 +219,14 @@ internal fun TrackerScreen(
                 Box(Modifier.fillMaxWidth().windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
                     contentAlignment = Alignment.Center) {
-                    Column(barModifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(barModifier.fillMaxWidth().clip(navigationShape).background(backdrop)) {
                         // Keep the locate button under the user's thumb while the GPS badge appears.
                         Box(Modifier.heightIn(min = if (tab == AppTab.MAP) 44.dp else 0.dp),
                             contentAlignment = Alignment.BottomCenter) {
                             androidx.compose.animation.AnimatedVisibility(visible = signal != null,
                                 enter = expandVertically(tween(220)) + fadeIn(tween(150)),
                                 exit = shrinkVertically(tween(180)) + fadeOut(tween(120))) {
-                                Box(Modifier.padding(bottom = 8.dp).clip(navigationShape).background(backdrop)
-                                    .border(1.dp, colors.outlineVariant, navigationShape)) {
-                                    GpsSignalBanner(signal ?: lastSignal)
-                                }
+                                GpsSignalBanner(signal ?: lastSignal)
                             }
                         }
                         NavigationBar(

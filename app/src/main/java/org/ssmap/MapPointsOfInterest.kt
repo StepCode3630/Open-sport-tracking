@@ -15,6 +15,7 @@ import org.maplibre.android.style.expressions.Expression.not
 import org.maplibre.android.style.expressions.Expression.stop
 import org.maplibre.android.style.expressions.Expression.step
 import org.maplibre.android.style.expressions.Expression.zoom
+import org.maplibre.android.style.layers.Property.NONE
 import org.maplibre.android.style.layers.PropertyFactory.iconImage
 import org.maplibre.android.style.layers.PropertyFactory.iconOptional
 import org.maplibre.android.style.layers.PropertyFactory.symbolSortKey
@@ -27,11 +28,13 @@ import org.maplibre.android.style.layers.PropertyFactory.textHaloWidth
 import org.maplibre.android.style.layers.PropertyFactory.textOffset
 import org.maplibre.android.style.layers.PropertyFactory.textOptional
 import org.maplibre.android.style.layers.PropertyFactory.textSize
+import org.maplibre.android.style.layers.PropertyFactory.visibility
 import org.maplibre.android.style.layers.SymbolLayer
 
 internal const val MAP_POI_ESSENTIAL = "sport-poi-essential"
 internal const val MAP_POI_OUTDOOR = "sport-poi-outdoor"
 internal const val MAP_POI_PEAKS = "sport-poi-peaks"
+internal const val MAP_POI_BICYCLE = "sport-poi-bicycle"
 
 private fun matches(field: String, vararg values: String) =
     any(*values.map { eq(get(field), literal(it)) }.toTypedArray())
@@ -85,6 +88,12 @@ internal fun Style.addSportPointsOfInterest(context: Context, dark: Boolean) {
             literal("pharmacy"), literal("pharmacy"),
             match(get("class"), literal("viewpoint"), literal("mountain"), get("class"))),
         15f, all(outdoor, not(essential))))
+    addLayer(layer(MAP_POI_BICYCLE, "poi",
+        match(get("subclass"), literal("bicycle_rental"), literal("bicycle_rental"), literal("bicycle")),
+        15f, any(matches("class", "bicycle", "bicycle_rental"),
+            matches("subclass", "bicycle", "bicycle_rental"))).apply {
+        setProperties(visibility(NONE))
+    })
     addLayer(layer(MAP_POI_ESSENTIAL, "poi",
         match(get("subclass"), literal("bicycle_repair_station"), literal("bicycle"),
             literal("drinking_water"), literal("drinking_water"), literal("toilets"), literal("toilets"),

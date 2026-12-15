@@ -1,5 +1,6 @@
 package org.ssmap
 
+import android.content.Context
 import android.Manifest
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
@@ -27,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.core.content.edit
 import androidx.core.os.BundleCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
@@ -66,6 +68,9 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     private val offlineMaps get() = (activity.application as TrackingApp).offlineMaps
     private val routeFile by lazy { AtomicFile(File(activity.noBackupFilesDir, "prepared-route.gpx")) }
     private val locations by lazy { activity.getSystemService(LocationManager::class.java) }
+    private val mapPreferences by lazy { activity.getSharedPreferences("map", Context.MODE_PRIVATE) }
+    private var preset by mutableStateOf(MapPreset.STANDARD)
+    private var mapPresets: MapPresets? = null
     private var darkMap = false
     private var camera: CameraPosition? = null
     private var routeRestored = false
@@ -110,6 +115,8 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     }
 
     fun restoreState(state: Bundle?) {
+        val savedPreset = mapPreferences.getString("preset", null)
+        preset = MapPreset.entries.firstOrNull { it.name == savedPreset } ?: MapPreset.STANDARD
         camera = state?.let { BundleCompat.getParcelable(it, "exploreCamera", CameraPosition::class.java) }
         trackingRequested = state?.getBoolean("exploreLocating") == true
         focus = MapFocus.entries.firstOrNull { it.name == state?.getString("mapFocus") } ?: MapFocus.FREE
@@ -185,6 +192,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
             onDispose {
                 camera = map?.cameraPosition ?: camera
                 map = null
+                mapPresets = null
                 mapReady = false
                 lifecycle.removeObserver(observer)
                 locations.removeUpdates(this@RouteMapController)
@@ -206,6 +214,14 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
             downloads = downloads,
             onOpenGpx = { openGpx.launch(arrayOf("*/*")) },
             onMemories = { showMemories = true },
+            preset = preset,
+            onSelectPreset = { selected ->
+                if (preset != selected) {
+                    preset = selected
+                    mapPreferences.edit { putString("preset", selected.name) }
+                    mapPresets?.select(selected)
+                }
+            },
             focus = focus,
             searching = gpsSignalFound == false,
             onLocate = {
@@ -239,12 +255,14 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     private fun loadStyle() {
         mapError = false
         mapReady = false
+        mapPresets = null
         map?.setStyle(MAP_STYLE_URL, ::onStyleLoaded)
     }
 
     private fun onStyleLoaded(style: Style) {
         if (darkMap) style.applyDarkMap(activity)
         style.addSportPointsOfInterest(activity, darkMap)
+        mapPresets = MapPresets(style, activity, darkMap).apply { select(preset) }
         style.addTrackLayers(activity)
         style.addMemoryPins(activity)
         style.addItineraryPins(activity)

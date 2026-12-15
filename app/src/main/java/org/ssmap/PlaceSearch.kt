@@ -157,7 +157,7 @@ internal fun PlaceSearchBar(
             BoxWithConstraints(Modifier.weight(1f)) {
                 val fieldWidth = maxWidth
                 val width by animateDpAsState(if (expanded) fieldWidth else 48.dp, label = "place search width")
-                Box(Modifier.width(width).clipToBounds()) {
+                Box(Modifier.width(width).then(if (expanded) Modifier.clipToBounds() else Modifier)) {
                     if (expanded) {
                         OutlinedTextField(
                             value = query,
@@ -186,7 +186,7 @@ internal fun PlaceSearchBar(
                             keyboard?.show()
                         }
                     } else {
-                        MapIconButton(R.drawable.ic_map_search, R.string.search_place, { expanded = true })
+                        MapIconButton(R.drawable.ic_map_search, R.string.search_place, { expanded = true }, floating = true)
                     }
                 }
             }

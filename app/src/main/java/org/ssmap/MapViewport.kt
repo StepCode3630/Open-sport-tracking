@@ -1,6 +1,9 @@
 package org.ssmap
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.shadow
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -75,11 +78,18 @@ internal fun BoxScope.MapSystemBarBackgrounds() {
 }
 
 @Composable
-internal fun MapIconButton(icon: Int, label: Int, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    FilledTonalIconButton(onClick = onClick, enabled = enabled, modifier = modifier.size(48.dp),
+internal fun MapIconButton(
+    icon: Int, label: Int, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+    floating: Boolean = false,
+) {
+    val colors = MaterialTheme.colorScheme
+    val dark = useDarkAppearance()
+    val edge = if (floating) Modifier.shadow(3.dp, CircleShape)
+        .border(1.dp, colors.onSurface.copy(alpha = if (dark) 0.20f else 0.10f), CircleShape) else Modifier
+    FilledTonalIconButton(onClick = onClick, enabled = enabled, modifier = modifier.size(48.dp).then(edge),
         colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
+            containerColor = if (floating && dark) colors.surfaceContainerHigh else colors.surface,
+            contentColor = colors.onSurface,
         )) {
         Icon(painterResource(icon), stringResource(label), Modifier.size(24.dp))
     }

@@ -111,7 +111,7 @@ internal fun RouteMapScreen(
                     onDismiss = { if (endpointSearch) planner.cancelPicking() },
                 ) {
                     Box {
-                        MapIconButton(R.drawable.ic_map_tools, R.string.map_tools, { showTools = true })
+                        MapIconButton(R.drawable.ic_map_tools, R.string.map_tools, { showTools = true }, floating = true)
                         DropdownMenu(expanded = showTools, onDismissRequest = { showTools = false }) {
                             DropdownMenuItem(text = { Text(stringResource(R.string.gpx_open)) },
                                 onClick = { showTools = false; onOpenGpx() }, enabled = !readingRoute)
@@ -155,7 +155,7 @@ internal fun RouteMapScreen(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                MapIconButton(R.drawable.ic_locate, R.string.route_map_locate, onLocate)
+                MapIconButton(R.drawable.ic_locate, R.string.route_map_locate, onLocate, floating = true)
                 if (panelVisible) {
                     ItineraryPanel(planner, Modifier.fillMaxWidth().heightIn(max = panelMaxHeight)
                         .onSizeChanged { panelHeight = it.height })

@@ -249,7 +249,7 @@ internal fun WorkoutMap(
                 }
                 if (live && !follow && location != null) {
                     MapIconButton(R.drawable.ic_locate, R.string.live_map_recenter, { follow = true },
-                        Modifier.align(Alignment.BottomEnd).padding(8.dp))
+                        Modifier.align(Alignment.BottomEnd).padding(8.dp), floating = true)
                 }
             }
         }

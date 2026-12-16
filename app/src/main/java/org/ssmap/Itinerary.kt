@@ -23,9 +23,10 @@ import okhttp3.Request
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 
-enum class ItineraryProfile(@get:StringRes val label: Int, internal val serverPath: String) {
+enum class ItineraryProfile(@get:StringRes val label: Int, internal val serverPath: String? = null) {
     BIKE(R.string.sport_cycling, "routed-bike"),
     WALK(R.string.itinerary_walk, "routed-foot"),
+    GPX(R.string.gpx_route),
 }
 
 @Entity
@@ -97,7 +98,7 @@ internal fun parseItinerary(json: String): ItineraryPath {
 
 internal fun itineraryUrl(profile: ItineraryProfile, departure: Point, arrival: Point) =
     "https://routing.openstreetmap.de/".toHttpUrl().newBuilder()
-        .addPathSegments("${profile.serverPath}/route/v1/driving")
+        .addPathSegments("${requireNotNull(profile.serverPath)}/route/v1/driving")
         .addPathSegment("${departure.longitude()},${departure.latitude()};${arrival.longitude()},${arrival.latitude()}")
         .addQueryParameter("geometries", "geojson")
         .addQueryParameter("overview", "full")

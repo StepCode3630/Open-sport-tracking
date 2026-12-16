@@ -29,5 +29,23 @@ class GpxRouteTest {
         }
     }
 
+    @Test
+    fun savedGpxPreservesSegmentBreaksAndAvailableElevation() {
+        val track = listOf(
+            listOf(RoutePoint(46.0, 6.0, 100.0), RoutePoint(46.001, 6.0, 120.0)),
+            listOf(RoutePoint(47.0, 7.0, 250.0), RoutePoint(47.001, 7.0)),
+        )
+        val opened = PreparedGpx.fromTrack("Tour.gpx", track)
+        val saved = PreparedGpx.fromSaved(opened.itinerary.copy(id = 1))
+
+        assertEquals(ItineraryProfile.GPX, saved.itinerary.profile)
+        assertEquals("Tour.gpx", saved.itinerary.departure)
+        assertEquals(listOf(2, 2), saved.segments.map { it.size })
+        assertEquals(222.39, saved.itinerary.distanceMeters, 0.1)
+        assertEquals(20.0, saved.replay.samples.last().frame.elevationGainMeters!!, 0.0)
+        assertEquals(null, saved.replay.samples.last().frame.altitudeMeters)
+        assertEquals(listOf(false, true, false, true), saved.replay.samples.map { it.connected })
+    }
+
     private fun parse(xml: String) = parseGpx(xml.byteInputStream(), KXmlParser())
 }

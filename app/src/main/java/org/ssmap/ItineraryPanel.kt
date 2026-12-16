@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -29,10 +30,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,8 +44,15 @@ import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ItineraryPanel(planner: ItineraryPlanner, modifier: Modifier = Modifier) {
+internal fun ItineraryPanel(
+    planner: ItineraryPlanner,
+    modifier: Modifier,
+    onCollapseGpx: () -> Unit,
+    onRemoveGpx: () -> Unit,
+    readingGpx: Boolean,
+) {
     val preview = planner.preview
+    val gpx = planner.gpx
     val draft = planner.draft
     val place = planner.selected
     val choosingOnMap = planner.picker?.second == EndpointPicker.MAP
@@ -53,6 +64,7 @@ internal fun ItineraryPanel(planner: ItineraryPlanner, modifier: Modifier = Modi
                 Text(
                     when {
                         choosingOnMap -> stringResource(R.string.itinerary_tap_map)
+                        gpx != null -> gpx.itinerary.departure
                         planner.following -> stringResource(R.string.itinerary_following)
                         preview != null || draft != null || place == null -> stringResource(R.string.itinerary)
                         else -> place.name
@@ -62,8 +74,16 @@ internal fun ItineraryPanel(planner: ItineraryPlanner, modifier: Modifier = Modi
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                TextButton(onClick = if (choosingOnMap) planner::cancelPicking else planner::close) {
-                    Text(stringResource(if (choosingOnMap) R.string.cancel else R.string.itinerary_close))
+                TextButton(onClick = when {
+                    choosingOnMap -> planner::cancelPicking
+                    gpx != null -> onCollapseGpx
+                    else -> planner::close
+                }) {
+                    Text(stringResource(when {
+                        choosingOnMap -> R.string.cancel
+                        gpx != null -> R.string.gpx_collapse
+                        else -> R.string.itinerary_close
+                    }))
                 }
             }
             if (planner.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -74,13 +94,18 @@ internal fun ItineraryPanel(planner: ItineraryPlanner, modifier: Modifier = Modi
             when {
                 choosingOnMap -> Unit
                 preview != null -> {
-                    Text(stringResource(R.string.itinerary_between, preview.departure, preview.arrival),
+                    if (gpx == null) Text(stringResource(R.string.itinerary_between, preview.departure, preview.arrival),
                         style = MaterialTheme.typography.bodyMedium)
                     Text(stringResource(R.string.itinerary_route_distance, distance(preview.distanceMeters)),
                         style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(preview.profile.label), style = MaterialTheme.typography.bodyMedium)
+                    if (gpx == null) Text(stringResource(preview.profile.label), style = MaterialTheme.typography.bodyMedium)
+                    else GpxElevation(gpx.replay, preview.distanceMeters)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (!planner.following) Button(onClick = planner::follow) {
+                        if (planner.following) {
+                            Button(onClick = planner::stopFollowing) {
+                                Text(stringResource(R.string.itinerary_stop_follow))
+                            }
+                        } else Button(onClick = planner::follow) {
                             Text(stringResource(R.string.itinerary_follow))
                         }
                         if (preview.id == 0L) {
@@ -100,7 +125,10 @@ internal fun ItineraryPanel(planner: ItineraryPlanner, modifier: Modifier = Modi
                             Text(stringResource(R.string.itinerary_swap))
                         }
                     }
-                    ItineraryAttribution()
+                    if (gpx == null) ItineraryAttribution()
+                    else TextButton(onClick = onRemoveGpx, enabled = !readingGpx && !planner.saving) {
+                        Text(stringResource(R.string.gpx_remove))
+                    }
                 }
                 draft != null -> {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -114,7 +142,7 @@ internal fun ItineraryPanel(planner: ItineraryPlanner, modifier: Modifier = Modi
                     }
                     StraightDistance(planner)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ItineraryProfile.entries.forEach { profile ->
+                        ItineraryProfile.entries.filter { it.serverPath != null }.forEach { profile ->
                             FilterChip(selected = draft.profile == profile, enabled = !planner.loading,
                                 onClick = { planner.selectProfile(profile) }, label = { Text(stringResource(profile.label)) })
                         }
@@ -135,6 +163,29 @@ internal fun ItineraryPanel(planner: ItineraryPlanner, modifier: Modifier = Modi
 
         }
     }
+}
+
+@Composable
+private fun GpxElevation(replay: WorkoutReplay, distanceMeters: Double) {
+    val gain = replay.samples.lastOrNull()?.frame?.elevationGainMeters ?: return
+    val loss = replay.elevationLossMeters
+    Text(stringResource(R.string.gpx_elevation_totals, elevation(gain), elevation(loss)),
+        style = MaterialTheme.typography.bodyMedium)
+    if (distanceMeters <= 0) return
+    val low = remember(replay) { replay.samples.minOf { it.frame.altitudeMeters ?: Double.POSITIVE_INFINITY } }
+    val high = remember(replay) { replay.samples.maxOf { it.frame.altitudeMeters ?: Double.NEGATIVE_INFINITY } }
+    val range = (high - low).coerceAtLeast(1.0)
+    val ink = MaterialTheme.colorScheme.primary
+    val label = stringResource(R.string.elevation_profile)
+    Box(Modifier.fillMaxWidth().height(48.dp).semantics { contentDescription = label }.drawWithCache {
+        val (line, area) = replay.profilePaths(size.height,
+            { size.width * (it.frame.distanceMeters / distanceMeters).toFloat() },
+            { sample -> sample.frame.altitudeMeters?.let { size.height * (0.9 - (it - low) / range * 0.8).toFloat() } })
+        onDrawBehind {
+            drawPath(area, ink.copy(alpha = 0.15f))
+            drawPath(line, ink, style = Stroke(2.dp.toPx()))
+        }
+    })
 }
 
 @Composable

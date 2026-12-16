@@ -4,11 +4,14 @@ import android.location.Location
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.google.gson.JsonParseException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 import java.io.IOException
@@ -34,6 +37,7 @@ internal class ItineraryPlanner(
     private val gpsLabel: String,
     private val onUseGps: () -> Unit,
     private val onFollow: () -> Unit,
+    private val onStopFollow: () -> Unit,
     private val onMapChanged: () -> Unit,
     private val onFrame: () -> Unit,
 ) {
@@ -54,13 +58,15 @@ internal class ItineraryPlanner(
     var message by mutableStateOf<Int?>(null)
         private set
     var position by mutableStateOf<Point?>(null)
-    var line: LineString? = null
+    var segments = emptyList<List<Point>>()
+        private set
+    var gpx by mutableStateOf<PreparedGpx?>(null)
         private set
     private var request: Job? = null
 
     val isOpen get() = selected != null || draft != null || preview != null || loading || message != null
-    val departurePin get() = draft?.departure?.point ?: line?.coordinates()?.firstOrNull()
-    val arrivalPin get() = draft?.arrival?.point ?: line?.coordinates()?.lastOrNull() ?: selected?.takeIf { draft == null }?.point
+    val departurePin get() = draft?.departure?.point ?: segments.firstOrNull()?.firstOrNull()
+    val arrivalPin get() = draft?.arrival?.point ?: segments.lastOrNull()?.lastOrNull() ?: selected?.takeIf { draft == null }?.point
 
     fun select(place: MapPlace) {
         val endpoint = picker?.first
@@ -120,9 +126,9 @@ internal class ItineraryPlanner(
         loading = false
         message = null
         preview = null
-        line = null
+        segments = emptyList()
         picker = null
-        following = false
+        stopFollowing()
         draft = value
         onMapChanged()
     }
@@ -163,7 +169,7 @@ internal class ItineraryPlanner(
                     distanceMeters = path.distanceMeters,
                     geometry = path.line.toJson(),
                 )
-                line = path.line
+                segments = listOf(path.line.coordinates())
                 onMapChanged()
                 onFrame()
             } catch (_: NoItineraryException) {
@@ -199,7 +205,11 @@ internal class ItineraryPlanner(
         request = scope.launch {
             try {
                 val route = dao.find(id) ?: throw IOException("Missing saved itinerary")
-                line = LineString.fromJson(route.geometry)
+                if (route.profile == ItineraryProfile.GPX) {
+                    showGpx(withContext(Dispatchers.Default) { PreparedGpx.fromSaved(route) })
+                    return@launch
+                }
+                segments = listOf(LineString.fromJson(route.geometry).coordinates())
                 preview = route
                 onMapChanged()
                 onFrame()
@@ -207,14 +217,33 @@ internal class ItineraryPlanner(
                 message = R.string.itinerary_open_error
             } catch (_: android.database.SQLException) {
                 message = R.string.itinerary_open_error
+            } catch (_: JsonParseException) {
+                message = R.string.itinerary_open_error
             } finally {
                 if (currentCoroutineContext().isActive) loading = false
             }
         }
     }
 
+    fun openGpx(route: PreparedGpx) {
+        close()
+        showGpx(route)
+    }
+
+    private fun showGpx(route: PreparedGpx) {
+        gpx = route
+        segments = route.segments
+        preview = route.itinerary
+        onMapChanged()
+        onFrame()
+    }
+
     fun suspendFollow() {
         following = false
+    }
+
+    fun stopFollowing() {
+        if (following) onStopFollow()
     }
 
     fun follow() {
@@ -229,8 +258,9 @@ internal class ItineraryPlanner(
         draft = null
         preview = null
         picker = null
-        line = null
-        following = false
+        segments = emptyList()
+        gpx = null
+        stopFollowing()
         loading = false
         message = null
         onMapChanged()

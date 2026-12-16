@@ -113,7 +113,10 @@ internal fun ProfileScreen(
             }
             items(routes.orEmpty(), key = { it.id }) { route ->
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.itinerary_between, route.departure, route.arrival)) },
+                    headlineContent = {
+                        Text(if (route.profile == ItineraryProfile.GPX) route.departure
+                        else stringResource(R.string.itinerary_between, route.departure, route.arrival))
+                    },
                     supportingContent = {
                         Text(stringResource(R.string.recording_status, stringResource(route.profile.label),
                             distance(route.distanceMeters)))

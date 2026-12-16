@@ -6,6 +6,7 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.RectF
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -14,6 +15,7 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Bundle
 import android.os.Looper
+import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.AtomicFile
 import android.util.Xml
@@ -75,15 +77,14 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     private var camera: CameraPosition? = null
     private var routeRestored = false
     private var map: MapLibreMap? = null
-    private var route = emptyList<List<RoutePoint>>()
+    private var preparedGpx by mutableStateOf<PreparedGpx?>(null)
+    private var gpxExpanded by mutableStateOf(true)
     private var position: Location? = null
     private var trackingRequested = false
     private var focus by mutableStateOf(MapFocus.FREE)
     private var centerOnFix = false
     private var staleFix: Job? = null
-    private var frameRoute = true
     private var mapReady by mutableStateOf(false)
-    private var routeLoaded by mutableStateOf(false)
     private var confirmation: Job? = null
     private var readingRoute by mutableStateOf(true)
     private var mapError by mutableStateOf(false)
@@ -96,15 +97,23 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
         ItineraryPlanner(
             database.itineraries(), activity.lifecycleScope,
             activity.getString(R.string.itinerary_gps), onUseGps = { requestPosition(MapFocus.FREE) },
-            onFollow = { requestPosition(MapFocus.FOLLOW) }, onMapChanged = ::updateRoute,
+            onFollow = { requestPosition(MapFocus.FOLLOW) }, onStopFollow = ::releaseCamera,
+            onMapChanged = ::updateRoute,
             onFrame = { frameRequest++ },
         )
     }
 
-    fun openItinerary(id: Long) = planner.open(id)
+    fun openItinerary(id: Long) {
+        releaseCamera()
+        gpxExpanded = true
+        planner.open(id)
+    }
 
     private val openGpx = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) loadRoute(uri)
+        if (uri != null) {
+            routeRestored = true
+            loadRoute(uri)
+        }
     }
 
     private val permission = activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -121,7 +130,6 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
         trackingRequested = state?.getBoolean("exploreLocating") == true
         focus = MapFocus.entries.firstOrNull { it.name == state?.getString("mapFocus") } ?: MapFocus.FREE
         centerOnFix = state?.getBoolean("centerOnFix") == true
-        frameRoute = camera == null && focus == MapFocus.FREE
     }
 
     fun saveState(state: Bundle) {
@@ -177,11 +185,18 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                     if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) releaseCamera()
                 }
                 readyMap.addOnMapClickListener { location ->
-                    if (planner.picker?.second != EndpointPicker.MAP) false else {
+                    if (planner.picker?.second == EndpointPicker.MAP) {
                         planner.select(MapPlace(activity.getString(R.string.itinerary_map_point),
                             location.latitude, location.longitude, readyMap.cameraPosition.zoom))
                         true
-                    }
+                    } else if (planner.gpx != null && !gpxExpanded) {
+                        val point = readyMap.projection.toScreenLocation(location)
+                        val radius = 16 * activity.resources.displayMetrics.density
+                        val hit = RectF(point.x - radius, point.y - radius, point.x + radius, point.y + radius)
+                        readyMap.queryRenderedFeatures(hit, "route-line").isNotEmpty().also {
+                            if (it) showGpxDetails()
+                        }
+                    } else false
                 }
                 loadStyle()
             }
@@ -206,8 +221,13 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
             mapView = view,
             insets = insets,
             mapReady = mapReady,
-            canFrameGpx = routeLoaded && mapReady && !planner.isOpen,
+            canFrameGpx = mapReady && planner.gpx != null,
             onFrameGpx = ::frameGpx,
+            gpxAvailable = preparedGpx != null && planner.gpx == null,
+            gpxExpanded = gpxExpanded,
+            onShowGpx = ::showGpxDetails,
+            onCollapseGpx = { gpxExpanded = false },
+            onRemoveGpx = ::removeGpx,
             readingRoute = readingRoute,
             message = message,
             mapError = mapError,
@@ -241,13 +261,11 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                 if (!trackingRequested && hasLocationPermission() && locations.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                     requestPosition(MapFocus.FREE)
                 }
-                frameRoute = false
                 val target = CameraUpdateFactory.newLatLngZoom(LatLng(place.latitude, place.longitude), place.zoom)
                 if (ValueAnimator.areAnimatorsEnabled()) map?.animateCamera(target, 700) else map?.moveCamera(target)
             },
         )
         MapMemories(database, map.takeIf { mapReady }, planner, showMemories, onDismiss = { showMemories = false }) { bounds ->
-            frameRoute = false
             showBounds(bounds)
         }
     }
@@ -272,29 +290,29 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     }
 
     private fun frameItinerary(padding: IntArray) {
-        val points = planner.line?.coordinates().orEmpty()
-        if (points.size < 2 || focus == MapFocus.FOLLOW) return
-        val bounds = LatLngBounds.Builder()
-        points.forEach { bounds.include(LatLng(it.latitude(), it.longitude())) }
-        map?.moveCamera(CameraUpdateFactory.newLatLngBounds(
-            bounds.build(), padding[0], padding[1], padding[2], padding[3],
-        ))
+        if (planner.segments.isEmpty() || focus == MapFocus.FOLLOW) return
+        val bounds = trackBounds(planner.segments)
+        if (bounds.latitudeSpan == 0.0 && bounds.longitudeSpan == 0.0) showBounds(bounds)
+        else map?.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, padding[0], padding[1], padding[2], padding[3]))
     }
 
     private fun loadRoute(uri: Uri?) {
         readingRoute = true
         activity.lifecycleScope.launch {
             try {
-                route = withContext(Dispatchers.IO) {
+                val route = withContext(Dispatchers.IO) {
                     if (uri == null) {
                         try {
-                            routeFile.openRead().use { parseGpx(it, Xml.newPullParser()) }
+                            val track = routeFile.openRead().use { parseGpx(it, Xml.newPullParser()) }
+                            PreparedGpx.fromTrack(mapPreferences.getString("gpxName", null)
+                                ?: activity.getString(R.string.gpx_route), track)
                         } catch (_: FileNotFoundException) {
-                            emptyList()
+                            null
                         }
                     } else {
                         val bytes = activity.contentResolver.openInputStream(uri)?.use(::readGpxBytes) ?: throw IOException()
-                        val parsed = parseGpx(bytes.inputStream(), Xml.newPullParser())
+                        val track = parseGpx(bytes.inputStream(), Xml.newPullParser())
+                        val prepared = PreparedGpx.fromTrack(gpxName(uri), track)
                         val output = routeFile.startWrite()
                         try {
                             output.write(bytes)
@@ -303,14 +321,14 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                             routeFile.failWrite(output)
                             throw error
                         }
-                        parsed
+                        mapPreferences.edit { putString("gpxName", prepared.itinerary.departure) }
+                        prepared
                     }
                 }
-                routeLoaded = route.isNotEmpty()
+                preparedGpx = route
                 message = null
                 if (uri != null) {
-                    planner.close()
-                    frameRoute = true
+                    releaseCamera()
                     confirmation?.cancel()
                     message = R.string.gpx_loaded
                     confirmation = activity.lifecycleScope.launch {
@@ -318,7 +336,10 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                         if (message == R.string.gpx_loaded) message = null
                     }
                 }
-                updateRoute()
+                if (route != null && (uri != null || !planner.isOpen)) {
+                    if (uri != null) gpxExpanded = true
+                    planner.openGpx(route)
+                } else updateRoute()
             } catch (_: IllegalArgumentException) {
                 message = R.string.gpx_error
             } catch (_: IOException) {
@@ -333,24 +354,72 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
         }
     }
 
-    private fun updateRoute() {
-        val style = map?.style ?: return
-        val itinerary = planner.line
-        style.drawItineraryPins(planner.departurePin, planner.arrivalPin)
-        style.drawTrack(if (itinerary != null) listOf(itinerary.coordinates()) else route.map { segment ->
-            segment.map { Point.fromLngLat(it.longitude, it.latitude) }
-        })
-        if (itinerary == null && frameRoute && route.isNotEmpty()) {
-            frameRoute = false
-            frameGpx()
+    private fun gpxName(uri: Uri): String {
+        val name = try {
+            activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { cursor ->
+                    val column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (column >= 0 && cursor.moveToFirst()) cursor.getString(column) else null
+                }
+        } catch (_: UnsupportedOperationException) {
+            null
+        } catch (_: SecurityException) {
+            null
+        }
+        return name?.takeIf { it.isNotBlank() } ?: activity.getString(R.string.gpx_route)
+    }
+
+    private fun showGpxDetails() {
+        gpxExpanded = true
+        if (planner.gpx == null) preparedGpx?.let(planner::openGpx)
+    }
+
+    private fun removeGpx() {
+        if (readingRoute) return
+        val shown = planner.gpx ?: return
+        val cached = preparedGpx?.itinerary
+        if (cached == null || shown.itinerary.departure != cached.departure || shown.itinerary.geometry != cached.geometry) {
+            planner.close()
+            return
+        }
+        readingRoute = true
+        activity.lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    routeFile.delete()
+                    try {
+                        routeFile.openRead().use { throw IOException("Prepared route still exists") }
+                    } catch (_: FileNotFoundException) {
+                        mapPreferences.edit { remove("gpxName") }
+                    }
+                }
+                if (planner.gpx === shown) planner.close()
+                preparedGpx = null
+                message = null
+                updateRoute()
+            } catch (_: IOException) {
+                message = R.string.gpx_remove_error
+            } finally {
+                readingRoute = false
+            }
         }
     }
 
+    private fun updateRoute() {
+        val style = map?.style ?: return
+        style.drawItineraryPins(planner.departurePin, planner.arrivalPin)
+        style.drawTrack(planner.segments)
+    }
+
     private fun frameGpx() {
-        if (route.isEmpty() || planner.line != null) return
+        releaseCamera()
+        frameRequest++
+    }
+
+    private fun trackBounds(segments: List<List<Point>>): LatLngBounds {
         val bounds = LatLngBounds.Builder()
-        route.forEach { segment -> segment.forEach { bounds.include(LatLng(it.latitude, it.longitude)) } }
-        showBounds(bounds.build())
+        segments.forEach { segment -> segment.forEach { bounds.include(LatLng(it.latitude(), it.longitude())) } }
+        return bounds.build()
     }
 
     private fun showBounds(bounds: LatLngBounds) {
@@ -384,7 +453,6 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
         trackingRequested = true
         focus = mode
         centerOnFix = mode != MapFocus.FREE
-        if (centerOnFix) frameRoute = false
         if (!hasLocationPermission()) {
             permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         } else if (!locations.isProviderEnabled(LocationManager.GPS_PROVIDER)) {

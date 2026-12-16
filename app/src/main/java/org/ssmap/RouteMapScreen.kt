@@ -65,6 +65,11 @@ internal fun RouteMapScreen(
     mapReady: Boolean,
     canFrameGpx: Boolean,
     onFrameGpx: () -> Unit,
+    gpxAvailable: Boolean,
+    gpxExpanded: Boolean,
+    onShowGpx: () -> Unit,
+    onCollapseGpx: () -> Unit,
+    onRemoveGpx: () -> Unit,
     readingRoute: Boolean,
     message: Int?,
     mapError: Boolean,
@@ -94,8 +99,12 @@ internal fun RouteMapScreen(
     val panelVisible = planner.isOpen && !endpointSearch
     val toolbarOffset = with(LocalDensity.current) { toolbarHeight.toDp() } + 16.dp
     val panelOffset = with(LocalDensity.current) { if (panelVisible) panelHeight.toDp() else 0.dp }
-    BackHandler(enabled = panelVisible) {
-        if (planner.picker != null) planner.cancelPicking() else planner.close()
+    BackHandler(enabled = panelVisible && (planner.gpx == null || gpxExpanded)) {
+        when {
+            planner.picker != null -> planner.cancelPicking()
+            planner.gpx != null -> onCollapseGpx()
+            else -> planner.close()
+        }
     }
     FrameMapViewport(mapView, insets, topControls = toolbarOffset, bottomControls = panelOffset + 8.dp)
     val direction = LocalLayoutDirection.current
@@ -132,6 +141,10 @@ internal fun RouteMapScreen(
                             )
                             DropdownMenuItem(text = { Text(stringResource(R.string.gpx_open)) },
                                 onClick = { showTools = false; onOpenGpx() }, enabled = !readingRoute)
+                            if (gpxAvailable) {
+                                DropdownMenuItem(text = { Text(stringResource(R.string.gpx_details)) },
+                                    onClick = { showTools = false; onShowGpx() }, enabled = !readingRoute)
+                            }
                             DropdownMenuItem(text = { Text(stringResource(R.string.offline_map_download)) },
                                 onClick = { showTools = false; onDownload() }, enabled = mapReady && !downloads.downloading)
                             DropdownMenuItem(text = { Text(stringResource(R.string.offline_maps_title)) },
@@ -178,8 +191,16 @@ internal fun RouteMapScreen(
                 MapIconButton(R.drawable.ic_locate, focus.action, onLocate, floating = true,
                     focus = focus, searching = searching)
                 if (panelVisible) {
-                    ItineraryPanel(planner, Modifier.fillMaxWidth().heightIn(max = panelMaxHeight)
-                        .onSizeChanged { panelHeight = it.height })
+                    val modifier = Modifier.fillMaxWidth().heightIn(max = panelMaxHeight)
+                        .onSizeChanged { panelHeight = it.height }
+                    if (planner.gpx != null && !gpxExpanded) {
+                        Surface(onClick = onShowGpx, modifier = modifier, shape = MaterialTheme.shapes.large,
+                            shadowElevation = 4.dp) {
+                            Text(stringResource(R.string.gpx_details), Modifier.padding(16.dp))
+                        }
+                    } else {
+                        ItineraryPanel(planner, modifier, onCollapseGpx, onRemoveGpx, readingRoute)
+                    }
                 }
             }
         }

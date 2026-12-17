@@ -1,7 +1,7 @@
 package org.ssmap
 
+import android.content.Context
 import android.net.Uri
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
@@ -48,6 +49,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -73,67 +75,9 @@ internal fun ProfileScreen(
     importWorkout: suspend (Uri, Sport) -> Long,
 ) {
     val context = LocalContext.current
-    AppearanceSettings.load(context.applicationContext)
-    var showAppearance by rememberSaveable { mutableStateOf(false) }
-    if (showAppearance) {
-        AlertDialog(onDismissRequest = { showAppearance = false },
-            title = { Text(stringResource(R.string.appearance)) },
-            text = {
-                Column(Modifier.selectableGroup()) {
-                    Appearance.entries.forEach { option ->
-                        Row(Modifier.fillMaxWidth().selectable(
-                            selected = AppearanceSettings.choice == option,
-                            role = Role.RadioButton,
-                            onClick = {
-                                AppearanceSettings.set(context.applicationContext, option)
-                                showAppearance = false
-                            }).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = AppearanceSettings.choice == option, onClick = null)
-                            Text(stringResource(option.label), Modifier.padding(start = 12.dp))
-                        }
-                    }
-                }
-            }, confirmButton = {
-                TextButton(onClick = { showAppearance = false }) { Text(stringResource(R.string.cancel)) }
-            })
-    }
-    var showItineraries by rememberSaveable { mutableStateOf(false) }
-    if (showItineraries) {
-        val routes by itineraries.collectAsStateWithLifecycle(initialValue = null)
-        BackHandler { showItineraries = false }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item {
-                TextButton(onClick = { showItineraries = false }) { Text(stringResource(R.string.tab_profile)) }
-                Heading(stringResource(R.string.itineraries))
-            }
-            when {
-                routes == null -> item { Text(stringResource(R.string.loading)) }
-                routes.orEmpty().isEmpty() -> item { Text(stringResource(R.string.itineraries_empty)) }
-            }
-            items(routes.orEmpty(), key = { it.id }) { route ->
-                ListItem(
-                    headlineContent = {
-                        Text(if (route.profile == ItineraryProfile.GPX) route.departure
-                        else stringResource(R.string.itinerary_between, route.departure, route.arrival))
-                    },
-                    supportingContent = {
-                        Text(stringResource(R.string.recording_status, stringResource(route.profile.label),
-                            distance(route.distanceMeters)))
-                    },
-                    trailingContent = {
-                        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null,
-                            modifier = Modifier.size(20.dp))
-                    },
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
-                        .clickable(role = Role.Button) { onOpenItinerary(route.id) },
-                )
-            }
-        }
-        return
-    }
-
+    val preferences = remember(context) { context.getSharedPreferences("profile", Context.MODE_PRIVATE) }
+    val historyState = rememberLazyListState()
+    val routeState = rememberLazyListState()
     val selected = saved?.history?.firstOrNull { it.id == selectedId }
     var action by rememberSaveable(selectedId) { mutableStateOf<WorkoutAction?>(null) }
     var newSport by rememberSaveable(selectedId) { mutableStateOf<Sport?>(null) }
@@ -178,9 +122,11 @@ internal fun ProfileScreen(
         }
     }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (selected != null) {
+    if (selected != null) {
+        LaunchedEffect(selected.id) {
+            preferences.edit { putString("section", ProfileSection.WORKOUTS.name) }
+        }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp)) {
             item(key = selected.id) {
                 if (selected.id == importedId) {
                     Text(stringResource(R.string.gpx_import_success), color = MaterialTheme.colorScheme.primary,
@@ -197,57 +143,69 @@ internal fun ProfileScreen(
                         action = WorkoutAction.DELETE
                     })
             }
-        } else {
-            item { Heading(stringResource(R.string.tab_profile)) }
-            item {
-                Button(onClick = { openGpx.launch(arrayOf("*/*")) }, enabled = !busy) {
-                    Text(stringResource(R.string.gpx_import))
+        }
+    } else {
+        ProfileNavigation(preferences, workouts = {
+            LazyColumn(Modifier.fillMaxSize(), state = historyState, contentPadding = PaddingValues(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item {
+                    Button(onClick = { openGpx.launch(arrayOf("*/*")) }, enabled = !busy) {
+                        Icon(painterResource(R.drawable.ic_add), null)
+                        Text(stringResource(R.string.gpx_import), Modifier.padding(start = 6.dp))
+                    }
+                }
+                if (saved == null) item { Text(stringResource(R.string.loading)) }
+                else if (saved.readFailed) item { Text(stringResource(R.string.recording_error)) }
+                else if (saved.history.isEmpty()) item { Text(stringResource(R.string.history_empty)) }
+                items(saved?.history.orEmpty(), key = { it.id }) { workout ->
+                    ListItem(
+                        headlineContent = { Text(stringResource(workout.sport.label)) },
+                        supportingContent = { Text(workoutDateLabel(workout)) },
+                        trailingContent = {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(distance(workout.distanceMeters), fontWeight = FontWeight.SemiBold)
+                                    Text(workoutDuration(workout), style = MaterialTheme.typography.bodySmall)
+                                }
+                                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null,
+                                    modifier = Modifier.size(20.dp))
+                            }
+                        },
+                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                            .clickable(role = Role.Button) { onSelect(workout.id) },
+                    )
                 }
             }
-            item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.itineraries)) },
-                    trailingContent = {
-                        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null,
-                            modifier = Modifier.size(20.dp))
-                    },
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
-                        .clickable(role = Role.Button) { showItineraries = true },
-                )
-            }
-            item {
-                ListItem(headlineContent = { Text(stringResource(R.string.appearance)) },
-                    supportingContent = { Text(stringResource(AppearanceSettings.choice.label)) },
-                    trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(20.dp)) },
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
-                        .clickable(role = Role.Button) { showAppearance = true })
-            }
-            item { Heading(stringResource(R.string.history), compact = true) }
-            if (saved == null) item { Text(stringResource(R.string.loading)) }
-            else if (saved.readFailed) item { Text(stringResource(R.string.recording_error)) }
-            else if (saved.history.isEmpty()) item { Text(stringResource(R.string.history_empty)) }
-            items(saved?.history.orEmpty(), key = { it.id }) { workout ->
-                ListItem(
-                    headlineContent = { Text(stringResource(workout.sport.label)) },
-                    supportingContent = { Text(workoutDateLabel(workout)) },
-                    trailingContent = {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(distance(workout.distanceMeters), fontWeight = FontWeight.SemiBold)
-                                Text(workoutDuration(workout), style = MaterialTheme.typography.bodySmall)
-                            }
+        }, routes = {
+            val routes by itineraries.collectAsStateWithLifecycle(initialValue = null)
+            LazyColumn(Modifier.fillMaxSize(), state = routeState, contentPadding = PaddingValues(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                when {
+                    routes == null -> item { Text(stringResource(R.string.loading)) }
+                    routes.orEmpty().isEmpty() -> item { Text(stringResource(R.string.itineraries_empty)) }
+                }
+                items(routes.orEmpty(), key = { it.id }) { route ->
+                    ListItem(
+                        headlineContent = {
+                            Text(if (route.profile == ItineraryProfile.GPX) route.departure
+                            else stringResource(R.string.itinerary_between, route.departure, route.arrival))
+                        },
+                        supportingContent = {
+                            Text(stringResource(R.string.recording_status, stringResource(route.profile.label),
+                                distance(route.distanceMeters)))
+                        },
+                        trailingContent = {
                             Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null,
                                 modifier = Modifier.size(20.dp))
-                        }
-                    },
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
-                        .clickable(role = Role.Button) { onSelect(workout.id) },
-                )
+                        },
+                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                            .clickable(role = Role.Button) { onOpenItinerary(route.id) },
+                    )
+                }
             }
-        }
+        })
     }
 
     val currentAction = action ?: return

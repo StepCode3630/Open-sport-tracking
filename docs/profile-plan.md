@@ -4,7 +4,12 @@ Read the [confirmed scope](profile-spec.md) and [open decisions](product-context
 
 ## Resume here
 
-Baseline reviewed at `68fa30a`. Planning only. No redesign lot has been implemented or tested as part of this handoff. Start with **P01**. P03 can proceed independently of P01. Check Git and the current code before relying on this snapshot. Preserve unrelated edits.
+**P01 complete. P02 is the suggested next lot.** P03 is also independent. Check Git and the current code before resuming. Preserve unrelated edits.
+
+- `ProfileNavigation.kt` owns the collapsing bar, pager, settings and section editor. `ProfileScreen.kt` hosts the lists and opens detail above navigation. Local profile preferences store section names, including the last section reached through Plus. The three configurable slots currently have two available destinations, Sorties and Itinéraires. Add sections as they ship. Keep explicit user choices when expanding the defaults.
+- P02 can extend the header and settings with optional identity and photo controls. No identity fields, dashboard or database changes shipped in P01.
+- Debug APK built, 69 unit tests passed including `ProfileNavigationTest.kt`, Android Lint reported 0 errors and 8 warnings outside the changed files (including a skipped library lint check).
+- Pixel 10 Pro XL emulator checks covered tap and swipe, collapse, selected labels, French accessibility labels, font scale 1.8, theme switching, reorder, move to and from Plus, back and restart. Verified GPX import and recording completion open detail and return to Sorties even under Plus. No physical-device or TalkBack session.
 
 Use the checklist below as the progress record. Check a lot only after its acceptance checks pass. At each stopping point, update this section with the lot, completed and remaining work, changed paths, tests and results, device evidence or blockers, and next action. Record new product decisions in the specification and remove resolved questions from product context. Keep replay work in its separate log.
 
@@ -21,7 +26,7 @@ Paths below are relative to [the Kotlin package](../app/src/main/java/org/ssmap/
 
 M = bounded change using existing behavior. L = several screens or persistent data changes. XL = substantial calculation, performance or data integrity risk. Estimates include verification. Dependencies refer to finished lots. Keep unfinished sections out of navigation.
 
-- [ ] **P01 · Profile navigation and settings · L · No dependency**
+- [x] **P01 · Profile navigation and settings · L · No dependency**
   Build the collapsing header, app settings entry, configurable slots, Plus, swiping and section restoration. Register sections as they become usable. Verify reorder and restart, selected labels, accessible icons, large text, back navigation, theme change and automatic opening of saved workouts.
 - [ ] **P02 · Local identity and photo · L · P01**
   Add optional fields, derived age, generic image, viewer, gallery save and editing. Test blank profile, birthday boundary, persistence, canceled edits, picker failure, crop, zoom, rotation, replacement and removal without damaging the original.

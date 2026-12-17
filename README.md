@@ -41,6 +41,12 @@ On either device, open the app drawer and look for **Open sport tracking** to se
 
 Icon files for previewing outside Android are available as [SVG](docs/branding/open-sport-tracking.svg), [ICO](docs/branding/open-sport-tracking.ico), and [PNG](docs/branding/open-sport-tracking.png).
 
+### Customize Profile
+
+In **Profil**, swipe horizontally or tap a section icon. **Sorties** and **Itinéraires** are available initially. Scroll up to collapse the header and down to bring the gear back. Open the gear for **Paramètres → Apparence**.
+
+Use **Plus → Personnaliser les onglets** or the same option in settings. The arrows reorder sections, **−** moves a section to **Plus**, and **+** brings it back. The order and last visited section persist on this device. If a section mentioned below is missing from the bar, open **Plus**.
+
 ### Follow a GPX route offline
 
 1. In **Carte**, open **Outils de carte**, select **Ouvrir un GPX**, and choose a GPX track or route from the Android file picker.
@@ -56,11 +62,11 @@ To plan a route, select a place, open **Itinéraire**, and choose a GPS location
 
 ### Export a GPX workout
 
-In **Profil**, open a finished workout, tap **⋮ → Exporter en GPX**, and choose a filename and destination. The GPX 1.1 file includes the track, sport, available elevations, and recorded timestamps. Pauses and GPS gaps start new segments. Constant-speed imports are exported without timestamps.
+In **Profil → Sorties**, open a finished workout, tap **⋮ → Exporter en GPX**, and choose a filename and destination. The GPX 1.1 file includes the track, sport, available elevations, and recorded timestamps. Pauses and GPS gaps start new segments. Constant-speed imports are exported without timestamps.
 
 ### Import a GPX workout
 
-In **Profil**, tap **Importer un GPX**, pick a local file, and choose its sport. The app saves it as a completed workout with its track and distance. GPX timestamps provide active time and speed when the track has usable timing.
+In **Profil → Sorties**, tap **Importer un GPX**, pick a local file, and choose its sport. The app saves it as a completed workout with its track and distance. GPX timestamps provide active time and speed when the track has usable timing.
 
 ### Review a saved workout
 

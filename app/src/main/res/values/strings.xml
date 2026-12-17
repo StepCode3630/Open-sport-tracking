@@ -6,6 +6,15 @@
     <string name="record_title">Enregistrer</string>
     <string name="tab_map">Carte</string>
     <string name="tab_profile">Profil</string>
+    <string name="profile_more">Plus</string>
+    <string name="profile_customize">Personnaliser les onglets</string>
+    <string name="profile_visible">Onglets visibles</string>
+    <string name="profile_in_more">Dans Plus</string>
+    <string name="profile_pin">Afficher %1$s dans la barre</string>
+    <string name="profile_unpin">Déplacer %1$s dans Plus</string>
+    <string name="profile_move_up">Monter %1$s</string>
+    <string name="profile_move_down">Descendre %1$s</string>
+    <string name="profile_back">Retour</string>
     <string name="recording_status">%1$s · %2$s</string>
     <string name="itinerary">Itinéraire</string>
     <string name="itineraries">Itinéraires</string>

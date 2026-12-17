@@ -1,0 +1,16 @@
+package org.ssmap
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class ProfileNavigationTest {
+    @Test
+    fun restoresOrderWithoutPinningPlusOrUnavailableSections() {
+        val workouts = ProfileSection.WORKOUTS
+        val routes = ProfileSection.ROUTES
+        assertEquals(listOf(workouts, routes), ProfileSection.pinned(null))
+        assertEquals(listOf(routes, workouts), ProfileSection.pinned("ROUTES,UNKNOWN,MORE,ROUTES,WORKOUTS"))
+        assertEquals(listOf(routes), ProfileSection.pinned("ROUTES"))
+        assertEquals(emptyList<ProfileSection>(), ProfileSection.pinned(""))
+    }
+}

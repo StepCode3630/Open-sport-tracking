@@ -47,6 +47,8 @@ In **Profil**, swipe horizontally or tap a section icon. **Sorties** and **Itin�
 
 Use **Plus → Personnaliser les onglets** or the same option in settings. The arrows reorder sections, **−** moves a section to **Plus**, and **+** brings it back. The order and last visited section persist on this device. If a section mentioned below is missing from the bar, open **Plus**.
 
+Open **Paramètres → Informations personnelles** to fill any optional profile fields. Tap the avatar to view it, choose or edit a photo, or save the cropped image to the gallery. Drag to reframe and pinch or use the zoom slider. The app keeps an editable copy on the device and leaves the selected image in place.
+
 ### Follow a GPX route offline
 
 1. In **Carte**, open **Outils de carte**, select **Ouvrir un GPX**, and choose a GPX track or route from the Android file picker.

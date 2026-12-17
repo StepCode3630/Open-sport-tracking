@@ -1,6 +1,7 @@
 package org.ssmap
 
 import android.content.SharedPreferences
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -28,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -40,15 +42,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 private const val PROFILE_SLOTS = 3
 
@@ -91,23 +103,57 @@ internal fun ProfileNavigation(
         preferences.edit { putString("section", value.name) }
     }
 
+    val context = LocalContext.current.applicationContext
+    var identity by remember(preferences) { mutableStateOf(ProfileIdentity(preferences)) }
+    var photo by remember { mutableStateOf<ProfilePhoto?>(null) }
+    var photoReady by remember { mutableStateOf(false) }
+    var viewer by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(context) {
+        try {
+            photo = withContext(Dispatchers.IO) { context.loadProfilePhoto() }
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (_: Exception) {
+            Toast.makeText(context, R.string.profile_photo_read_error, Toast.LENGTH_LONG).show()
+        }
+        photoReady = true
+    }
+    if (viewer && photoReady) ProfilePhotoViewer(photo, { viewer = false }) { photo = it }
+
+    var editIdentity by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
     var customize by rememberSaveable { mutableStateOf(false) }
     if (settings || customize) {
-        val back = { if (customize) customize = false else settings = false }
+        val back = {
+            when {
+                customize -> customize = false
+                editIdentity -> editIdentity = false
+                else -> settings = false
+            }
+        }
         BackHandler(onBack = back)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ProfileBackTitle(if (customize) R.string.profile_customize else R.string.settings, back)
+            ProfileBackTitle(when {
+                customize -> R.string.profile_customize
+                editIdentity -> R.string.profile_identity
+                else -> R.string.settings
+            }, back)
             if (customize) {
                 ProfileEditor(pinned, hidden) { updated ->
                     pinned = updated
                     preferences.edit { putString("pinned", updated.joinToString(",") { it.name }) }
                 }
+            } else if (editIdentity) {
+                ProfileIdentityEditor(identity) {
+                    it.save(preferences)
+                    identity = it
+                    editIdentity = false
+                }
             } else {
+                ProfileRow(R.drawable.ic_tab_profile, R.string.profile_identity) { editIdentity = true }
                 CustomizeRow { customize = true }
                 Heading(stringResource(R.string.appearance), compact = true)
-                val context = LocalContext.current.applicationContext
                 Column(Modifier.selectableGroup()) {
                     Appearance.entries.forEach { option ->
                         val checked = AppearanceSettings.choice == option
@@ -136,17 +182,25 @@ internal fun ProfileNavigation(
     }
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection)) {
-        TopAppBar(
-            title = { Heading(stringResource(R.string.tab_profile)) },
-            actions = {
-                IconButton(onClick = { settings = true }) {
-                    Icon(painterResource(R.drawable.ic_gear), stringResource(R.string.settings))
-                }
-            },
-            scrollBehavior = scroll,
-            colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = colors.surface),
-            windowInsets = WindowInsets(0),
-        )
+        Column(Modifier.clipToBounds().layout { measurable, constraints ->
+            val header = measurable.measure(constraints)
+            val offset = scroll.state.heightOffset.roundToInt().coerceIn(-header.height, 0)
+            layout(header.width, header.height + offset) { header.placeRelative(0, offset) }
+        }.onSizeChanged { scroll.state.heightOffsetLimit = -it.height.toFloat() }) {
+            TopAppBar(
+                title = { Heading(stringResource(R.string.tab_profile)) },
+                actions = {
+                    IconButton(onClick = { settings = true }) {
+                        Icon(painterResource(R.drawable.ic_gear), stringResource(R.string.settings))
+                    }
+                },
+                windowInsets = WindowInsets(0),
+            )
+            ProfileHeader(identity, photo, photoReady, openPhoto = { viewer = true }, edit = {
+                editIdentity = true
+                settings = true
+            })
+        }
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()
             .background(colors.surfaceContainer, CircleShape).padding(4.dp).selectableGroup(),
             verticalAlignment = Alignment.CenterVertically) {
@@ -186,6 +240,33 @@ internal fun ProfileNavigation(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ProfileHeader(identity: ProfileIdentity, photo: ProfilePhoto?, photoReady: Boolean, openPhoto: () -> Unit, edit: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            val name = listOf(identity.firstName, identity.lastName).filter(String::isNotBlank).joinToString(" ")
+            if (name.isNotEmpty()) Text(name, style = MaterialTheme.typography.headlineSmall,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (identity.nickname.isNotEmpty()) Text(identity.nickname, style = MaterialTheme.typography.titleSmall,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (identity.biography.isNotEmpty()) Text(identity.biography, style = MaterialTheme.typography.bodyMedium,
+                maxLines = 4, overflow = TextOverflow.Ellipsis)
+            if (name.isEmpty() && identity.nickname.isEmpty() && identity.biography.isEmpty()) {
+                TextButton(onClick = edit) {
+                    Icon(painterResource(R.drawable.ic_edit), null)
+                    Text(stringResource(R.string.profile_identity), Modifier.padding(start = 8.dp))
+                }
+            }
+        }
+        IconButton(onClick = openPhoto, enabled = photoReady, modifier = Modifier.size(76.dp)) {
+            val label = stringResource(R.string.profile_photo_open)
+            ProfilePicture(photo, Modifier.fillMaxSize().clip(CircleShape)
+                .semantics { contentDescription = label })
         }
     }
 }

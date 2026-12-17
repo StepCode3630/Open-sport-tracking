@@ -89,17 +89,21 @@ internal fun memoryPoint(workout: Workout, points: List<TrackPoint>, takenAt: Lo
     return if (takenAt - before.recordedAt <= after.recordedAt - takenAt) next - 1 else next
 }
 
-internal fun ContentResolver.copyMemoryPhoto(uri: Uri): ByteArray {
+internal fun ContentResolver.decodeLocalPhoto(uri: Uri): Bitmap {
     require(uri.scheme == ContentResolver.SCHEME_CONTENT)
     // ImageDecoder applies EXIF orientation. Encoding the pixels discards source metadata.
     val source = ImageDecoder.createSource(this, uri)
-    val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+    return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
         decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         val (width, height) = info.size.run { width to height }
         val scale = 1280.0 / maxOf(width, height)
         if (scale < 1.0) decoder.setTargetSize((width * scale).roundToInt().coerceAtLeast(1),
             (height * scale).roundToInt().coerceAtLeast(1))
     }
+}
+
+internal fun ContentResolver.copyMemoryPhoto(uri: Uri): ByteArray {
+    val bitmap = decodeLocalPhoto(uri)
     try {
         val output = ByteArrayOutputStream()
         for (quality in intArrayOf(88, 75, 60, 45, 30)) {

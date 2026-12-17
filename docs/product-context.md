@@ -25,7 +25,7 @@
 
 - License the app under the [GNU General Public License version 3](../LICENSE) (`GPL-3.0-only`).
 - Load maps on demand when connected. Let users download a region before or after a ride for offline viewing. This supersedes the earlier trace-only map and no-network assumptions. Recorded activities stay on the device.
-- Provide a compass on every interactive map, including route planning and following, live recording, workout details, full-screen analysis, and 3D replay. Tapping the compass puts north at the top of the map.
+- Provide a compass on every interactive map, including route planning and following, live recording, workout details, full-screen analysis, and 3D replay. Label north with N and south with S. Tapping the compass puts north at the top of the map.
 - Show distance, average speed, elevation gain, and other standard metrics by week, month, or custom date range. The release for the period dashboard is open.
 - Export finished workouts as GPX 1.1 tracks from Profile using the Android document picker. Preserve track breaks and omit placeholder timestamps for untimed imports.
 - Extend prepared-route following after the first personal trial. Changing destinations can trigger a recalculation during recording. Calculate routes on the phone after downloading regional routing data, with offline destination search and recalculation within coverage where feasible.

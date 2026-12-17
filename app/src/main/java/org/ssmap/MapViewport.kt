@@ -95,13 +95,14 @@ internal fun MapCompass(map: MapLibreMap?, modifier: Modifier = Modifier) {
     }
     MapIconButton(R.drawable.ic_map_compass, R.string.map_reset_north, {
         map?.moveCamera(CameraUpdateFactory.bearingTo(0.0))
-    }, modifier, enabled = map != null, floating = true, iconRotation = -bearing)
+    }, modifier, enabled = map != null, floating = true, iconRotation = -bearing, iconSize = 36.dp)
 }
 
 @Composable
 internal fun MapIconButton(
     icon: Int, label: Int, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
-    floating: Boolean = false, focus: MapFocus = MapFocus.FREE, searching: Boolean = false, iconRotation: Float = 0f,
+    floating: Boolean = false, focus: MapFocus = MapFocus.FREE, searching: Boolean = false,
+    iconRotation: Float = 0f, iconSize: Dp = 24.dp,
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = useDarkAppearance()
@@ -122,7 +123,7 @@ internal fun MapIconButton(
             },
         )) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(painterResource(icon), stringResource(label), Modifier.size(24.dp).rotate(iconRotation))
+            Icon(painterResource(icon), stringResource(label), Modifier.size(iconSize).rotate(iconRotation))
             if (searching) CircularProgressIndicator(Modifier.size(34.dp), strokeWidth = 2.dp,
                 color = androidx.compose.material3.LocalContentColor.current)
         }

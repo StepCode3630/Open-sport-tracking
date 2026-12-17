@@ -37,6 +37,29 @@ html, body {
   height: 48px;
 }
 
+.maplibregl-ctrl-top-right .maplibregl-ctrl-compass .maplibregl-ctrl-icon {
+  position: relative;
+  background-size: 29px;
+  color: #20252a;
+  font: 700 11px/1 system-ui, sans-serif;
+}
+
+.maplibregl-ctrl-compass .maplibregl-ctrl-icon::before,
+.maplibregl-ctrl-compass .maplibregl-ctrl-icon::after {
+  position: absolute;
+  inset-inline: 0;
+}
+
+.maplibregl-ctrl-compass .maplibregl-ctrl-icon::before {
+  content: 'N';
+  top: 3px;
+}
+
+.maplibregl-ctrl-compass .maplibregl-ctrl-icon::after {
+  content: 'S';
+  bottom: 3px;
+}
+
 .maplibregl-ctrl-bottom-left,
 .maplibregl-ctrl-bottom-right {
   bottom: var(--replay-bottom, 0px);

@@ -29,9 +29,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.colorResource
@@ -43,6 +49,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 
 @Composable
@@ -65,7 +73,6 @@ internal fun FrameMapViewport(
                 map.setPadding(left, top, right, bottom)
                 map.uiSettings.setLogoMargins(left + margin, 0, right + margin, bottom + margin)
                 map.uiSettings.setAttributionMargins(left + attributionOffset, 0, right + margin, bottom + margin)
-                map.uiSettings.setCompassMargins(left + margin, top + margin, right + margin, 0)
             }
         }
     }
@@ -79,9 +86,22 @@ internal fun BoxScope.MapSystemBarBackgrounds() {
 }
 
 @Composable
+internal fun MapCompass(map: MapLibreMap?, modifier: Modifier = Modifier) {
+    var bearing by remember(map) { mutableFloatStateOf(map?.cameraPosition?.bearing?.toFloat() ?: 0f) }
+    if (map != null) DisposableEffect(map) {
+        val listener = MapLibreMap.OnCameraMoveListener { bearing = map.cameraPosition.bearing.toFloat() }
+        map.addOnCameraMoveListener(listener)
+        onDispose { map.removeOnCameraMoveListener(listener) }
+    }
+    MapIconButton(R.drawable.ic_map_compass, R.string.map_reset_north, {
+        map?.moveCamera(CameraUpdateFactory.bearingTo(0.0))
+    }, modifier, enabled = map != null, floating = true, iconRotation = -bearing)
+}
+
+@Composable
 internal fun MapIconButton(
     icon: Int, label: Int, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
-    floating: Boolean = false, focus: MapFocus = MapFocus.FREE, searching: Boolean = false,
+    floating: Boolean = false, focus: MapFocus = MapFocus.FREE, searching: Boolean = false, iconRotation: Float = 0f,
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = useDarkAppearance()
@@ -102,7 +122,7 @@ internal fun MapIconButton(
             },
         )) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(painterResource(icon), stringResource(label), Modifier.size(24.dp))
+            Icon(painterResource(icon), stringResource(label), Modifier.size(24.dp).rotate(iconRotation))
             if (searching) CircularProgressIndicator(Modifier.size(34.dp), strokeWidth = 2.dp,
                 color = androidx.compose.material3.LocalContentColor.current)
         }

@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.offline.OfflineRegion
 
@@ -61,6 +62,7 @@ import org.maplibre.android.offline.OfflineRegion
 @Composable
 internal fun RouteMapScreen(
     mapView: MapView,
+    map: MapLibreMap?,
     insets: PaddingValues,
     mapReady: Boolean,
     canFrameGpx: Boolean,
@@ -185,6 +187,7 @@ internal fun RouteMapScreen(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                MapCompass(map)
                 if (canFrameGpx) {
                     MapIconButton(R.drawable.ic_fit_route, R.string.gpx_frame, onFrameGpx, floating = true)
                 }

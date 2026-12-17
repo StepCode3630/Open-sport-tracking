@@ -43,6 +43,7 @@
     <string name="itinerary_open_error">Impossible d’ouvrir cet itinéraire.</string>
     <string name="search_place">Rechercher un lieu</string>
     <string name="map_tools">Outils de carte</string>
+    <string name="map_reset_north">Remettre le nord en haut</string>
     <string name="map_style">Style de carte</string>
     <string name="map_style_current">Style de carte · %1$s</string>
     <string name="map_style_standard">Standard</string>

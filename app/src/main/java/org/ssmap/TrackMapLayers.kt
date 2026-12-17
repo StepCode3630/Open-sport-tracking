@@ -21,7 +21,7 @@ import org.maplibre.geojson.MultiLineString
 import org.maplibre.geojson.Point
 
 internal fun trackMapView(context: Context) = MapView(context, MapLibreMapOptions.createFromAttributes(context)
-    .textureMode(true).tiltGesturesEnabled(false).rotateGesturesEnabled(false))
+    .textureMode(true).tiltGesturesEnabled(false).rotateGesturesEnabled(true).compassEnabled(false))
 
 internal fun Style.addTrackLayers(context: Context) {
     addSource(GeoJsonSource("route"))

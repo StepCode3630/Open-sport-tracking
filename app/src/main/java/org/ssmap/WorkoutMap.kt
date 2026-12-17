@@ -210,6 +210,7 @@ internal fun WorkoutMap(
                 else -> null
             }
             Box(Modifier.matchParentSize().padding(mapInsets).padding(bottom = bottomOverlay)) {
+                MapCompass(map, Modifier.align(Alignment.CenterEnd).padding(end = 8.dp))
                 if (overlay != null && !trackReadFailed && track.segments.isNotEmpty()) {
                     TrackMenu(overlay, Modifier.align(Alignment.TopEnd).padding(6.dp))
                 }

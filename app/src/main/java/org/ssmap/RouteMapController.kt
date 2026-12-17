@@ -76,7 +76,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     private var darkMap = false
     private var camera: CameraPosition? = null
     private var routeRestored = false
-    private var map: MapLibreMap? = null
+    private var map by mutableStateOf<MapLibreMap?>(null)
     private var preparedGpx by mutableStateOf<PreparedGpx?>(null)
     private var gpxExpanded by mutableStateOf(true)
     private var position: Location? = null
@@ -219,6 +219,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
         }
         RouteMapScreen(
             mapView = view,
+            map = map,
             insets = insets,
             mapReady = mapReady,
             canFrameGpx = mapReady && planner.gpx != null,

@@ -409,11 +409,16 @@ async function loadReplayMap() {
   pitch = online ? 62 : 0;
   map = new maplibregl.Map({
     container: 'map', style, attributionControl: { compact: true }, center: current, zoom: window.replayMotionEnabled ? 12.5 : 14.5,
+    locale: { 'NavigationControl.ResetBearing': 'Remettre le nord en haut' },
+    reduceMotion: window.replayMotionEnabled ? undefined : true,
     pitch: window.replayMotionEnabled ? 0 : (online ? 62 : 0),
     bearing: -20,
   });
   // Keep the route below map attribution and above the terrain.
-  if (!exporting) map.getCanvas().after(trace);
+  if (!exporting) {
+    map.getCanvas().after(trace);
+    map.addControl(new maplibregl.NavigationControl({ showZoom: false }), 'top-right');
+  }
   applyPadding();
   // Yield before the next animation frame can interrupt MapLibre's drag handler.
   map.getCanvas().addEventListener('pointermove', event => {

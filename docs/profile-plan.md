@@ -1,0 +1,51 @@
+# Profile delivery plan and handoff
+
+Read the [confirmed scope](profile-spec.md) and [open decisions](product-context.md#profile-decisions-still-open) first. This sequence and the estimates are engineering recommendations. They do not set release dates.
+
+## Resume here
+
+Baseline reviewed at `68fa30a`. Planning only. No redesign lot has been implemented or tested as part of this handoff. Start with **P01**. P03 can proceed independently of P01. Check Git and the current code before relying on this snapshot. Preserve unrelated edits.
+
+Use the checklist below as the progress record. Check a lot only after its acceptance checks pass. At each stopping point, update this section with the lot, completed and remaining work, changed paths, tests and results, device evidence or blockers, and next action. Record new product decisions in the specification and remove resolved questions from product context. Keep replay work in its separate log.
+
+## Existing implementation
+
+Paths below are relative to [the Kotlin package](../app/src/main/java/org/ssmap/).
+
+- `TrackerScreen.kt` handles app tabs and selected workouts. `ProfileScreen.kt` already has compact history, appearance, a route list, GPX import and workout actions. Preserve the existing flows as sections move.
+- `WorkoutDatabase.kt` uses Room v4 at baseline. History contains finished workouts. `Itinerary.kt` lists summaries without geometry or a saved date. Fetch geometry only when needed.
+- `GpxWorkout.kt` falls back to import time for missing start and point times. An entirely undated import has a null finish time. Partial timestamps may give a date without usable duration. Inspect existing rows before choosing migration rules.
+- Review `WorkoutStatistics.kt`, `WorkoutBreakdown.kt` and `WorkoutInsights.kt` before adding calculations. Trace deletion from `ProfileScreen.kt` through `MainActivity.kt` to `WorkoutDatabase.kt`, including private file cleanup.
+
+## Lots and acceptance checks
+
+M = bounded change using existing behavior. L = several screens or persistent data changes. XL = substantial calculation, performance or data integrity risk. Estimates include verification. Dependencies refer to finished lots. Keep unfinished sections out of navigation.
+
+- [ ] **P01 · Profile navigation and settings · L · No dependency**
+  Build the collapsing header, app settings entry, configurable slots, Plus, swiping and section restoration. Register sections as they become usable. Verify reorder and restart, selected labels, accessible icons, large text, back navigation, theme change and automatic opening of saved workouts.
+- [ ] **P02 · Local identity and photo · L · P01**
+  Add optional fields, derived age, generic image, viewer, gallery save and editing. Test blank profile, birthday boundary, persistence, canceled edits, picker failure, crop, zoom, rotation, replacement and removal without damaging the original.
+- [ ] **P03 · Activity dates and eligibility · L · No dependency**
+  Separate source, known dates and usable metrics. Test native, timed, partial, undated and interrupted tracks, including existing stored data. Verify an old import never inflates this week and a prepared route never counts. Leave unresolved goal validity to P10.
+- [ ] **P04 · Libraries and favorites · L · P01, P03**
+  Add editable metadata, search, filters, sorting, workout groups, favorites and both GPX destinations. Verify metadata survives restart, unknown dates stay separate, both favorites entry points agree, and a prepared GPX opens for following without creating a workout.
+- [ ] **P05 · List modes and maps · XL · P04**
+  Add per-sport metrics and all three modes to both lists. Test default Dépliable, exclusive expansion, direct detail taps and independent mode restoration. Compare preview approaches on a phone with a long history. Record scrolling, memory, offline behavior and map attribution. Check recycled rows never show another route.
+- [ ] **P06 · Period and sport calculations · XL · P03**
+  Implement the first ten families in the specification, excluding records and goals. Test period boundaries, pauses, gaps, repeated active days, missing altitude, mixed sports, streaks and cumulative series. Compare single-workout results with detail. Measure repeated queries on large histories.
+- [ ] **P07 · Configurable dashboard · XL · P01, P06**
+  Add Statistiques with automatic sizing, block editing, drag order, duplicates, displays and period overrides. Verify that two distance blocks can use different periods, multisport shares the general layout, and copying or resetting one sport leaves other layouts intact.
+- [ ] **P08 · Interactive analysis and calendar · L · P07**
+  Finish chart interaction, distributions, heatmap and full-screen drill-down. Verify each selection leads to the correct workouts. Exercise empty periods, day boundaries, screen rotation and chart gestures alongside tab swiping.
+- [ ] **P09 · Record calculations and history · XL · P06**
+  Calculate successive personal bests, including continuous distance and timed efforts. Test a best effort between fixed splits, sport corrections, disjoint segments and imported GPX exclusion. Resolve retention identity before persisting detached records.
+- [ ] **P10 · Monthly goal rules and history · XL · P06**
+  Implement monthly eligibility, progress, recurrence and frozen outcomes. Resolve GPX validity first. Test December to January, missed app launches across month boundaries, locked current targets, one-off deletion, future edits and late imports.
+- [ ] **P11 · Deletion and retention · XL · P09, P10**
+  Integrate independent retention choices with deletion. Test cancellation, all four combinations, deletion failure, shared active days and next-best records. Verify frozen months, removal of tracks and private copies, preservation of originals and no broken detail links.
+- [ ] **P12 · Records and goals in Profile · L · P07, P08, P11**
+  Expose both sections and dashboard blocks with history, goal management and detail. Verify the same values in both entry points before and after deletion, reordering and restart. Ensure no premature notifications.
+
+## Verification for each lot
+
+Follow [repository checks](../AGENTS.md#development-and-testing). Add focused tests for changed logic. Run the debug build, unit tests and lint for implementation changes. For schema changes verify upgrades from existing [Room schemas](../app/schemas/org.ssmap.WorkoutDatabase/) with stored workouts and itineraries. Report emulator and physical-device checks separately. Before release exercise recording → detail → Profile, both GPX flows, offline route reopening, analysis, replay, export and deletion.

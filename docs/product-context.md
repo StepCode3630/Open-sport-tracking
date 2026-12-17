@@ -30,6 +30,20 @@
 - Export finished workouts as GPX 1.1 tracks from Profile using the Android document picker. Preserve track breaks and omit placeholder timestamps for untimed imports.
 - Extend prepared-route following after the first personal trial. Changing destinations can trigger a recalculation during recording. Calculate routes on the phone after downloading regional routing data, with offline destination search and recalculation within coverage where feasible.
 
+## Profile redesign
+
+The [Profile specification](profile-spec.md) records confirmed decisions for identity, navigation, libraries, statistics, records, goals and deletion. The [delivery plan](profile-plan.md) tracks dependencies, estimates and verification. The dashboard scope is confirmed. Release timing remains open.
+
+### Profile decisions still open
+
+Resolve each question before implementing the dependent behavior. Keep independent lots moving.
+
+- **P03/P06** — Agree on week start, time zone and workouts crossing midnight. Define average frequency, best pace window and handling of partial timestamps. Only all-time distance is confirmed for undated GPX totals.
+- **P04/P05** — Choose itinerary grouping, sort fields, filters and available summary metrics. Saved routes lack a creation date at baseline. Check real basemap performance before choosing a preview technique.
+- **P09/P11** — Confirm record presets, ties, continuity across pauses and fallback after removal. Retained records have only value, date and sport. Decide how to distinguish events such as 5 km and 10 km without retaining workout data.
+- **P10** — Invalid GPX imports are excluded from goals. Define validity per metric. Matching month, coherent timing, sufficient data and duplicate checks are proposed criteria. Performance plausibility checks have not been agreed. Confirm goal sport selection and treatment of late imports before closing a month.
+- **P11** — Confirm retention checkbox defaults and how to preserve distinct active days when only some contributions are retained.
+
 ## Planned local activity migration
 
 - After the first personal trial, offer an optional Strava history import on first launch. The user downloads their [Strava account archive](https://support.strava.com/en-us/articles/15401919-how-do-i-export-my-strava-data) from Strava, then selects the ZIP on the phone. The app imports the archive offline without a backend, an app account, or OAuth. This is a one-time transfer of the selected archive.

@@ -6,6 +6,8 @@
 
 Read the [product context](docs/product-context.md) before changing scope. The [survey responses](docs/forms/FormsAnswers.csv) inform priorities. The survey generator is [sondage-google-forms.gs](docs/forms/sondage-google-forms.gs).
 
+For Profile work, read the [confirmed scope](docs/profile-spec.md), [delivery plan and handoff](docs/profile-plan.md) and [open decisions](docs/product-context.md#profile-decisions-still-open). Update the handoff when work stops or a lot is verified.
+
 For replay video work, read the [execution plan](docs/replay-plan.md) and [progress log](PROGRESS.md) first. Reconcile them with Git, partial changes and test evidence before resuming. Keep the log current at assignments, decisions, test results and checkpoints. Restart only needed agents and preserve verified work. See the [export notes](docs/replay-video.md) for the Android and WebView rendering path, device measurements and MP4 checks.
 
 ## Language

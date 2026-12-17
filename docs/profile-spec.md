@@ -1,0 +1,87 @@
+# Profile redesign
+
+This is the agreed product scope for the Android Profile redesign. See the [delivery plan and handoff](profile-plan.md) for proposed sequencing and the [product context](product-context.md#profile-decisions-still-open) for unresolved rules. These are target behaviors. The plan tracks what actually ships.
+
+## Identity and navigation
+
+Keep Carte, Enregistrer and Profil in the main navigation. The Profile header collapses on scroll. A gear at the top opens app-wide settings, including access to appearance. Prefer recognizable action icons with French accessibility labels. Keep the app usable without entering any personal information.
+
+- Show first name, last name, nickname and biography with the photo on the right. All fields are optional. Use a generic picture when none is set.
+- Also allow date of birth (derive age), height, current weight and favorite sport. Keep only the current weight. Store everything locally. Allow future migration without requiring an account, server or sync now.
+- Tapping the photo opens a large viewer with two bottom actions, save to the phone gallery and edit. Support replacement, cropping, zoom, rotation and removal.
+- Start with Statistiques, Sorties, Itinéraires and Plus. Users choose and reorder three visible sections. Plus stays fourth and lists the other available sections. Favoris, Records and Objectifs are eligible for the same three positions. Show only available destinations. Do not expose placeholder tabs for future galleries.
+- Show icons on all tabs and the text label only on the selected tab. Allow horizontal swipes and restore the last visited section. Preserve access to finished workouts after recording and import, including when Sorties is under Plus.
+
+## Sorties, Itinéraires and Favoris
+
+Keep completed workouts separate from prepared routes. The plus icon imports GPX into the current list. In Sorties it creates a completed workout. In Itinéraires it saves a route for following. A prepared route contributes nothing to activity totals.
+
+Both lists support custom names, descriptions, favorites, search, filters, sorting and a favorites filter. Favoris also provides direct access to favorites from both lists. Group workout history chronologically. Show sport, known date and time and two or three user-selected metrics per sport. Use only available route information for itineraries. Preserve workout detail, sport correction, deletion, analysis, replay, memories, video, GPX export and route reopening for offline following.
+
+| French mode | Behavior |
+| --- | --- |
+| Dépliable | **Initial default for each list.** Start collapsed. Only the chevron toggles the preview with map and more details. Opening another closes the first. Tapping the rest of the row opens the item, except for other controls. |
+| Compact | Dense summaries without maps. |
+| Carte | Show the route on a real basemap directly in each preview when available. |
+
+Remember each list's mode separately. The expanded preview also uses a real basemap. Static previews are a performance option to evaluate. Keep lists usable without map tiles.
+
+## Statistics dashboard
+
+Select all sports, one sport or several. Each individual sport has its own layout. All-sport and multiple-sport selections share the general layout. Show incompatible measures such as speed and pace separately by sport. Combine compatible totals.
+
+Offer this week, this month, this year, last 7 days, last 30 days, all time and custom dates. Each block can follow the global period, track its own relative period or stay on fixed dates. For example, an annual calendar can stay visible while browsing weekly totals.
+
+Add, remove, duplicate and reorder blocks by drag and drop. Size automatically from content. Choose visible measures and representations per instance. Support numbers, bars, lines and pie charts for distributions. Offer individual and cumulative values where meaningful. Copy configurations between sports and reset each independently. Tapping a statistic opens an interactive full-screen analysis and its contributing workouts.
+
+| Family | Measures and views |
+| --- | --- |
+| Duration | Total active time, average and longest workout duration |
+| Distance | Total, average and longest distance |
+| Activities | Workout count, distinct active days and average frequency |
+| Speed | Average and maximum |
+| Pace | Average and best |
+| Elevation change | Total ascent and descent, average and maximum ascent per workout |
+| Altitude | Minimum and maximum |
+| Terrain | Uphill, downhill and flat distances |
+| Distribution | Group by sport, weekday or hour, using time, distance, count or ascent |
+| Consistency | Activity heatmap by time, distance or count, current and longest active-day streaks |
+| Records | Personal bests and progression |
+| Goals | Progress toward monthly goals |
+
+Use the existing [workout measurement rules](product-context.md#confirmed-first-release) where applicable. Exclude pauses, preserve track breaks and distinguish continuous efforts from fixed splits. Keep missing values distinct from zero.
+
+## Eligibility
+
+| Source | Statistics | Personal records | Monthly goals |
+| --- | --- | --- | --- |
+| Finished in-app recording | Available measures | Eligible | Eligible for matching goals |
+| Imported GPX with usable date | Available measures for the activity date | Never | Only valid imports with sufficient data for the goal |
+| GPX without a usable date | Include distance in all-time totals only among confirmed measures | Never | Never |
+| Prepared itinerary | None | None | None |
+
+Group undated activities under « Date inconnue ». Never substitute import time or synthetic replay timing for activity data. No manual date or duration entry. GPX goal validity still needs precise rules. Future provider imports require their own decision.
+
+## Records
+
+Offer both dashboard blocks and a customizable Records section. Show the history of successive personal bests, with access to the source workout while it exists. Track longest distance, longest duration, greatest ascent, fastest continuous efforts over standard and custom distances (including 1, 5 and 10 km, half marathon and marathon), and greatest distance in a fixed duration (examples include 15, 30 and 60 minutes). Exact presets remain open.
+
+## Monthly goals
+
+Offer both dashboard blocks and a customizable Objectifs section. Support distance, active time, workout count, distinct active days and ascent. Support one-off and recurring calendar months, progress and history of successes and failures.
+
+- Creation takes effect no earlier than next month. An active target cannot be edited. A custom one-off goal may be deleted after it starts.
+- Editing or stopping recurrence changes only future months. For example, reducing 500 km to 300 km in March leaves March at 500 km and applies 300 km from April.
+- Completed months stay frozen, including after later imports, corrections and deletions.
+
+## Deleting a workout
+
+Ask for confirmation and offer independent choices to retain affected records and contributions to current goals. Allow removal of both. Preserve completed goal results regardless of the choices.
+
+- A retained record keeps only its value, date and sport. No GPS trace or link to the deleted workout remains.
+- A retained contribution counts toward the current goal only. Deleting a workout removes it from ordinary history and dashboard totals. Avoid double counting active days shared with another workout.
+- Keep the existing [memory deletion policy](product-context.md#video-and-memories-beyond-the-prototype). Remove associated notes and private photo copies, preserve original media. No extra retention option for memories.
+
+## Deferred
+
+Backend and sync, profile cover and accent customization, period comparisons, goal and record notifications or celebrations, and dedicated future Photos and Souvenirs sections are outside this delivery. Preserve existing per-workout memories.

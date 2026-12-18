@@ -3,7 +3,7 @@ package org.ssmap
 import kotlin.math.roundToLong
 
 internal val Workout.usesConstantSpeedReplay: Boolean
-    get() = imported && activeMillis == 0L
+    get() = measuredActiveMillis == null
 
 internal enum class ReplayPace(val label: Int) {
     AUTO(R.string.replay_auto),

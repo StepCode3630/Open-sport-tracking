@@ -109,7 +109,7 @@
     <string name="place_search_error">Recherche indisponible. Vérifie ta connexion et réessaie.</string>
     <string name="edit_workout_sport">Modifier le sport</string>
     <string name="delete_workout">Supprimer la sortie</string>
-    <string name="delete_workout_message">Supprimer définitivement la sortie %1$s du %2$s, son tracé GPS, ses souvenirs et ses présentations ?</string>
+    <string name="delete_workout_message">Supprimer définitivement la sortie %1$s (%2$s), son tracé GPS, ses souvenirs et ses présentations ?</string>
     <string name="confirm_delete_workout">Supprimer</string>
     <string name="save_workout_sport">Enregistrer le sport</string>
     <string name="workout_change_error">Impossible de modifier cette sortie. Réessaie.</string>
@@ -201,7 +201,9 @@
     <string name="gpx_import_loading">Importation…</string>
     <string name="gpx_import_success">Sortie importée</string>
     <string name="gpx_import_error">Impossible d’importer ce fichier. Vérifie qu’il contient un tracé GPX valide et que le téléphone dispose d’assez d’espace.</string>
-    <string name="gpx_import_date">Importée le %1$s</string>
+    <string name="workout_unknown_date">Date inconnue</string>
+    <string name="gpx_source">Import GPX</string>
+    <string name="gpx_source_date">GPX · %1$s</string>
     <string name="offline_map_download">Télécharger cette zone</string>
     <string name="offline_maps_title">Cartes hors ligne</string>
     <string name="offline_maps_empty">Aucune zone téléchargée.</string>

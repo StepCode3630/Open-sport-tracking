@@ -44,6 +44,22 @@ class MapMemoriesTest {
     }
 
     @Test
+    fun usesLocalDepartureDayAcrossMidnightAndIncludesUndatedMemoriesOnlyWithoutBounds() {
+        val nextDay = day.plusDays(1)
+        val history = listOf(
+            ride.copy(imported = true, finishedAt = null),
+            run.copy(finishedAt = walk.startedAt + 60_000L),
+            walk.copy(imported = true, finishedAt = walk.startedAt),
+        ).associateBy { it.id }
+        fun selected(filter: MapMemoryFilter) = filter.select(memories, history, zone).map { it.id }
+        assertEquals(listOf(10L, 11L, 12L, 13L), selected(MapMemoryFilter()))
+        assertEquals(listOf(12L), selected(MapMemoryFilter(from = day, until = day)))
+        assertEquals(listOf(12L), selected(MapMemoryFilter(until = day)))
+        assertEquals(listOf(12L, 13L), selected(MapMemoryFilter(from = day)))
+        assertEquals(listOf(13L), selected(MapMemoryFilter(from = nextDay, until = nextDay)))
+    }
+
+    @Test
     fun pinsAtTheSameLocationCarrySeparateIdsWithoutPrivateText() {
         val pins = memoryPins(listOf(photo, note)).features()!!
         assertEquals(listOf("10", "11"), pins.map { it.getStringProperty("id") })

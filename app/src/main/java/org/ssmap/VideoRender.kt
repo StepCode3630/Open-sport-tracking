@@ -30,9 +30,10 @@ internal class VideoRender(
         it.time to "${context.getString(it.label)} · $value"
     } else emptyList()
     private val title = context.getString(workout.sport.label)
-    private val date = if (workout.imported && workout.finishedAt == null) "" else
+    private val date = workout.activityTimeMillis?.let { time ->
         java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
-            .withLocale(Locale.FRENCH).withZone(java.time.ZoneId.systemDefault()).format(java.time.Instant.ofEpochMilli(workout.startedAt))
+            .withLocale(Locale.FRENCH).withZone(java.time.ZoneId.systemDefault()).format(java.time.Instant.ofEpochMilli(time))
+    }.orEmpty()
     val logo = if (settings.logo) {
         val bitmap = checkNotNull(context.getDrawable(R.mipmap.ic_launcher)).toBitmap(144, 144)
         ByteArrayOutputStream().use {

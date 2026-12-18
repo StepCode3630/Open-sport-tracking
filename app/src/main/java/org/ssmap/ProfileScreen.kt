@@ -146,6 +146,9 @@ internal fun ProfileScreen(
         }
     } else {
         ProfileNavigation(preferences, workouts = {
+            val (dated, undated) = remember(saved?.history) {
+                saved?.history.orEmpty().partition { it.activityTimeMillis != null }
+            }
             LazyColumn(Modifier.fillMaxSize(), state = historyState, contentPadding = PaddingValues(20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
@@ -157,24 +160,10 @@ internal fun ProfileScreen(
                 if (saved == null) item { Text(stringResource(R.string.loading)) }
                 else if (saved.readFailed) item { Text(stringResource(R.string.recording_error)) }
                 else if (saved.history.isEmpty()) item { Text(stringResource(R.string.history_empty)) }
-                items(saved?.history.orEmpty(), key = { it.id }) { workout ->
-                    ListItem(
-                        headlineContent = { Text(stringResource(workout.sport.label)) },
-                        supportingContent = { Text(workoutDateLabel(workout)) },
-                        trailingContent = {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(distance(workout.distanceMeters), fontWeight = FontWeight.SemiBold)
-                                    Text(workoutDuration(workout), style = MaterialTheme.typography.bodySmall)
-                                }
-                                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null,
-                                    modifier = Modifier.size(20.dp))
-                            }
-                        },
-                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
-                            .clickable(role = Role.Button) { onSelect(workout.id) },
-                    )
+                items(dated, key = { it.id }) { WorkoutRow(it, onSelect) }
+                if (undated.isNotEmpty()) {
+                    item { Heading(stringResource(R.string.workout_unknown_date), compact = true) }
+                    items(undated, key = { it.id }) { WorkoutRow(it, onSelect) }
                 }
             }
         }, routes = {
@@ -244,7 +233,7 @@ internal fun ProfileScreen(
                         }
                     }
                 } else if (selected != null) Text(stringResource(R.string.delete_workout_message,
-                    stringResource(selected.sport.label), workoutDate(selected.startedAt)))
+                    stringResource(selected.sport.label), workoutDateLabel(selected)))
                 if (failed) Text(stringResource(if (importing) R.string.gpx_import_error else R.string.workout_change_error),
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -284,5 +273,32 @@ internal fun ProfileScreen(
             }
         },
         dismissButton = { TextButton(onClick = ::dismiss, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun WorkoutRow(workout: Workout, onSelect: (Long) -> Unit) {
+    ListItem(
+        headlineContent = { Text(stringResource(workout.sport.label)) },
+        supportingContent = {
+            Text(when {
+                workout.activityTimeMillis == null -> stringResource(R.string.gpx_source)
+                workout.imported -> stringResource(R.string.gpx_source_date, workoutDateLabel(workout))
+                else -> workoutDateLabel(workout)
+            })
+        },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(distance(workout.distanceMeters), fontWeight = FontWeight.SemiBold)
+                    Text(workoutDuration(workout), style = MaterialTheme.typography.bodySmall)
+                }
+                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null,
+                    modifier = Modifier.size(20.dp))
+            }
+        },
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+            .clickable(role = Role.Button) { onSelect(workout.id) },
     )
 }

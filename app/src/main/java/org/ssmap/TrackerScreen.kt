@@ -583,14 +583,12 @@ private fun RecordingWarning(warning: Int, dismiss: () -> Unit, openSettings: (I
 internal fun distance(meters: Double): String = stringResource(R.string.distance_value, decimal(meters / 1000, 2))
 
 @Composable
-internal fun workoutDateLabel(workout: Workout): String {
-    val date = workoutDate(workout.startedAt)
-    return if (workout.imported && workout.finishedAt == null) stringResource(R.string.gpx_import_date, date) else date
-}
+internal fun workoutDateLabel(workout: Workout): String =
+    workout.activityTimeMillis?.let(::workoutDate) ?: stringResource(R.string.workout_unknown_date)
 
 @Composable
 internal fun workoutDuration(workout: Workout): String =
-    if (workout.imported && workout.activeMillis == 0L) stringResource(R.string.no_speed) else duration(workout.activeMillis)
+    workout.measuredActiveMillis?.let(::duration) ?: stringResource(R.string.no_speed)
 
 @Composable
 internal fun speed(metersPerSecond: Double?): String = if (metersPerSecond == null) stringResource(R.string.no_speed)
@@ -606,5 +604,5 @@ internal fun duration(millis: Long): String {
     return String.format(Locale.ROOT, "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
 }
 
-internal fun workoutDate(millis: Long): String = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+private fun workoutDate(millis: Long): String = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
     .withLocale(Locale.FRENCH).withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(millis))

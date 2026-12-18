@@ -60,7 +60,9 @@ Use the existing [workout measurement rules](product-context.md#confirmed-first-
 | GPX without a usable date | Include distance in all-time totals only among confirmed measures | Never | Never |
 | Prepared itinerary | None | None | None |
 
-Group undated activities under « Date inconnue ». Never substitute import time or synthetic replay timing for activity data. No manual date or duration entry. GPX goal validity still needs precise rules. Future provider imports require their own decision.
+Assign the entire workout to its departure day in the phone's time zone, even when it crosses midnight. For a GPX, use the earliest valid point timestamp across all segments. A partially timed GPX keeps this date for history and filters. Replay uses constant speed and measured duration and speed remain unavailable.
+
+Group undated activities under « Date inconnue ». Exclude them whenever either date bound is set. Never substitute import time or synthetic replay timing for activity data. No manual date or duration entry. GPX goal validity still needs precise rules. Future provider imports require their own decision.
 
 ## Records
 

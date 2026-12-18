@@ -38,7 +38,7 @@ The [Profile specification](profile-spec.md) records confirmed decisions for ide
 
 Resolve each question before implementing the dependent behavior. Keep independent lots moving.
 
-- **P03/P06** — Agree on week start, time zone and workouts crossing midnight. Define average frequency, best pace window and handling of partial timestamps. Only all-time distance is confirmed for undated GPX totals.
+- **P06** — Agree on week start, average frequency and best pace window. Only all-time distance is confirmed for undated GPX totals.
 - **P04/P05** — Choose itinerary grouping, sort fields, filters and available summary metrics. Saved routes lack a creation date at baseline. Check real basemap performance before choosing a preview technique.
 - **P09/P11** — Confirm record presets, ties, continuity across pauses and fallback after removal. Retained records have only value, date and sport. Decide how to distinguish events such as 5 km and 10 km without retaining workout data.
 - **P10** — Invalid GPX imports are excluded from goals. Define validity per metric. Matching month, coherent timing, sufficient data and duplicate checks are proposed criteria. Performance plausibility checks have not been agreed. Confirm goal sport selection and treatment of late imports before closing a month.

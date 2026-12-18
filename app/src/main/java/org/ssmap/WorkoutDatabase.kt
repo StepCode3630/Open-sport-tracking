@@ -39,6 +39,19 @@ data class Workout(
     @ColumnInfo(defaultValue = "0") val imported: Boolean = false,
 )
 
+// Since Room v2, GPX stores the earliest and latest valid point times, or the import time and a null finish.
+internal val Workout.activityTimeMillis: Long?
+    get() = startedAt.takeUnless { imported && finishedAt == null }
+
+internal val Workout.measuredActiveMillis: Long?
+    get() = activeMillis.takeUnless { imported && it == 0L }
+
+internal fun Workout.matchesPeriod(startInclusive: Long?, endExclusive: Long?): Boolean {
+    if (status != WorkoutStatus.FINISHED) return false
+    val time = activityTimeMillis ?: return startInclusive == null && endExclusive == null
+    return (startInclusive == null || time >= startInclusive) && (endExclusive == null || time < endExclusive)
+}
+
 @Entity(
     foreignKeys = [ForeignKey(
         entity = Workout::class,

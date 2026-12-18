@@ -68,7 +68,9 @@ In **Profil → Sorties**, open a finished workout, tap **⋮ → Exporter en GP
 
 ### Import a GPX workout
 
-In **Profil → Sorties**, tap **Importer un GPX**, pick a local file, and choose its sport. The app saves it as a completed workout with its track and distance. GPX timestamps provide active time and speed when the track has usable timing.
+In **Profil → Sorties**, tap **Importer un GPX**, pick a local file, and choose its sport. The app saves it as a completed workout with its track and distance. The **GPX** label identifies imported workouts.
+
+The earliest valid point timestamp gives the workout date. Even if the workout crosses midnight, date filters use the departure day in the phone's time zone. Partially timed tracks keep this date and play at constant speed without measured duration or speed. Tracks without any valid timestamps appear under **Date inconnue**. Date filters exclude them, and their suggested GPX export filenames omit the date.
 
 ### Review a saved workout
 

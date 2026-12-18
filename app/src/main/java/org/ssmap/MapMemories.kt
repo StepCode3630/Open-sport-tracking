@@ -63,8 +63,7 @@ internal data class MapMemoryFilter(
             val workout = workouts[memory.workoutId] ?: return@filter false
             (workoutId == null || workout.id == workoutId) &&
                 (sport == null || workout.sport == sport) &&
-                (start == null || workout.startedAt >= start) &&
-                (end == null || workout.startedAt < end) &&
+                workout.matchesPeriod(start, end) &&
                 (category == null || memory.category == category) &&
                 (hasPhoto == null || memory.hasPhoto == hasPhoto)
         }

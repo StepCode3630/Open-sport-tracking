@@ -8,7 +8,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 internal fun Workout.gpxFileName(): String {
-    val date = Instant.ofEpochMilli(startedAt).atZone(ZoneId.systemDefault())
+    val time = activityTimeMillis ?: return "sortie-$id.gpx"
+    val date = Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault())
     return "sortie-${date.format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm", Locale.ROOT))}-$id.gpx"
 }
 
@@ -31,6 +32,8 @@ internal fun writeGpx(workout: Workout, points: List<TrackPoint>, output: Output
     xml.startTag(null, "trk")
     element("name", workout.gpxFileName().removeSuffix(".gpx"))
     element("type", sport)
+    // Untimed imports use the import date as a placeholder in Room.
+    val exportTimes = workout.measuredActiveMillis != null
     var previous: TrackPoint? = null
     for (point in points) {
         if (previous == null || !previous.connectsTo(point, workout.imported)) {
@@ -43,8 +46,7 @@ internal fun writeGpx(workout: Workout, points: List<TrackPoint>, output: Output
             .attribute(null, "lat", point.latitude.toBigDecimal().toPlainString())
             .attribute(null, "lon", longitude.toBigDecimal().toPlainString())
         point.altitudeMeters?.takeIf { it.isFinite() }?.let { element("ele", it.toBigDecimal().toPlainString()) }
-        // Untimed imports use the import date as a placeholder in Room.
-        if (!workout.usesConstantSpeedReplay) element("time", Instant.ofEpochMilli(point.recordedAt).toString())
+        if (exportTimes) element("time", Instant.ofEpochMilli(point.recordedAt).toString())
         xml.endTag(null, "trkpt")
         previous = point
     }

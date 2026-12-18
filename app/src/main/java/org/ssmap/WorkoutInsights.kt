@@ -41,7 +41,7 @@ internal fun Sport.speedBucket(speed: Double): Int {
 }
 
 internal val Workout.averageSpeed: Double?
-    get() = activeMillis.takeIf { it > 0 }?.let { distanceMeters * 1000 / it }
+    get() = measuredActiveMillis?.takeIf { it > 0 }?.let { distanceMeters * 1000 / it }
 
 internal class WorkoutInsights(val workout: Workout, val replay: WorkoutReplay) {
     val average = workout.averageSpeed

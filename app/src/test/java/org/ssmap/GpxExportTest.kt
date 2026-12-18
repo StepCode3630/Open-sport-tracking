@@ -44,8 +44,19 @@ class GpxExportTest {
     fun untimedImportsDoNotExportPlaceholderDates() {
         val segments = listOf(listOf(RoutePoint(46.0, 6.0), RoutePoint(46.001, 6.01, 123.4)))
         val imported = gpxWorkout(segments, Sport.CYCLING, 1_700_000_000_000L)
-        val xml = export(imported.workout, imported.points)
+        val workout = imported.workout.copy(id = 42)
+        val xml = export(workout, imported.points)
+        assertEquals("sortie-42.gpx", workout.gpxFileName())
+        assertTrue(xml.contains("<name>sortie-42</name>"))
         assertFalse(xml.contains("<time>"))
         assertEquals(segments, parseGpx(xml.byteInputStream(), KXmlParser()))
+    }
+
+    @Test
+    fun partialTimingProvidesADateForTheNameButNoFabricatedPointTimes() {
+        val imported = gpxWorkout(listOf(listOf(RoutePoint(46.0, 6.0),
+            RoutePoint(46.001, 6.01, recordedAt = 1_700_000_000_000L))), Sport.CYCLING, 1234L)
+        assertTrue(imported.workout.gpxFileName().startsWith("sortie-2023-11-"))
+        assertFalse(export(imported.workout, imported.points).contains("<time>"))
     }
 }

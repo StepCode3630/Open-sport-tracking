@@ -2,6 +2,7 @@ package org.ssmap
 
 import android.annotation.SuppressLint
 import android.app.DatePickerDialog
+import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.view.ContextThemeWrapper
@@ -84,6 +85,10 @@ internal fun profileMeasurement(value: String): Double? =
 
 // The wrapper only selects French for Android's calendar resources.
 @SuppressLint("AppBundleLocaleChanges")
+internal fun Context.frenchCalendar() = ContextThemeWrapper(this, R.style.AppTheme).apply {
+    applyOverrideConfiguration(Configuration().apply { setLocale(Locale.FRENCH) })
+}
+
 @Composable
 internal fun ProfileIdentityEditor(identity: ProfileIdentity, save: (ProfileIdentity) -> Unit) {
     var firstName by rememberSaveable { mutableStateOf(identity.firstName) }
@@ -118,10 +123,7 @@ internal fun ProfileIdentityEditor(identity: ProfileIdentity, save: (ProfileIden
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = {
                 val initial = birthDate ?: today.minusYears(25)
-                val french = ContextThemeWrapper(context, R.style.AppTheme).apply {
-                    applyOverrideConfiguration(Configuration().apply { setLocale(Locale.FRENCH) })
-                }
-                DatePickerDialog(french, { _, year, month, day ->
+                DatePickerDialog(context.frenchCalendar(), { _, year, month, day ->
                     birthDateText = LocalDate.of(year, month + 1, day).toString()
                 }, initial.year, initial.monthValue - 1, initial.dayOfMonth).apply {
                     datePicker.maxDate = System.currentTimeMillis()

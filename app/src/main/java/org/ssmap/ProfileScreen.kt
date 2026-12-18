@@ -25,6 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -46,6 +47,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.xmlpull.v1.XmlPullParserException
@@ -88,6 +93,11 @@ internal fun ProfileScreen(
         }
     }
     val scope = rememberCoroutineScope()
+    var attempt by remember { mutableIntStateOf(0) }
+    val statistics = remember(database, attempt) {
+        database.workouts().observeStatistics().map { Result.success(it) }.catch { emit(Result.failure(it)) }
+            .stateIn(scope, SharingStarted.Lazily, null)
+    }
     val openGpx = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             pendingGpx = uri
@@ -169,6 +179,10 @@ internal fun ProfileScreen(
         val maps = remember { LibraryMaps() }
         ProfileNavigation(preferences) { section ->
             libraries.SaveableStateProvider(section.name) {
+                if (section == ProfileSection.STATISTICS) {
+                    StatisticsDashboard(preferences, statistics) { attempt++ }
+                    return@SaveableStateProvider
+                }
                 ProfileLibrary(section, saved, routes, database, display, maps, onImport = {
                     if (section == ProfileSection.ROUTES) openRoute.launch(arrayOf("*/*"))
                     else openGpx.launch(arrayOf("*/*"))

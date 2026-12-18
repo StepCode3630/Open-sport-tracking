@@ -68,6 +68,7 @@ internal enum class ProfileSection(
     @param:StringRes @get:StringRes val label: Int,
     @param:DrawableRes @get:DrawableRes val icon: Int,
 ) {
+    STATISTICS(R.string.dashboard_title, R.drawable.ic_statistics),
     WORKOUTS(R.string.history, R.drawable.ic_workouts),
     ROUTES(R.string.itineraries, R.drawable.ic_tab_map),
     FAVORITES(R.string.favorite_sports, R.drawable.ic_star),
@@ -77,7 +78,7 @@ internal enum class ProfileSection(
         val available = entries - MORE
 
         fun pinned(saved: String?): List<ProfileSection> {
-            if (saved == null) return listOf(WORKOUTS, ROUTES)
+            if (saved == null) return listOf(STATISTICS, WORKOUTS, ROUTES)
             return saved.split(',').mapNotNull { id -> available.find { it.name == id } }
                 .distinct().take(PROFILE_SLOTS)
         }

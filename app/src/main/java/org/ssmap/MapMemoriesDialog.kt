@@ -142,7 +142,7 @@ internal fun FilterDate(@StringRes label: Int, value: LocalDate?, modifier: Modi
         val context = LocalContext.current
         DisposableEffect(context) {
             val date = value ?: LocalDate.now()
-            val picker = DatePickerDialog(context, { _, year, month, day ->
+            val picker = DatePickerDialog(context.frenchCalendar(), { _, year, month, day ->
                 onChange(LocalDate.of(year, month + 1, day))
             }, date.year, date.monthValue - 1, date.dayOfMonth)
             picker.setButton(DialogInterface.BUTTON_NEUTRAL, context.getString(R.string.map_memories_clear)) { _, _ -> onChange(null) }

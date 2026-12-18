@@ -43,11 +43,19 @@ Icon files for previewing outside Android are available as [SVG](docs/branding/o
 
 ### Customize Profile
 
-In **Profil**, swipe horizontally or tap a section icon. **Sorties** and **Itinéraires** are available initially. Scroll up to collapse the header and down to bring the gear back. Open the gear for **Paramètres → Apparence**.
+In **Profil**, swipe horizontally or tap a section icon. The default bar shows **Statistiques**, **Sorties**, **Itinéraires** and **Plus**. Existing custom arrangements keep their order. Scroll up to collapse the header and down to bring the gear back. Open the gear for **Paramètres → Apparence**.
 
 Use **Plus → Personnaliser les onglets** or the same option in settings. The arrows reorder sections, **−** moves a section to **Plus**, and **+** brings it back. The order and last visited section persist on this device. If a section mentioned below is missing from the bar, open **Plus**.
 
 Open **Paramètres → Informations personnelles** to fill any optional profile fields. Tap the avatar to view it, choose or edit a photo, or save the cropped image to the gallery. Drag to reframe and pinch or use the zoom slider. The app keeps an editable copy on the device and leaves the selected image in place.
+
+### Customize statistics
+
+Open **Profil → Statistiques** and use the two selectors to change the period and sports. The app remembers both. Each sport has its own layout. Selecting two or more sports uses **Général**.
+
+Tap the pencil to edit blocks. Drag a handle to reorder or tap it for move actions. Tap a block to choose its figures, chart and period. Changes save immediately. To compare weekly and monthly distances, leave the global period on **Cette semaine**, duplicate **Distance** and set the copy to **Ce mois**. To show only the chart, enable it before clearing the last figure.
+
+The copy and reset icons at the top replace only the current layout after confirmation. Copying creates an independent layout. Missing measurements leave gaps in charts. See the [calculation rules](docs/profile-spec.md#calculation-rules) for GPX eligibility, averages and streaks.
 
 ### Organize workouts and routes
 

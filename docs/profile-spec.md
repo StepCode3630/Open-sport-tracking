@@ -36,11 +36,15 @@ Remember each list's mode separately. In Favoris, use the mode of the item's ori
 
 ## Statistics dashboard
 
-Select all sports, one sport or several. Each individual sport has its own layout. All-sport and multiple-sport selections share the general layout. Show incompatible measures such as speed and pace separately by sport. Combine compatible totals.
+Start with all sports and this week. Remember the selected sports and global period on the device. Each individual sport has its own layout. All-sport and multiple-sport selections share the general layout. Combine compatible totals. Use a single **Vitesse et allure** block with separate values and charts per sport, in min/km for running and km/h for cycling and walking.
 
 Offer this week, this month, this year, last 7 days, last 30 days, all time and custom dates. Each block can follow the global period, track its own relative period or stay on fixed dates. For example, an annual calendar can stay visible while browsing weekly totals.
 
-Add, remove, duplicate and reorder blocks by drag and drop. Size automatically from content. Choose visible measures and representations per instance. Support numbers, bars, lines and pie charts for distributions. Offer individual and cumulative values where meaningful. Copy configurations between sports and reset each independently. Tapping a statistic opens an interactive full-screen analysis and its contributing workouts.
+The default layout shows active time as a total and bars, distance as a total and a line, activities and elevation change as numbers, and active time by sport as a pie chart.
+
+Add, remove, duplicate and reorder blocks by drag and drop in the editor. Save changes immediately and size blocks from content. Choose multiple figures and an optional chart of one measure per block. Allow figures alone or a chart alone. Support bars, lines and pie charts for distributions. Offer individual and cumulative values where meaningful. Copy a layout from another sport or the general layout and reset each independently.
+
+P07 includes static charts and streaks. P08 adds the heatmap, chart gestures and full-screen analysis with contributing workouts when a statistic is tapped.
 
 | Family | Measures and views |
 | --- | --- |

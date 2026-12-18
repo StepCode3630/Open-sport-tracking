@@ -1,0 +1,135 @@
+package org.ssmap
+
+import android.content.SharedPreferences
+import androidx.core.content.edit
+import java.time.LocalDate
+import org.ssmap.DashboardValue.*
+
+internal enum class DashboardValue(val label: Int) {
+    TIME(R.string.active_time), DISTANCE(R.string.distance), COUNT(R.string.history),
+    AVERAGE(R.string.library_average), LONGEST(R.string.dashboard_longest),
+    DAYS(R.string.dashboard_days), FREQUENCY(R.string.dashboard_frequency),
+    PEAK(R.string.dashboard_peak), GAIN(R.string.replay_elevation_gain), LOSS(R.string.elevation_loss),
+    GAIN_AVERAGE(R.string.dashboard_gain_average), GAIN_MAX(R.string.dashboard_gain_max),
+    LOW(R.string.minimum_height), HIGH(R.string.dashboard_high),
+    UPHILL(R.string.terrain_up), DOWNHILL(R.string.terrain_down), FLAT(R.string.terrain_flat),
+    CURRENT(R.string.dashboard_current), BEST(R.string.dashboard_best),
+}
+
+internal enum class BlockFamily(val label: Int, val figures: List<DashboardValue>, val series: List<DashboardValue> = figures) {
+    DURATION(R.string.active_time, listOf(TIME, AVERAGE, LONGEST), listOf(TIME)),
+    DISTANCE(R.string.distance, listOf(DashboardValue.DISTANCE, AVERAGE, LONGEST), listOf(DashboardValue.DISTANCE)),
+    ACTIVITIES(R.string.dashboard_activities, listOf(COUNT, DAYS, FREQUENCY), listOf(COUNT)),
+    ELEVATION(R.string.dashboard_elevation, listOf(GAIN, LOSS, GAIN_AVERAGE, GAIN_MAX), listOf(GAIN, LOSS)),
+    DISTRIBUTION(R.string.dashboard_distribution, listOf(TIME, DashboardValue.DISTANCE, COUNT, GAIN)),
+    PERFORMANCE(R.string.dashboard_performance, listOf(AVERAGE, PEAK)),
+    ALTITUDE(R.string.replay_height, listOf(LOW, HIGH)),
+    TERRAIN(R.string.terrain_summary, listOf(UPHILL, DOWNHILL, FLAT)),
+    STREAKS(R.string.dashboard_streaks, listOf(CURRENT, BEST), emptyList()),
+}
+
+internal enum class DashboardChart(val label: Int) {
+    NONE(R.string.dashboard_numbers), BARS(R.string.dashboard_bars),
+    LINE(R.string.dashboard_line), PIE(R.string.dashboard_pie)
+}
+
+internal enum class DistributionGroup(val label: Int) {
+    SPORT(R.string.dashboard_sport), WEEKDAY(R.string.dashboard_weekday), HOUR(R.string.dashboard_hour)
+}
+
+internal val relativePeriods = linkedMapOf<StatisticsPeriod, Int>(
+    StatisticsPeriod.ThisWeek to R.string.dashboard_week,
+    StatisticsPeriod.ThisMonth to R.string.dashboard_month,
+    StatisticsPeriod.ThisYear to R.string.dashboard_year,
+    StatisticsPeriod.Last7Days to R.string.dashboard_seven,
+    StatisticsPeriod.Last30Days to R.string.dashboard_thirty,
+    StatisticsPeriod.AllTime to R.string.dashboard_all_time,
+)
+
+internal fun StatisticsPeriod?.encodePeriod(): String = when (this) {
+    null -> ""
+    is StatisticsPeriod.Custom -> "$from/$through"
+    else -> toString()
+}
+
+internal fun decodePeriod(raw: String?): StatisticsPeriod? {
+    relativePeriods.keys.find { it.encodePeriod() == raw }?.let { return it }
+    if (raw == null || '/' !in raw) return null
+    return runCatching {
+        StatisticsPeriod.Custom(LocalDate.parse(raw.substringBefore('/')), LocalDate.parse(raw.substringAfter('/')))
+    }.getOrNull()
+}
+
+internal data class DashboardBlock(
+    val id: Int,
+    val family: BlockFamily,
+    val figures: Set<DashboardValue> = family.figures.toSet(),
+    val chart: DashboardChart = DashboardChart.NONE,
+    val series: DashboardValue? = family.series.firstOrNull(),
+    val cumulative: Boolean = false,
+    val group: DistributionGroup = DistributionGroup.SPORT,
+    val period: StatisticsPeriod? = null,
+) {
+    val distribution get() = family == BlockFamily.DISTRIBUTION
+    val canAccumulate get() = family in listOf(BlockFamily.DURATION, BlockFamily.DISTANCE,
+        BlockFamily.ACTIVITIES, BlockFamily.ELEVATION, BlockFamily.TERRAIN)
+    val charts get() = when {
+        distribution -> DashboardChart.entries
+        family.series.isEmpty() -> listOf(DashboardChart.NONE)
+        else -> DashboardChart.entries - DashboardChart.PIE
+    }
+
+    fun display(mode: DashboardChart) = copy(chart = mode,
+        figures = if (mode == DashboardChart.NONE && figures.isEmpty()) family.figures.toSet() else figures)
+
+    fun encode() = listOf(id, family.name, figures.joinToString(","), chart.name, series?.name.orEmpty(),
+        cumulative, group.name, period.encodePeriod()).joinToString("|")
+
+    companion object {
+        fun decode(row: String): DashboardBlock? = runCatching {
+            val fields = row.split('|')
+            require(fields.size == 8)
+            val family = BlockFamily.valueOf(fields[1])
+            val figures = fields[2].split(',').filter(String::isNotEmpty).map(DashboardValue::valueOf).toSet()
+            val block = DashboardBlock(fields[0].toInt(), family, figures, DashboardChart.valueOf(fields[3]),
+                fields[4].takeIf(String::isNotEmpty)?.let(DashboardValue::valueOf), fields[5].toBooleanStrict(),
+                DistributionGroup.valueOf(fields[6]), decodePeriod(fields[7]))
+            require(block.id >= 0 && block.chart in block.charts && family.figures.containsAll(figures))
+            require(figures.isNotEmpty() || block.chart != DashboardChart.NONE)
+            require(if (family.series.isEmpty()) block.series == null else block.series in family.series)
+            require(!block.cumulative || block.canAccumulate)
+            require(fields[7].isEmpty() || block.period != null)
+            block
+        }.getOrNull()
+    }
+}
+
+internal val defaultDashboard = listOf(
+    DashboardBlock(0, BlockFamily.DURATION, setOf(TIME), DashboardChart.BARS),
+    DashboardBlock(1, BlockFamily.DISTANCE, setOf(DISTANCE), DashboardChart.LINE),
+    DashboardBlock(2, BlockFamily.ACTIVITIES),
+    DashboardBlock(3, BlockFamily.ELEVATION, setOf(GAIN, LOSS)),
+    DashboardBlock(4, BlockFamily.DISTRIBUTION, setOf(TIME), DashboardChart.PIE),
+)
+
+internal fun List<DashboardBlock>.move(from: Int, to: Int) = toMutableList().apply { add(to, removeAt(from)) }
+
+internal fun List<DashboardBlock>.insert(family: BlockFamily, duplicate: Int? = null): List<DashboardBlock> {
+    val id = (maxOfOrNull { it.id } ?: -1) + 1
+    if (duplicate == null) return this + DashboardBlock(id, family)
+    return toMutableList().apply { add(duplicate + 1, get(duplicate).copy(id = id)) }
+}
+
+internal fun restoreDashboard(raw: String?): List<DashboardBlock> {
+    if (raw == null) return defaultDashboard
+    if (raw.isEmpty()) return emptyList()
+    return raw.lines().mapNotNull(DashboardBlock::decode).distinctBy { it.id }.ifEmpty { defaultDashboard }
+}
+
+internal fun dashboardKey(sport: Sport?) = "dashboard-${sport?.name ?: "general"}"
+
+internal fun SharedPreferences.dashboard(sport: Sport?) = restoreDashboard(getString(dashboardKey(sport), null))
+
+internal fun SharedPreferences.saveDashboard(sport: Sport?, blocks: List<DashboardBlock>) {
+    edit { putString(dashboardKey(sport), blocks.joinToString("\n") { it.encode() }) }
+}

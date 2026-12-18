@@ -18,6 +18,10 @@ Keep completed workouts separate from prepared routes. The plus icon imports GPX
 
 Both lists support custom names, descriptions, favorites, search, filters, sorting and a favorites filter. Favoris also provides direct access to favorites from both lists. Group workout history chronologically. Show sport, known date and time and two or three user-selected metrics per sport. Use only available route information for itineraries. Preserve workout detail, sport correction, deletion, analysis, replay, memories, video, GPX export and route reopening for offline following.
 
+- Keep Favoris in Plus by default and allow pinning. Search names and descriptions in both lists and support a distance range in kilometers.
+- Sort workouts by date, name, distance or measured duration in either direction. Default to newest first, grouped by month and year. Show month headings only for date order. Keep undated workouts separate in every order. Filter by sport, date range and origin (in-app or GPX).
+- Keep itineraries ungrouped, latest addition first. Sort by order of addition, name or distance in either direction. Filter by type (bike, on foot or GPX).
+
 | French mode | Behavior |
 | --- | --- |
 | Dépliable | **Initial default for each list.** Start collapsed. Only the chevron toggles the preview with map and more details. Opening another closes the first. Tapping the rest of the row opens the item, except for other controls. |

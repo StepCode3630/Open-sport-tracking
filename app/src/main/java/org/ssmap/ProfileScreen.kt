@@ -2,10 +2,10 @@ package org.ssmap
 
 import android.content.Context
 import android.net.Uri
+import android.util.Xml
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,17 +13,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -36,25 +29,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.xmlpull.v1.XmlPullParserException
 import java.io.IOException
 
@@ -76,8 +69,10 @@ internal fun ProfileScreen(
 ) {
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("profile", Context.MODE_PRIVATE) }
-    val historyState = rememberLazyListState()
-    val routeState = rememberLazyListState()
+    val database = (context.applicationContext as TrackingApp).database
+    val libraries = rememberSaveableStateHolder()
+    var fromFavorites by rememberSaveable { mutableStateOf<Long?>(null) }
+    LaunchedEffect(selectedId) { if (selectedId == null) fromFavorites = null }
     val selected = saved?.history?.firstOrNull { it.id == selectedId }
     var action by rememberSaveable(selectedId) { mutableStateOf<WorkoutAction?>(null) }
     var newSport by rememberSaveable(selectedId) { mutableStateOf<Sport?>(null) }
@@ -100,6 +95,29 @@ internal fun ProfileScreen(
             action = WorkoutAction.IMPORT
         }
     }
+
+    val openRoute = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            busy = true
+            try {
+                val route = withContext(Dispatchers.IO) {
+                    val bytes = context.contentResolver.openInputStream(uri)?.use(::readGpxBytes) ?: throw IOException()
+                    PreparedGpx.fromTrack(context.gpxName(uri), parseGpx(bytes.inputStream(), Xml.newPullParser())).itinerary
+                }
+                database.itineraries().insert(route)
+                Toast.makeText(context, R.string.library_route_saved, Toast.LENGTH_SHORT).show()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                Toast.makeText(context, R.string.gpx_import_error, Toast.LENGTH_LONG).show()
+            } finally {
+                busy = false
+            }
+        }
+    }
+    if (busy && action == null) AlertDialog(onDismissRequest = {}, confirmButton = {},
+        title = { Text(stringResource(R.string.gpx_import_loading)) },
+        text = { LinearProgressIndicator(Modifier.fillMaxWidth()) })
 
     fun submit(work: suspend () -> Boolean) {
         if (busy) return
@@ -124,7 +142,8 @@ internal fun ProfileScreen(
 
     if (selected != null) {
         LaunchedEffect(selected.id) {
-            preferences.edit { putString("section", ProfileSection.WORKOUTS.name) }
+            val origin = if (selected.id == fromFavorites) ProfileSection.FAVORITES else ProfileSection.WORKOUTS
+            preferences.edit { putString("section", origin.name) }
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp)) {
             item(key = selected.id) {
@@ -145,56 +164,23 @@ internal fun ProfileScreen(
             }
         }
     } else {
-        ProfileNavigation(preferences, workouts = {
-            val (dated, undated) = remember(saved?.history) {
-                saved?.history.orEmpty().partition { it.activityTimeMillis != null }
-            }
-            LazyColumn(Modifier.fillMaxSize(), state = historyState, contentPadding = PaddingValues(20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item {
-                    Button(onClick = { openGpx.launch(arrayOf("*/*")) }, enabled = !busy) {
-                        Icon(painterResource(R.drawable.ic_add), null)
-                        Text(stringResource(R.string.gpx_import), Modifier.padding(start = 6.dp))
+        val routes by itineraries.collectAsStateWithLifecycle(initialValue = null)
+        ProfileNavigation(preferences) { section ->
+            libraries.SaveableStateProvider(section.name) {
+                ProfileLibrary(section, saved, routes, database, onImport = {
+                    if (section == ProfileSection.ROUTES) openRoute.launch(arrayOf("*/*"))
+                    else openGpx.launch(arrayOf("*/*"))
+                }, onOpen = { item ->
+                    when (item) {
+                        is Workout -> {
+                            fromFavorites = if (section == ProfileSection.FAVORITES) item.id else null
+                            onSelect(item.id)
+                        }
+                        is ItinerarySummary -> onOpenItinerary(item.id)
                     }
-                }
-                if (saved == null) item { Text(stringResource(R.string.loading)) }
-                else if (saved.readFailed) item { Text(stringResource(R.string.recording_error)) }
-                else if (saved.history.isEmpty()) item { Text(stringResource(R.string.history_empty)) }
-                items(dated, key = { it.id }) { WorkoutRow(it, onSelect) }
-                if (undated.isNotEmpty()) {
-                    item { Heading(stringResource(R.string.workout_unknown_date), compact = true) }
-                    items(undated, key = { it.id }) { WorkoutRow(it, onSelect) }
-                }
+                })
             }
-        }, routes = {
-            val routes by itineraries.collectAsStateWithLifecycle(initialValue = null)
-            LazyColumn(Modifier.fillMaxSize(), state = routeState, contentPadding = PaddingValues(20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                when {
-                    routes == null -> item { Text(stringResource(R.string.loading)) }
-                    routes.orEmpty().isEmpty() -> item { Text(stringResource(R.string.itineraries_empty)) }
-                }
-                items(routes.orEmpty(), key = { it.id }) { route ->
-                    ListItem(
-                        headlineContent = {
-                            Text(if (route.profile == ItineraryProfile.GPX) route.departure
-                            else stringResource(R.string.itinerary_between, route.departure, route.arrival))
-                        },
-                        supportingContent = {
-                            Text(stringResource(R.string.recording_status, stringResource(route.profile.label),
-                                distance(route.distanceMeters)))
-                        },
-                        trailingContent = {
-                            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null,
-                                modifier = Modifier.size(20.dp))
-                        },
-                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
-                            .clickable(role = Role.Button) { onOpenItinerary(route.id) },
-                    )
-                }
-            }
-        })
+        }
     }
 
     val currentAction = action ?: return
@@ -273,32 +259,5 @@ internal fun ProfileScreen(
             }
         },
         dismissButton = { TextButton(onClick = ::dismiss, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
-    )
-}
-
-@Composable
-private fun WorkoutRow(workout: Workout, onSelect: (Long) -> Unit) {
-    ListItem(
-        headlineContent = { Text(stringResource(workout.sport.label)) },
-        supportingContent = {
-            Text(when {
-                workout.activityTimeMillis == null -> stringResource(R.string.gpx_source)
-                workout.imported -> stringResource(R.string.gpx_source_date, workoutDateLabel(workout))
-                else -> workoutDateLabel(workout)
-            })
-        },
-        trailingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(distance(workout.distanceMeters), fontWeight = FontWeight.SemiBold)
-                    Text(workoutDuration(workout), style = MaterialTheme.typography.bodySmall)
-                }
-                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null,
-                    modifier = Modifier.size(20.dp))
-            }
-        },
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
-            .clickable(role = Role.Button) { onSelect(workout.id) },
     )
 }

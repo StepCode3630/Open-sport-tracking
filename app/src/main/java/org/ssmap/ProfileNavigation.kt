@@ -70,13 +70,14 @@ internal enum class ProfileSection(
 ) {
     WORKOUTS(R.string.history, R.drawable.ic_workouts),
     ROUTES(R.string.itineraries, R.drawable.ic_tab_map),
+    FAVORITES(R.string.favorite_sports, R.drawable.ic_star),
     MORE(R.string.profile_more, R.drawable.ic_more);
 
     companion object {
         val available = entries - MORE
 
         fun pinned(saved: String?): List<ProfileSection> {
-            if (saved == null) return available.take(PROFILE_SLOTS)
+            if (saved == null) return listOf(WORKOUTS, ROUTES)
             return saved.split(',').mapNotNull { id -> available.find { it.name == id } }
                 .distinct().take(PROFILE_SLOTS)
         }
@@ -87,8 +88,7 @@ internal enum class ProfileSection(
 @Composable
 internal fun ProfileNavigation(
     preferences: SharedPreferences,
-    workouts: @Composable () -> Unit,
-    routes: @Composable () -> Unit,
+    content: @Composable (ProfileSection) -> Unit,
 ) {
     var pinned by remember { mutableStateOf(ProfileSection.pinned(preferences.getString("pinned", null))) }
     val tabs = pinned + ProfileSection.MORE
@@ -228,17 +228,16 @@ internal fun ProfileNavigation(
             val child = tab == ProfileSection.MORE && nested
             Column(Modifier.fillMaxSize()) {
                 if (child) ProfileBackTitle(section.label) { select(ProfileSection.MORE) }
-                when (if (child) section else tab) {
-                    ProfileSection.WORKOUTS -> workouts()
-                    ProfileSection.ROUTES -> routes()
-                    ProfileSection.MORE -> Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+                val destination = if (child) section else tab
+                if (destination == ProfileSection.MORE) {
+                    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         hidden.forEach { item ->
                             ProfileRow(item.icon, item.label, onClick = { select(item) })
                         }
                         CustomizeRow { customize = true }
                     }
-                }
+                } else content(destination)
             }
         }
     }

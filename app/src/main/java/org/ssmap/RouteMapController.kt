@@ -15,7 +15,6 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Bundle
 import android.os.Looper
-import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.AtomicFile
 import android.util.Xml
@@ -313,7 +312,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                     } else {
                         val bytes = activity.contentResolver.openInputStream(uri)?.use(::readGpxBytes) ?: throw IOException()
                         val track = parseGpx(bytes.inputStream(), Xml.newPullParser())
-                        val prepared = PreparedGpx.fromTrack(gpxName(uri), track)
+                        val prepared = PreparedGpx.fromTrack(activity.gpxName(uri), track)
                         val output = routeFile.startWrite()
                         try {
                             output.write(bytes)
@@ -353,21 +352,6 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                 readingRoute = false
             }
         }
-    }
-
-    private fun gpxName(uri: Uri): String {
-        val name = try {
-            activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                ?.use { cursor ->
-                    val column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    if (column >= 0 && cursor.moveToFirst()) cursor.getString(column) else null
-                }
-        } catch (_: UnsupportedOperationException) {
-            null
-        } catch (_: SecurityException) {
-            null
-        }
-        return name?.takeIf { it.isNotBlank() } ?: activity.getString(R.string.gpx_route)
     }
 
     private fun showGpxDetails() {

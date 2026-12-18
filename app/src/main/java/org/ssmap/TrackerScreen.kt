@@ -512,7 +512,8 @@ internal fun WorkoutDetails(workout: Workout, observeTrack: (Long) -> Flow<List<
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
                     }
                     Column(Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 12.dp)) {
-                        Heading(stringResource(workout.sport.label))
+                        Heading(workout.name.ifBlank { stringResource(workout.sport.label) })
+                        if (workout.name.isNotBlank()) Text(stringResource(workout.sport.label))
                         Text(workoutDateLabel(workout), style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -550,6 +551,7 @@ internal fun WorkoutDetails(workout: Workout, observeTrack: (Long) -> Flow<List<
             val points by remember(workout.id) { observeTrack(workout.id) }.collectAsStateWithLifecycle(emptyList())
             MemoryGallery(workout, points) { gallery = false }
         }
+        if (workout.description.isNotBlank()) Text(workout.description)
         WorkoutStatistics(workout, overlay)
     }
 }

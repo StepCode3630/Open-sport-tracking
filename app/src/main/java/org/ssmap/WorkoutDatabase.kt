@@ -26,18 +26,29 @@ enum class Sport(@param:StringRes @get:StringRes val label: Int) {
 
 enum class WorkoutStatus { RECORDING, PAUSED, FINISHED }
 
+internal sealed interface LibraryItem {
+    val id: Long
+    val name: String
+    val description: String
+    val favorite: Boolean
+    val distanceMeters: Double
+}
+
 @Entity
 data class Workout(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @PrimaryKey(autoGenerate = true) override val id: Long = 0,
     val sport: Sport,
     val startedAt: Long,
     val finishedAt: Long? = null,
     val status: WorkoutStatus = WorkoutStatus.RECORDING,
     val segment: Int = 0,
     val activeMillis: Long = 0,
-    val distanceMeters: Double = 0.0,
+    override val distanceMeters: Double = 0.0,
     @ColumnInfo(defaultValue = "0") val imported: Boolean = false,
-)
+    @ColumnInfo(defaultValue = "''") override val name: String = "",
+    @ColumnInfo(defaultValue = "''") override val description: String = "",
+    @ColumnInfo(defaultValue = "0") override val favorite: Boolean = false,
+) : LibraryItem
 
 // Since Room v2, GPX stores the earliest and latest valid point times, or the import time and a null finish.
 internal val Workout.activityTimeMillis: Long?
@@ -98,6 +109,12 @@ interface WorkoutDao {
     @Query("UPDATE Workout SET sport = :sport WHERE id = :workoutId AND status = 'FINISHED'")
     suspend fun updateFinishedSport(workoutId: Long, sport: Sport): Int
 
+    @Query("UPDATE Workout SET name = :name, description = :description WHERE id = :id AND status = 'FINISHED'")
+    suspend fun editDetails(id: Long, name: String, description: String): Int
+
+    @Query("UPDATE Workout SET favorite = NOT favorite WHERE id = :id AND status = 'FINISHED'")
+    suspend fun toggleFavorite(id: Long): Int
+
     @Query("DELETE FROM Workout WHERE id = :workoutId AND status = 'FINISHED'")
     suspend fun deleteFinishedWorkout(workoutId: Long): Int
 
@@ -116,11 +133,12 @@ interface WorkoutDao {
 
 @Database(
     entities = [Workout::class, TrackPoint::class, SavedItinerary::class, MemoryEntry::class, VideoPresentation::class],
-    version = 4,
+    version = 5,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5),
     ],
 )
 abstract class WorkoutDatabase : RoomDatabase() {

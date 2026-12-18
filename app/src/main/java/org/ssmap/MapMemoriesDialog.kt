@@ -61,19 +61,19 @@ internal fun MapMemoryDialog(
                 data.readFailed -> Text(stringResource(R.string.map_memories_failed))
                 data.memories.isEmpty() -> Text(stringResource(R.string.map_memories_empty))
                 else -> Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MemoryChoice(R.string.map_memories_workout, filter.workoutId, data.workouts.keys, { id ->
+                    FilterChoice(R.string.map_memories_workout, filter.workoutId, data.workouts.keys, { id ->
                         data.workouts[id]?.let { workoutLabel(it) } ?: stringResource(R.string.no_speed)
                     }) { filter = filter.copy(workoutId = it) }
-                    MemoryChoice(R.string.sport_label, filter.sport, Sport.entries, { stringResource(it.label) }) {
+                    FilterChoice(R.string.sport_label, filter.sport, Sport.entries, { stringResource(it.label) }) {
                         filter = filter.copy(sport = it)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        MemoryDate(R.string.map_memories_from, filter.from, Modifier.weight(1f)) { filter = filter.copy(from = it) }
-                        MemoryDate(R.string.map_memories_until, filter.until, Modifier.weight(1f)) { filter = filter.copy(until = it) }
+                        FilterDate(R.string.map_memories_from, filter.from, Modifier.weight(1f)) { filter = filter.copy(from = it) }
+                        FilterDate(R.string.map_memories_until, filter.until, Modifier.weight(1f)) { filter = filter.copy(until = it) }
                     }
-                    MemoryChoice(R.string.map_memories_category, filter.category, data.memories.map { it.category }.toSortedSet(),
+                    FilterChoice(R.string.map_memories_category, filter.category, data.memories.map { it.category }.toSortedSet(),
                         { it.ifBlank { stringResource(R.string.map_memories_uncategorized) } }) { filter = filter.copy(category = it) }
-                    MemoryChoice(R.string.map_memories_media, filter.hasPhoto, listOf(true, false), {
+                    FilterChoice(R.string.map_memories_media, filter.hasPhoto, listOf(true, false), {
                         stringResource(if (it) R.string.map_memories_photos else R.string.map_memories_notes)
                     }) { filter = filter.copy(hasPhoto = it) }
                     when {
@@ -108,7 +108,7 @@ internal fun MapMemoryDialog(
 }
 
 @Composable
-private fun <T : Any> MemoryChoice(
+internal fun <T : Any> FilterChoice(
     @StringRes label: Int,
     value: T?,
     options: Collection<T>,
@@ -133,7 +133,7 @@ private fun <T : Any> MemoryChoice(
 private val shortDate = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.FRENCH)
 
 @Composable
-private fun MemoryDate(@StringRes label: Int, value: LocalDate?, modifier: Modifier, onChange: (LocalDate?) -> Unit) {
+internal fun FilterDate(@StringRes label: Int, value: LocalDate?, modifier: Modifier, onChange: (LocalDate?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     OutlinedButton(onClick = { open = true }, modifier = modifier) {
         Text(stringResource(label, value?.format(shortDate) ?: stringResource(R.string.no_speed)))

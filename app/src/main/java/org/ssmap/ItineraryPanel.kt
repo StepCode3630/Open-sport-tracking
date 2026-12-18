@@ -64,8 +64,9 @@ internal fun ItineraryPanel(
                 Text(
                     when {
                         choosingOnMap -> stringResource(R.string.itinerary_tap_map)
-                        gpx != null -> gpx.itinerary.departure
+                        gpx != null -> gpx.itinerary.name.ifBlank { gpx.itinerary.departure }
                         planner.following -> stringResource(R.string.itinerary_following)
+                        preview != null && preview.name.isNotBlank() -> preview.name
                         preview != null || draft != null || place == null -> stringResource(R.string.itinerary)
                         else -> place.name
                     },
@@ -94,6 +95,7 @@ internal fun ItineraryPanel(
             when {
                 choosingOnMap -> Unit
                 preview != null -> {
+                    if (preview.description.isNotBlank()) Text(preview.description, style = MaterialTheme.typography.bodyMedium)
                     if (gpx == null) Text(stringResource(R.string.itinerary_between, preview.departure, preview.arrival),
                         style = MaterialTheme.typography.bodyMedium)
                     Text(stringResource(R.string.itinerary_route_distance, distance(preview.distanceMeters)),

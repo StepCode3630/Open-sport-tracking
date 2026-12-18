@@ -1,0 +1,26 @@
+<resources>
+    <string name="library_name">Nom</string>
+    <string name="library_description">Description</string>
+    <string name="library_edit">Modifier le nom et la description</string>
+    <string name="library_edit_item">Modifier %1$s</string>
+    <string name="library_failed">Impossible d’enregistrer la modification. Réessaie.</string>
+    <string name="library_route_saved">Itinéraire importé</string>
+    <string name="library_import_route">Importer un itinéraire GPX</string>
+    <string name="library_no_favorites">Touche une étoile pour retrouver ici tes sorties et itinéraires favoris.</string>
+    <string name="library_no_results">Aucun résultat</string>
+    <string name="library_search">Nom ou description</string>
+    <string name="library_search_close">Fermer la recherche</string>
+    <string name="library_only_favorites">Favoris uniquement</string>
+    <string name="library_filters">Filtres</string>
+    <string name="library_source">Origine</string>
+    <string name="library_recorded">Enregistrée dans l’application</string>
+    <string name="library_type">Type d’itinéraire</string>
+    <string name="library_min">Min. (km)</string>
+    <string name="library_max">Max. (km)</string>
+    <string name="library_invalid_range">Indique des distances positives ou nulles, du minimum au maximum.</string>
+    <string name="library_sort">Trier par</string>
+    <string name="library_date">Date</string>
+    <string name="library_added">Ajout</string>
+    <string name="library_ascending">Ordre croissant</string>
+    <string name="library_descending">Ordre décroissant</string>
+</resources>

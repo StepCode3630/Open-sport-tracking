@@ -2,6 +2,7 @@ package org.ssmap
 
 import android.os.SystemClock
 import androidx.annotation.StringRes
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Insert
@@ -37,23 +38,35 @@ data class SavedItinerary(
     val profile: ItineraryProfile,
     val distanceMeters: Double,
     val geometry: String,
+    @ColumnInfo(defaultValue = "''") val name: String = "",
+    @ColumnInfo(defaultValue = "''") val description: String = "",
+    @ColumnInfo(defaultValue = "0") val favorite: Boolean = false,
 )
 
 internal data class ItinerarySummary(
-    val id: Long,
+    override val id: Long,
     val departure: String,
     val arrival: String,
     val profile: ItineraryProfile,
-    val distanceMeters: Double,
-)
+    override val distanceMeters: Double,
+    override val name: String,
+    override val description: String,
+    override val favorite: Boolean,
+) : LibraryItem
 
 @Dao
 internal interface ItineraryDao {
-    @Query("SELECT id, departure, arrival, profile, distanceMeters FROM SavedItinerary ORDER BY id DESC")
+    @Query("SELECT id, departure, arrival, profile, distanceMeters, name, description, favorite FROM SavedItinerary ORDER BY id DESC")
     fun observeList(): Flow<List<ItinerarySummary>>
 
     @Query("SELECT * FROM SavedItinerary WHERE id = :id")
     suspend fun find(id: Long): SavedItinerary?
+
+    @Query("UPDATE SavedItinerary SET name = :name, description = :description WHERE id = :id")
+    suspend fun editDetails(id: Long, name: String, description: String): Int
+
+    @Query("UPDATE SavedItinerary SET favorite = NOT favorite WHERE id = :id")
+    suspend fun toggleFavorite(id: Long): Int
 
     @Insert
     suspend fun insert(itinerary: SavedItinerary): Long

@@ -9,6 +9,7 @@ class ProfileNavigationTest {
         val workouts = ProfileSection.WORKOUTS
         val routes = ProfileSection.ROUTES
         assertEquals(listOf(workouts, routes), ProfileSection.pinned(null))
+        assertEquals(listOf(ProfileSection.FAVORITES, workouts, routes), ProfileSection.pinned("FAVORITES,WORKOUTS,ROUTES"))
         assertEquals(listOf(routes, workouts), ProfileSection.pinned("ROUTES,UNKNOWN,MORE,ROUTES,WORKOUTS"))
         assertEquals(listOf(routes), ProfileSection.pinned("ROUTES"))
         assertEquals(emptyList<ProfileSection>(), ProfileSection.pinned(""))

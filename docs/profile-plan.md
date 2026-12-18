@@ -4,9 +4,9 @@ Read the [confirmed scope](profile-spec.md) and [open decisions](product-context
 
 ## Resume here
 
-**P01–P03 complete. P04 is the suggested next lot.** Check Git and the current code before resuming. Preserve unrelated edits. Confirm itinerary grouping, sorting and filters before implementing those parts of P04.
+**P01–P04 complete. P05 is the suggested next lot.** Check Git and the current code before resuming. Preserve unrelated edits. Confirm summary metrics and test preview performance on a phone before committing to a map approach.
 
-- `ProfileNavigation.kt` owns the collapsing bar, pager, settings and section editor. `ProfileScreen.kt` hosts the lists and opens detail above navigation. Local profile preferences store section names, including the last section reached through Plus. The three configurable slots currently have two available destinations, Sorties and Itinéraires. Add sections as they ship. Keep explicit user choices when expanding the defaults.
+- `ProfileNavigation.kt` owns the collapsing bar, pager, settings and section editor. `ProfileScreen.kt` hosts the lists and opens detail above navigation. Local profile preferences store section names, including the last section reached through Plus. Sorties and Itinéraires are pinned initially. Favoris starts in Plus. Keep explicit user choices when expanding the defaults.
 - `ProfileIdentity.kt` stores optional identity fields in local preferences. Birth date uses ISO format and age is derived on display. The collapsible header shows only name, nickname, biography and avatar.
 - `ProfilePhoto.kt` stores the normalized source JPEG and crop together in a private atomic file. The viewer exports a separate cropped JPEG through MediaStore. The system picker supplies one selected image without new permissions. No Room schema changes.
 - P01 debug APK built, 69 unit tests passed including `ProfileNavigationTest.kt`, Android Lint reported 0 errors and 8 warnings outside the changed files (including a skipped library lint check).
@@ -20,14 +20,18 @@ Read the [confirmed scope](profile-spec.md) and [open decisions](product-context
 - P03 debug APK built, 76 unit tests passed and Android Lint reported 0 errors and 8 existing warnings. `GpxWorkoutTest.kt`, `MapMemoriesTest.kt` and `GpxExportTest.kt` cover week and local day boundaries, midnight, daylight saving, missing timestamps, segment breaks and export. Replay JavaScript syntax and simulated-map tests passed.
 - On the Pixel 10 Pro XL emulator, upgraded P02 to P03 with three GPX workouts (timed, partially timed and undated) and a separate prepared route. Verified all 3 workouts, 9 points and 1 itinerary were unchanged and SQLite integrity passed. Checked history, detail and deletion cancellation. The undated export kept all three points and elevations without timestamps or a date in the filename. No physical-device or MP4 export test.
 
+- P04 uses `ProfileLibrary.kt` for the shared rows, metadata editor, monthly grouping and favorites. `LibraryTools.kt` and `LibraryQuery.kt` handle search, sort and filters per list. Search ignores case and accents. Missing durations sort last in either direction within their group. `ProfileScreen.kt` imports routes through `PreparedGpx.kt` and keeps workout imports separate.
+- P04 debug APK built, 80 tests passed including `LibraryQueryTest.kt` and `ProfileNavigationTest.kt`. Android Lint reported 0 errors and 8 existing warnings. Replay JavaScript syntax and simulated-map tests passed.
+- On the Pixel 10 Pro XL emulator, upgraded P03 to P04 and compared the stored fields of 3 workouts, 9 track points and 1 itinerary. SQLite integrity and foreign keys passed. Verified both GPX imports, map reopening with the follow action, edits and favorites after restart, pinning, removal, detail and return to Favoris, description search, sport filtering and duration sorting with undated rows. No physical-device or live GPS test.
+
 Use the checklist below as the progress record. Check a lot only after its acceptance checks pass. At each stopping point, update this section with the lot, completed and remaining work, changed paths, tests and results, device evidence or blockers, and next action. Record new product decisions in the specification and remove resolved questions from product context. Keep replay work in its separate log.
 
 ## Existing implementation
 
 Paths below are relative to [the Kotlin package](../app/src/main/java/org/ssmap/).
 
-- `TrackerScreen.kt` handles app tabs and selected workouts. `ProfileScreen.kt` already has compact history, appearance, a route list, GPX import and workout actions. Preserve the existing flows as sections move.
-- `WorkoutDatabase.kt` uses Room v4 at baseline. History contains finished workouts. `Itinerary.kt` lists summaries without geometry or a saved date. Fetch geometry only when needed.
+- `TrackerScreen.kt` handles app tabs and selected workouts. Preserve the existing flows when adding preview modes to `ProfileLibrary.kt`.
+- Room v5 adds name, description and favorite to both tables via automatic migration from v4. `WorkoutDatabase.kt` lists finished workouts. `Itinerary.kt` lists summaries without geometry or a saved date. Fetch geometry only when needed.
 - Since Room v2, `GpxWorkout.kt` stores the earliest valid point time in `startedAt` or the import time if no point is dated. In the latter case `finishedAt` is null. An imported workout with zero active time has no usable timing. P03 reads these fields without a migration.
 - Review `WorkoutStatistics.kt`, `WorkoutBreakdown.kt` and `WorkoutInsights.kt` before adding calculations. Trace deletion from `ProfileScreen.kt` through `MainActivity.kt` to `WorkoutDatabase.kt`, including private file cleanup.
 
@@ -41,7 +45,7 @@ M = bounded change using existing behavior. L = several screens or persistent da
   Add optional fields, derived age, generic image, viewer, gallery save and editing. Test blank profile, birthday boundary, persistence, canceled edits, picker failure, crop, zoom, rotation, replacement and removal without damaging the original.
 - [x] **P03 · Activity dates and eligibility · L · No dependency**
   Separate source, known dates and usable metrics. Test native, timed, partial, undated and interrupted tracks, including existing stored data. Verify an old import never inflates this week and a prepared route never counts. Leave unresolved goal validity to P10.
-- [ ] **P04 · Libraries and favorites · L · P01, P03**
+- [x] **P04 · Libraries and favorites · L · P01, P03**
   Add editable metadata, search, filters, sorting, workout groups, favorites and both GPX destinations. Verify metadata survives restart, unknown dates stay separate, both favorites entry points agree, and a prepared GPX opens for following without creating a workout.
 - [ ] **P05 · List modes and maps · XL · P04**
   Add per-sport metrics and all three modes to both lists. Test default Dépliable, exclusive expansion, direct detail taps and independent mode restoration. Compare preview approaches on a phone with a long history. Record scrolling, memory, offline behavior and map attribution. Check recycled rows never show another route.

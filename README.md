@@ -49,6 +49,14 @@ Use **Plus → Personnaliser les onglets** or the same option in settings. The a
 
 Open **Paramètres → Informations personnelles** to fill any optional profile fields. Tap the avatar to view it, choose or edit a photo, or save the cropped image to the gallery. Drag to reframe and pinch or use the zoom slider. The app keeps an editable copy on the device and leaves the selected image in place.
 
+### Organize workouts and routes
+
+In **Sorties** or **Itinéraires**, tap the pencil to edit a name or description. Clear the name to restore the default title. Tap a row's star to mark it as a favorite. The star above the list shows only favorites. **Plus → Favoris** brings both lists together, and you can pin it in **Personnaliser les onglets**.
+
+Use the magnifier to search names and descriptions. The sliders filter by distance in kilometers and either sport, dates and origin for workouts, or route type for itineraries. The arrows open the sort menu. Change the order or choose a field. Workouts initially appear by month, newest first. Itineraries initially appear in reverse order of addition.
+
+The **+** button in **Itinéraires** saves a GPX for following. Tap the saved route to open it in **Carte** and select **Suivre le parcours**. Only **+** in **Sorties** imports the file as a completed workout.
+
 ### Follow a GPX route offline
 
 1. In **Carte**, open **Outils de carte**, select **Ouvrir un GPX**, and choose a GPX track or route from the Android file picker.
@@ -68,7 +76,7 @@ In **Profil → Sorties**, open a finished workout, tap **⋮ → Exporter en GP
 
 ### Import a GPX workout
 
-In **Profil → Sorties**, tap **Importer un GPX**, pick a local file, and choose its sport. The app saves it as a completed workout with its track and distance. The **GPX** label identifies imported workouts.
+In **Profil → Sorties**, tap **+**, pick a local GPX file, and choose its sport. The app saves it as a completed workout with its track and distance. The **GPX** label identifies imported workouts.
 
 The earliest valid point timestamp gives the workout date. Even if the workout crosses midnight, date filters use the departure day in the phone's time zone. Partially timed tracks keep this date and play at constant speed without measured duration or speed. Tracks without any valid timestamps appear under **Date inconnue**. Date filters exclude them, and their suggested GPX export filenames omit the date.
 

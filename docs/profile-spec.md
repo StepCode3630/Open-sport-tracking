@@ -59,13 +59,22 @@ Add, remove, duplicate and reorder blocks by drag and drop. Size automatically f
 
 Use the existing [workout measurement rules](product-context.md#confirmed-first-release) where applicable. Exclude pauses, preserve track breaks and distinguish continuous efforts from fixed splits. Keep missing values distinct from zero.
 
+### Calculation rules
+
+- Use local calendar days in the phone's time zone. Weeks start on Monday and end on Sunday. Include today in the last 7 and 30 days. Include both custom dates and stop ongoing periods at today.
+- Count each workout once on its departure day, weekday and hour. Use 24 hourly groups from 00 to 23. Count an active day once even when several workouts start that day.
+- Average frequency is workouts per week. Multiply the workout count by seven and divide by elapsed calendar days including rest days. Three workouts in 14 days give 1.5 per week. For all time, start on the first dated workout among the selected sports.
+- Limit both streaks to the selected period. The current streak must reach the last day, except that a streak ending yesterday remains current if the period ends today and today is still empty.
+- Calculate average speed separately for each sport from total distance divided by total active time. Include only workouts with positive measured time in both sums. Running pace is the inverse ratio. Use the peak speed filtered by the same three-sample median as workout detail for maximum speed and best running pace.
+- Average duration and ascent over workouts with the corresponding measurement. Keep unclassified terrain separate from flat distance. Order cumulative values by departure.
+
 ## Eligibility
 
 | Source | Statistics | Personal records | Monthly goals |
 | --- | --- | --- | --- |
 | Finished in-app recording | Available measures | Eligible | Eligible for matching goals |
 | Imported GPX with usable date | Available measures for the activity date | Never | Only valid imports with sufficient data for the goal |
-| GPX without a usable date | Include distance in all-time totals only among confirmed measures | Never | Never |
+| GPX without a usable date | Only the all-time distance total for the selected sports. Exclude from counts, averages, extremes, distributions, calendar and cumulative series | Never | Never |
 | Prepared itinerary | None | None | None |
 
 Assign the entire workout to its departure day in the phone's time zone, even when it crosses midnight. For a GPX, use the earliest valid point timestamp across all segments. A partially timed GPX keeps this date for history and filters. Replay uses constant speed and measured duration and speed remain unavailable.

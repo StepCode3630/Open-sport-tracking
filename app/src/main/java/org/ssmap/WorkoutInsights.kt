@@ -51,6 +51,8 @@ internal class WorkoutInsights(val workout: Workout, val replay: WorkoutReplay) 
     val landmarks = linkedMapOf<Landmark, WorkoutReplay.Sample>()
     val modes: List<TrackMode>
     val incomplete = mutableSetOf<TrackMode>()
+    val minimumAltitudeMeters: Double?
+    val maximumAltitudeMeters: Double?
     val lowerAltitude: Double
     val upperAltitude: Double
 
@@ -93,6 +95,8 @@ internal class WorkoutInsights(val workout: Workout, val replay: WorkoutReplay) 
             if ((frame.grade ?: 0.0) > (steepest?.frame?.grade ?: 0.0)) steepest = sample
         }
         missingTime = (workout.activeMillis - times.values.sum()).coerceAtLeast(0)
+        minimumAltitudeMeters = low.takeIf { it.isFinite() }
+        maximumAltitudeMeters = high.takeIf { it.isFinite() }
         lowerAltitude = if (high > low) low + (high - low) / 3 else 0.0
         upperAltitude = if (high > low) high - (high - low) / 3 else 0.0
         first?.let { landmarks[Landmark.START] = it }

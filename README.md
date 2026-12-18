@@ -55,6 +55,10 @@ In **Sorties** or **Itinéraires**, tap the pencil to edit a name or description
 
 Use the magnifier to search names and descriptions. The sliders filter by distance in kilometers and either sport, dates and origin for workouts, or route type for itineraries. The arrows open the sort menu. Change the order or choose a field. Workouts initially appear by month, newest first. Itineraries initially appear in reverse order of addition.
 
+Use the display icon next to **+**. Both lists start in **Dépliable**. Tap a chevron to expand one preview at a time. **Compact** hides the maps and **Carte** shows them directly. Tap the row or its map to open the item. Each list remembers its mode. **Favoris** follows each item's original list.
+
+In **Sorties**, open the same menu and select **Statistiques par sport**. Choose two or three values for each sport and tap **Enregistrer**. If three are already checked, uncheck one to choose another. Missing measurements are omitted. When none of your choices are available, the row shows distance. Open previews include the other available values and keep the track visible when the basemap cannot load.
+
 The **+** button in **Itinéraires** saves a GPX for following. Tap the saved route to open it in **Carte** and select **Suivre le parcours**. Only **+** in **Sorties** imports the file as a completed workout.
 
 ### Follow a GPX route offline

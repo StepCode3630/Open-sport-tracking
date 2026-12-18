@@ -70,6 +70,7 @@ internal fun ProfileScreen(
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("profile", Context.MODE_PRIVATE) }
     val database = (context.applicationContext as TrackingApp).database
+    val display = remember(preferences) { LibraryDisplay(preferences) }
     val libraries = rememberSaveableStateHolder()
     var fromFavorites by rememberSaveable { mutableStateOf<Long?>(null) }
     LaunchedEffect(selectedId) { if (selectedId == null) fromFavorites = null }
@@ -165,9 +166,10 @@ internal fun ProfileScreen(
         }
     } else {
         val routes by itineraries.collectAsStateWithLifecycle(initialValue = null)
+        val maps = remember { LibraryMaps() }
         ProfileNavigation(preferences) { section ->
             libraries.SaveableStateProvider(section.name) {
-                ProfileLibrary(section, saved, routes, database, onImport = {
+                ProfileLibrary(section, saved, routes, database, display, maps, onImport = {
                     if (section == ProfileSection.ROUTES) openRoute.launch(arrayOf("*/*"))
                     else openGpx.launch(arrayOf("*/*"))
                 }, onOpen = { item ->

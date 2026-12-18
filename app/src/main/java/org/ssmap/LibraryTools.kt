@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -38,7 +37,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun LibraryTools(workouts: Boolean, query: LibraryQuery, update: (LibraryQuery) -> Unit, onImport: () -> Unit) {
+internal fun LibraryTools(
+    section: ProfileSection,
+    display: LibraryDisplay,
+    query: LibraryQuery,
+    update: (LibraryQuery) -> Unit,
+    onImport: () -> Unit,
+) {
+    val workouts = section == ProfileSection.WORKOUTS
     var searching by rememberSaveable { mutableStateOf(query.text.isNotEmpty()) }
     var sorting by remember { mutableStateOf(false) }
     var filtering by rememberSaveable { mutableStateOf(false) }
@@ -52,9 +58,9 @@ internal fun LibraryTools(workouts: Boolean, query: LibraryQuery, update: (Libra
     Column {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Box {
-                TextButton(onClick = { sorting = true }) {
-                    Icon(painterResource(R.drawable.ic_swap_vertical), stringResource(R.string.library_sort))
-                    Text(stringResource(label(query.sort)), Modifier.padding(start = 6.dp))
+                IconButton(onClick = { sorting = true }) {
+                    Icon(painterResource(R.drawable.ic_swap_vertical), stringResource(R.string.recording_status,
+                        stringResource(R.string.library_sort), stringResource(label(query.sort))))
                 }
                 DropdownMenu(sorting, { sorting = false }) {
                     @Composable
@@ -90,6 +96,7 @@ internal fun LibraryTools(workouts: Boolean, query: LibraryQuery, update: (Libra
             } else IconButton(onClick = { filtering = true }) {
                 Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.library_filters))
             }
+            DisplayMenu(section, display)
             FilledIconButton(onClick = onImport) {
                 Icon(painterResource(R.drawable.ic_add), stringResource(if (workouts) R.string.gpx_import else R.string.library_import_route))
             }

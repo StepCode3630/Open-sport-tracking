@@ -28,7 +28,11 @@ Both lists support custom names, descriptions, favorites, search, filters, sorti
 | Compact | Dense summaries without maps. |
 | Carte | Show the route on a real basemap directly in each preview when available. |
 
-Remember each list's mode separately. The expanded preview also uses a real basemap. Static previews are a performance option to evaluate. Keep lists usable without map tiles.
+Remember each list's mode separately. In Favoris, use the mode of the item's original list. Use static previews on a real basemap for Carte and expanded rows. Keep the track and data visible without map tiles. Tapping the map opens the item.
+
+- Choose two or three workout metrics per sport. Default to distance, active time and average speed (average pace for running). Also offer ascent, descent and maximum speed (best pace for running). Use the same measurements as workout detail.
+- Hide unavailable selections. If none are available, show distance. In expanded and Carte previews, show the remaining available metrics as well.
+- Itineraries show distance. Open previews also show the endpoints or GPX file name and any available elevation totals. Never estimate duration or speed for a prepared route.
 
 ## Statistics dashboard
 

@@ -23,4 +23,17 @@
     <string name="library_added">Ajout</string>
     <string name="library_ascending">Ordre croissant</string>
     <string name="library_descending">Ordre décroissant</string>
+    <string name="library_display">Affichage · %1$s</string>
+    <string name="library_expandable">Dépliable</string>
+    <string name="library_compact">Compact</string>
+    <string name="library_expand">Développer %1$s</string>
+    <string name="library_collapse">Réduire %1$s</string>
+    <string name="library_metrics">Statistiques par sport</string>
+    <string name="library_metric_count">Choisis 2 ou 3 valeurs (%1$d/3)</string>
+    <string name="library_average">Moyenne</string>
+    <string name="library_best">Meilleure</string>
+    <string name="library_peak">Maximum</string>
+    <string name="library_gain">D+</string>
+    <string name="library_loss">D−</string>
+    <string name="library_attribution">OpenFreeMap · © OpenMapTiles · © OpenStreetMap</string>
 </resources>

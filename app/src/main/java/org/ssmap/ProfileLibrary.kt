@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +27,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -33,10 +36,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -64,6 +72,8 @@ internal fun ProfileLibrary(
     saved: SavedWorkouts?,
     routes: List<ItinerarySummary>?,
     database: WorkoutDatabase,
+    display: LibraryDisplay,
+    maps: LibraryMaps,
     onImport: () -> Unit,
     onOpen: (LibraryItem) -> Unit,
 ) {
@@ -116,54 +126,72 @@ internal fun ProfileLibrary(
         }
     }
 
-    val colors = MaterialTheme.colorScheme
+    var expanded by rememberSaveable(display.mode(true), display.mode(false)) { mutableStateOf<String?>(null) }
     @Composable
     fun Entry(item: LibraryItem) {
+        val mode = display.mode(item is Workout)
+        val showMap = mode == LibraryMode.MAP || (mode == LibraryMode.EXPANDABLE && expanded == item.key)
+        val selected = if (item is Workout) display.metrics.getValue(item.sport) else listOf(SummaryMetric.DISTANCE)
+        val needsTrack = showMap || selected.any { it == SummaryMetric.GAIN || it == SummaryMetric.LOSS || it == SummaryMetric.PEAK }
+        val preview = if (needsTrack) key(showMap) {
+            produceState<LibraryPreview?>(null, item.key) { value = database.preview(item, showMap) }.value
+        } else null
         val title = item.title(context)
-        Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(colors.surfaceContainerLow)
-            .clickable(role = Role.Button) { onOpen(item) }.padding(start = 16.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val detail = when (item) {
-                    is Workout -> {
-                        val date = when {
-                            item.activityTimeMillis == null -> stringResource(R.string.gpx_source)
-                            item.imported -> stringResource(R.string.gpx_source_date, workoutDateLabel(item))
-                            else -> workoutDateLabel(item)
+        val colors = MaterialTheme.colorScheme
+        Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(colors.surfaceContainerLow)
+            .clickable(role = Role.Button) { onOpen(item) }) {
+            Row(Modifier.padding(start = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(top = 10.dp, bottom = 4.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium,
+                        maxLines = if (showMap) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
+                    val detail = when (item) {
+                        is Workout -> {
+                            val date = when {
+                                item.activityTimeMillis == null -> stringResource(R.string.gpx_source)
+                                item.imported -> stringResource(R.string.gpx_source_date, workoutDateLabel(item))
+                                else -> workoutDateLabel(item)
+                            }
+                            if (item.name.isBlank()) date else stringResource(R.string.recording_status, stringResource(item.sport.label), date)
                         }
-                        if (item.name.isBlank()) date else stringResource(R.string.recording_status, stringResource(item.sport.label), date)
+                        is ItinerarySummary -> stringResource(item.profile.label)
                     }
-                    is ItinerarySummary -> stringResource(item.profile.label)
+                    Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
-                Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                if (item.description.isNotBlank()) Text(item.description, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-                val distance = distance(item.distanceMeters)
-                Text(if (item is Workout) stringResource(R.string.recording_status, distance, workoutDuration(item))
-                    else distance, style = MaterialTheme.typography.labelLarge)
+                IconButton(onClick = { editing = item.key }) {
+                    Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.library_edit_item, title))
+                }
+                IconToggleButton(checked = item.favorite, onCheckedChange = {
+                    write({
+                        when (item) {
+                            is Workout -> database.workouts().toggleFavorite(item.id)
+                            is ItinerarySummary -> database.itineraries().toggleFavorite(item.id)
+                        }
+                    })
+                }) {
+                    Icon(painterResource(if (item.favorite) R.drawable.ic_star else R.drawable.ic_star_outline),
+                        stringResource(if (item.favorite) R.string.remove_favorite_sport else R.string.add_favorite_sport, title),
+                        tint = if (item.favorite) colors.primary else colors.onSurfaceVariant)
+                }
+                if (mode == LibraryMode.EXPANDABLE) IconButton(onClick = { expanded = if (showMap) null else item.key }) {
+                    Icon(painterResource(R.drawable.ic_chevron_right),
+                        stringResource(if (showMap) R.string.library_collapse else R.string.library_expand, title),
+                        Modifier.rotate(if (showMap) -90f else 90f))
+                }
             }
-            IconButton(onClick = { editing = item.key }) {
-                Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.library_edit_item, title))
+            if (showMap && item is ItinerarySummary && item.name.isNotBlank()) {
+                Text(item.defaultTitle(context), Modifier.padding(horizontal = 14.dp), style = MaterialTheme.typography.bodyMedium)
             }
-            IconToggleButton(checked = item.favorite, onCheckedChange = {
-                write({
-                    when (item) {
-                        is Workout -> database.workouts().toggleFavorite(item.id)
-                        is ItinerarySummary -> database.itineraries().toggleFavorite(item.id)
-                    }
-                })
-            }) {
-                Icon(painterResource(if (item.favorite) R.drawable.ic_star else R.drawable.ic_star_outline),
-                    stringResource(if (item.favorite) R.string.remove_favorite_sport else R.string.add_favorite_sport, title),
-                    tint = if (item.favorite) colors.primary else colors.onSurfaceVariant)
-            }
+            if (item.description.isNotBlank()) Text(item.description, Modifier.padding(horizontal = 14.dp),
+                maxLines = if (showMap) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            SummaryValues(item, item.summary(selected, preview, showMap), preview, compact = !showMap)
+            if (showMap) LibraryMap(preview, maps)
         }
     }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (!favorites) item { LibraryTools(showWorkouts, query, { query = it }, onImport) }
+        if (!favorites) item { LibraryTools(section, display, query, { query = it }, onImport) }
         if (showWorkouts && saved?.readFailed == true) item { Text(stringResource(R.string.recording_error)) }
         else if ((showWorkouts && saved == null) || (showRoutes && routes == null)) item { Text(stringResource(R.string.loading)) }
         else if (dated.isEmpty() && undated.isEmpty() && itineraries.isEmpty()) {
@@ -194,6 +222,35 @@ internal fun ProfileLibrary(
         }
         if (favorites && itineraries.isNotEmpty()) item { Heading(stringResource(R.string.itineraries), true) }
         items(itineraries, key = { it.key }) { Entry(it) }
+    }
+}
+
+@Composable
+private fun SummaryValues(item: LibraryItem, metrics: List<SummaryMetric>, preview: LibraryPreview?, compact: Boolean) {
+    val workout = item as? Workout
+    val running = workout?.sport == Sport.RUNNING
+    val alignColumns = !compact && LocalDensity.current.fontScale <= 1.15f
+    FlowRow(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 18.dp else 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+        maxItemsInEachRow = 3) {
+        for (metric in metrics) {
+            val value = when (metric) {
+                SummaryMetric.DISTANCE -> distance(item.distanceMeters)
+                SummaryMetric.TIME -> workoutDuration(checkNotNull(workout))
+                SummaryMetric.AVERAGE -> performance(workout?.averageSpeed, running)
+                SummaryMetric.GAIN -> elevation(preview?.gain)
+                SummaryMetric.LOSS -> elevation(preview?.loss)
+                SummaryMetric.PEAK -> performance(preview?.peak, running)
+            }
+            val label = stringResource(metric.label(running))
+            val short = stringResource(if (running && metric == SummaryMetric.PEAK) R.string.library_best else metric.short)
+            val cell = if (alignColumns) Modifier.weight(1f) else Modifier
+            Column(cell.clearAndSetSemantics { text = AnnotatedString("$label $value") }) {
+                if (!compact) Text(short, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val prefix = compact && (metric == SummaryMetric.GAIN || metric == SummaryMetric.LOSS || metric == SummaryMetric.PEAK)
+                Text(if (prefix) "$short $value" else value, style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
+            }
+        }
     }
 }
 

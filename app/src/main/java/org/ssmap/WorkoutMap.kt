@@ -264,7 +264,7 @@ internal fun WorkoutMap(
 }
 
 @Composable
-private fun mapNetworkAvailable(connectivity: ConnectivityManager): Boolean {
+internal fun mapNetworkAvailable(connectivity: ConnectivityManager): Boolean {
     fun current() = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
         ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
     return produceState(current(), connectivity) {

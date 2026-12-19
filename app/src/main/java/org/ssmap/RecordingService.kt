@@ -218,7 +218,7 @@ class RecordingService : Service(), LocationListener {
         val workout = activeWorkout ?: dao.openWorkout()
         if (workout != null) {
             val duration = segment?.activeMillis(requestedAt) ?: workout.activeMillis
-            dao.update(workout.copy(
+            app.monthlyGoals.finish(workout.copy(
                 status = WorkoutStatus.FINISHED,
                 activeMillis = maxOf(workout.activeMillis, duration),
                 finishedAt = System.currentTimeMillis(),

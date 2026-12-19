@@ -87,7 +87,7 @@ Use the existing [workout measurement rules](product-context.md#confirmed-first-
 
 Assign the entire workout to its departure day in the phone's time zone, even when it crosses midnight. For a GPX, use the earliest valid point timestamp across all segments. A partially timed GPX keeps this date for history and filters. Replay uses constant speed and measured duration and speed remain unavailable.
 
-Group undated activities under « Date inconnue ». Exclude them whenever either date bound is set. Never substitute import time or synthetic replay timing for activity data. No manual date or duration entry. GPX goal validity still needs precise rules. Future provider imports require their own decision.
+Group undated activities under « Date inconnue ». Exclude them whenever either date bound is set. Never substitute import time or synthetic replay timing for activity data. No manual date or duration entry. See [monthly goals](#monthly-goals) for GPX eligibility. Future provider imports require their own decision.
 
 ## Records
 
@@ -106,11 +106,16 @@ Offer both dashboard blocks and a customizable Records section. Show successive 
 
 ## Monthly goals
 
-Offer both dashboard blocks and a customizable Objectifs section. Support distance, active time, workout count, distinct active days and ascent. Support one-off and recurring calendar months, progress and history of successes and failures.
+Offer both dashboard blocks and a customizable Objectifs section. Each goal covers one sport or all sports combined. Support distance, active time, workout count, distinct active days and ascent. Count a local day once across all matching workouts. Use measured ascent from workout detail. A month succeeds when progress reaches or exceeds its positive target.
 
 - Creation takes effect no earlier than next month. An active target cannot be edited. A custom one-off goal may be deleted after it starts.
 - Editing or stopping recurrence changes only future months. For example, reducing 500 km to 300 km in March leaves March at 500 km and applies 300 km from April.
-- Completed months stay frozen, including after later imports, corrections and deletions.
+- Close every calendar month, including months when the app never ran. Preserve the target, final amount and outcome, including failures with zero progress. Later edits, imports and deletions leave completed months frozen.
+- Assign the entire workout to its local departure day. If an in-app recording is still open at midnight on the last day, lock the other contributions at the month boundary and wait for this recording to finish. Only its completion can change that month's result. The next month proceeds independently.
+- An in-app workout with zero distance and positive active time contributes to time, workout count and active days. Ignore an empty recording with neither time nor distance.
+- A GPX must have positive distance and measured duration, with all points dated in chronological order across segments. Exclude a trace with any future timestamp at import, even after that date passes. Apply no speed or performance thresholds. Missing elevation only prevents an ascent contribution.
+- Accept eligible imports until the end of the local departure month, even several weeks after the workout. An import after that deadline stays excluded even if a recording is delaying closure.
+- Count identical sequences of coordinates and timestamps once per month before filtering by sport. Prefer the native recording, then the first eligible import, regardless of name or sport. Keep the individual entries in ordinary history.
 
 ## Deleting a workout
 

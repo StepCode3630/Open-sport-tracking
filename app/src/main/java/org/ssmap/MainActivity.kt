@@ -16,7 +16,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
 import androidx.lifecycle.lifecycleScope
-import androidx.room.withTransaction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
@@ -89,8 +88,8 @@ class MainActivity : ComponentActivity() {
                 mapContent = { insets -> routeMap.Content(insets) },
                 itineraries = itineraries,
                 onOpenItinerary = routeMap::openItinerary,
-                changeWorkoutSport = dao::updateFinishedSport,
-                deleteWorkout = dao::deleteFinishedWorkout,
+                changeWorkoutSport = app.monthlyGoals::changeSport,
+                deleteWorkout = app.monthlyGoals::deleteWorkout,
                 importWorkout = ::importWorkout,
                 onExportWorkout = { workout ->
                     pendingExport = workout.id
@@ -131,13 +130,7 @@ class MainActivity : ComponentActivity() {
             val bytes = contentResolver.openInputStream(uri)?.use(::readGpxBytes) ?: throw IOException()
             gpxWorkout(parseGpx(bytes.inputStream(), Xml.newPullParser()), sport, System.currentTimeMillis())
         }
-        val database = app.database
-        return database.withTransaction {
-            val dao = database.workouts()
-            val id = dao.insert(imported.workout)
-            dao.insert(imported.points.map { it.copy(workoutId = id) })
-            id
-        }
+        return app.monthlyGoals.importWorkout(imported)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

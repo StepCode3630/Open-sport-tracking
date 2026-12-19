@@ -14,6 +14,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -131,20 +132,26 @@ interface WorkoutDao {
     suspend fun update(workout: Workout)
 }
 
+@TypeConverters(GoalDates::class)
 @Database(
-    entities = [Workout::class, TrackPoint::class, SavedItinerary::class, MemoryEntry::class, VideoPresentation::class],
-    version = 5,
+    entities = [
+        Workout::class, TrackPoint::class, SavedItinerary::class, MemoryEntry::class, VideoPresentation::class,
+        MonthlyGoal::class, GoalContribution::class,
+    ],
+    version = 6,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5),
+        AutoMigration(from = 5, to = 6),
     ],
 )
 abstract class WorkoutDatabase : RoomDatabase() {
     abstract fun workouts(): WorkoutDao
     internal abstract fun itineraries(): ItineraryDao
     internal abstract fun memories(): MemoryDao
+    internal abstract fun goals(): GoalDao
 }
 
 class TrackingApp : Application() {
@@ -152,6 +159,7 @@ class TrackingApp : Application() {
         Room.databaseBuilder(this, WorkoutDatabase::class.java, "workouts.db").build()
     }
     internal val liveRecording = MutableStateFlow<LiveRecording?>(null)
+    internal val monthlyGoals by lazy { MonthlyGoalStore(database) }
     internal val recordingError = MutableStateFlow<Int?>(null)
     internal val offlineMaps by lazy { OfflineMaps(this) }
 }

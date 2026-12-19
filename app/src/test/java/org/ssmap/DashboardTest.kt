@@ -141,6 +141,7 @@ class DashboardTest {
                 val amount = stats.figure(value, family, sport)
                 if (value == PEAK) assertNull(amount) else assertTrue(amount != null)
             }
+            if (family == BlockFamily.STREAKS) continue
             for (value in family.series) {
                 val block = DashboardBlock(1, family, chart = DashboardChart.LINE, series = value)
                 assertEquals(2, stats.timeline(block, sport).size)

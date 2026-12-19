@@ -25,12 +25,12 @@ internal enum class BlockFamily(val label: Int, val figures: List<DashboardValue
     PERFORMANCE(R.string.dashboard_performance, listOf(AVERAGE, PEAK)),
     ALTITUDE(R.string.replay_height, listOf(LOW, HIGH)),
     TERRAIN(R.string.terrain_summary, listOf(UPHILL, DOWNHILL, FLAT)),
-    STREAKS(R.string.dashboard_streaks, listOf(CURRENT, BEST), emptyList()),
+    STREAKS(R.string.dashboard_streaks, listOf(CURRENT, BEST), listOf(TIME, DashboardValue.DISTANCE, COUNT)),
 }
 
 internal enum class DashboardChart(val label: Int) {
     NONE(R.string.dashboard_numbers), BARS(R.string.dashboard_bars),
-    LINE(R.string.dashboard_line), PIE(R.string.dashboard_pie)
+    LINE(R.string.dashboard_line), PIE(R.string.dashboard_pie), HEATMAP(R.string.dashboard_heatmap)
 }
 
 internal enum class DistributionGroup(val label: Int) {
@@ -65,7 +65,7 @@ internal data class DashboardBlock(
     val family: BlockFamily,
     val figures: Set<DashboardValue> = family.figures.toSet(),
     val chart: DashboardChart = DashboardChart.NONE,
-    val series: DashboardValue? = family.series.firstOrNull(),
+    val series: DashboardValue = family.series.first(),
     val cumulative: Boolean = false,
     val group: DistributionGroup = DistributionGroup.SPORT,
     val period: StatisticsPeriod? = null,
@@ -74,15 +74,15 @@ internal data class DashboardBlock(
     val canAccumulate get() = family in listOf(BlockFamily.DURATION, BlockFamily.DISTANCE,
         BlockFamily.ACTIVITIES, BlockFamily.ELEVATION, BlockFamily.TERRAIN)
     val charts get() = when {
-        distribution -> DashboardChart.entries
-        family.series.isEmpty() -> listOf(DashboardChart.NONE)
-        else -> DashboardChart.entries - DashboardChart.PIE
+        family == BlockFamily.STREAKS -> listOf(DashboardChart.NONE, DashboardChart.HEATMAP)
+        distribution -> DashboardChart.entries - DashboardChart.HEATMAP
+        else -> listOf(DashboardChart.NONE, DashboardChart.BARS, DashboardChart.LINE)
     }
 
     fun display(mode: DashboardChart) = copy(chart = mode,
         figures = if (mode == DashboardChart.NONE && figures.isEmpty()) family.figures.toSet() else figures)
 
-    fun encode() = listOf(id, family.name, figures.joinToString(","), chart.name, series?.name.orEmpty(),
+    fun encode() = listOf(id, family.name, figures.joinToString(","), chart.name, series.name,
         cumulative, group.name, period.encodePeriod()).joinToString("|")
 
     companion object {
@@ -92,11 +92,13 @@ internal data class DashboardBlock(
             val family = BlockFamily.valueOf(fields[1])
             val figures = fields[2].split(',').filter(String::isNotEmpty).map(DashboardValue::valueOf).toSet()
             val block = DashboardBlock(fields[0].toInt(), family, figures, DashboardChart.valueOf(fields[3]),
-                fields[4].takeIf(String::isNotEmpty)?.let(DashboardValue::valueOf), fields[5].toBooleanStrict(),
+                // P07 stored a blank measure for figure-only streaks.
+                if (family == BlockFamily.STREAKS && fields[4].isEmpty()) TIME else DashboardValue.valueOf(fields[4]),
+                fields[5].toBooleanStrict(),
                 DistributionGroup.valueOf(fields[6]), decodePeriod(fields[7]))
             require(block.id >= 0 && block.chart in block.charts && family.figures.containsAll(figures))
             require(figures.isNotEmpty() || block.chart != DashboardChart.NONE)
-            require(if (family.series.isEmpty()) block.series == null else block.series in family.series)
+            require(block.series in family.series)
             require(!block.cumulative || block.canAccumulate)
             require(fields[7].isEmpty() || block.period != null)
             block

@@ -93,7 +93,7 @@ private enum class DashboardDialog { SPORTS, PERIOD, EDIT }
 
 @Composable
 internal fun StatisticsDashboard(preferences: SharedPreferences, source: StateFlow<Result<StatisticsHistory>?>,
-    retry: () -> Unit) {
+    openWorkout: (Long) -> Unit, retry: () -> Unit) {
     var sports by remember {
         val saved = preferences.getStringSet("dashboardSports", null).orEmpty()
         mutableStateOf(allSports.filter { it.name in saved }.toSet().ifEmpty { allSports })
@@ -141,18 +141,28 @@ internal fun StatisticsDashboard(preferences: SharedPreferences, source: StateFl
             stats
         }
     }
+    var focus by rememberSaveable { mutableStateOf<DashboardFocus?>(null) }
+    val selection = focus
+    val selectedBlock = blocks.find { it.id == selection?.blockId }
+    val sportLabel = if (sports == allSports) stringResource(R.string.dashboard_sports)
+        else sports.map { stringResource(it.label) }.joinToString(" + ")
+    if (selection != null && selectedBlock != null) {
+        val range = selectedBlock.period ?: period
+        results[range]?.getOrNull()?.let { stats ->
+            DashboardAnalysis(selectedBlock, stats, selection, periodLabel(range), sportLabel,
+                { focus = it }, openWorkout)
+        }
+    }
     val empty = results.values.all { result ->
         val stats = result?.getOrNull()
         stats != null && stats.activities.isEmpty() && stats.undatedDistances.isEmpty()
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
         item {
-            val label = if (sports == allSports) stringResource(R.string.dashboard_sports)
-                else sports.map { stringResource(it.label) }.joinToString(" + ")
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     FilterButton(periodLabel(period)) { dialog = DashboardDialog.PERIOD }
-                    FilterButton(label) { dialog = DashboardDialog.SPORTS }
+                    FilterButton(sportLabel) { dialog = DashboardDialog.SPORTS }
                 }
                 FilledTonalIconButton(onClick = { dialog = DashboardDialog.EDIT }) {
                     Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.dashboard_edit))
@@ -172,7 +182,7 @@ internal fun StatisticsDashboard(preferences: SharedPreferences, source: StateFl
         } else items(blocks, key = { it.id }) { block ->
             val stats = results[block.period ?: period]?.getOrNull()
             if (stats == null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 16.dp))
-            else DashboardSection(block, stats)
+            else DashboardSection(block, stats) { focus = it }
         }
     }
 }

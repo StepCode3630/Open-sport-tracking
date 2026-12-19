@@ -44,7 +44,11 @@ The default layout shows active time as a total and bars, distance as a total an
 
 Add, remove, duplicate and reorder blocks by drag and drop in the editor. Save changes immediately and size blocks from content. Choose multiple figures and an optional chart of one measure per block. Allow figures alone or a chart alone. Support bars, lines and pie charts for distributions. Offer individual and cumulative values where meaningful. Copy a layout from another sport or the general layout and reset each independently.
 
-P07 includes static charts and streaks. P08 adds the heatmap, chart gestures and full-screen analysis with contributing workouts when a statistic is tapped.
+Tap a figure or chart value for full-screen analysis with a summary, an appropriate chart even for figure-only blocks, and the contributing workouts. Keep horizontal swipes on the dashboard for tab navigation. In analysis, allow taps and dragging to select a point, bar, pie slice or calendar day. Return from workout details to the same analysis and keep the selection on rotation.
+
+- A single point identifies one departure even if several workouts start together. A cumulative point includes every eligible contributor through that point. A daily count, calendar cell or distribution bucket includes the workouts contributing to that day or group for the selected measure.
+- For an extreme value, include all tied workouts. For the longest active-day streak, include all workouts in every tied streak. Keep all workouts in the current streak when inspecting that figure.
+- Offer the activity calendar in the active-day streaks block, with Monday first. Use active time by default and also offer distance and workout count. Keep missing measurements distinct from rest days.
 
 | Family | Measures and views |
 | --- | --- |

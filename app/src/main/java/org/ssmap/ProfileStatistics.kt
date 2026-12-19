@@ -87,14 +87,14 @@ internal class StatisticsHistory(history: List<Workout>, private val readPoints:
     ): PeriodStatistics = withContext(Dispatchers.Default) {
         val dates = period.dates(today)
         val activities = mutableListOf<ActivityStatistics>()
-        val undated = mutableMapOf<Long, Double>()
+        val undated = mutableListOf<Workout>()
         var cumulative = ActivityTotals()
         for (workout in finished) {
             ensureActive()
             if (workout.sport !in sports) continue
             val time = workout.activityTimeMillis
             if (time == null) {
-                if (period == StatisticsPeriod.AllTime) undated[workout.id] = workout.distanceMeters
+                if (period == StatisticsPeriod.AllTime) undated.add(workout)
                 continue
             }
             val departure = Instant.ofEpochMilli(time).atZone(zone).toLocalDateTime()
@@ -145,12 +145,13 @@ internal class SportPerformance(activities: List<ActivityStatistics>) {
 
 internal class PeriodStatistics(
     val activities: List<ActivityStatistics>,
-    val undatedDistances: Map<Long, Double>,
+    val undated: List<Workout>,
     val from: LocalDate?,
     val through: LocalDate,
     today: LocalDate,
 ) {
-    private val dated = activities.lastOrNull()?.cumulative ?: ActivityTotals()
+    val undatedDistances = undated.associate { it.id to it.distanceMeters }
+    val dated = activities.lastOrNull()?.cumulative ?: ActivityTotals()
     val totals = dated.copy(distanceMeters = dated.distanceMeters + undatedDistances.values.sum())
     val averageDistanceMeters = dated.count.takeIf { it > 0 }?.let { dated.distanceMeters / it }
     val longestDistanceMeters = activities.maxOfOrNull { it.workout.distanceMeters }

@@ -77,8 +77,9 @@ internal fun ProfileScreen(
     val database = (context.applicationContext as TrackingApp).database
     val display = remember(preferences) { LibraryDisplay(preferences) }
     val libraries = rememberSaveableStateHolder()
-    var fromFavorites by rememberSaveable { mutableStateOf<Long?>(null) }
-    LaunchedEffect(selectedId) { if (selectedId == null) fromFavorites = null }
+    var openedId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var openedFrom by rememberSaveable { mutableStateOf(ProfileSection.WORKOUTS) }
+    LaunchedEffect(selectedId) { if (selectedId == null) openedId = null }
     val selected = saved?.history?.firstOrNull { it.id == selectedId }
     var action by rememberSaveable(selectedId) { mutableStateOf<WorkoutAction?>(null) }
     var newSport by rememberSaveable(selectedId) { mutableStateOf<Sport?>(null) }
@@ -153,7 +154,7 @@ internal fun ProfileScreen(
 
     if (selected != null) {
         LaunchedEffect(selected.id) {
-            val origin = if (selected.id == fromFavorites) ProfileSection.FAVORITES else ProfileSection.WORKOUTS
+            val origin = if (selected.id == openedId) openedFrom else ProfileSection.WORKOUTS
             preferences.edit { putString("section", origin.name) }
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp)) {
@@ -179,8 +180,13 @@ internal fun ProfileScreen(
         val maps = remember { LibraryMaps() }
         ProfileNavigation(preferences) { section ->
             libraries.SaveableStateProvider(section.name) {
+                fun openWorkout(id: Long) {
+                    openedId = id
+                    openedFrom = section
+                    onSelect(id)
+                }
                 if (section == ProfileSection.STATISTICS) {
-                    StatisticsDashboard(preferences, statistics) { attempt++ }
+                    StatisticsDashboard(preferences, statistics, ::openWorkout) { attempt++ }
                     return@SaveableStateProvider
                 }
                 ProfileLibrary(section, saved, routes, database, display, maps, onImport = {
@@ -188,10 +194,7 @@ internal fun ProfileScreen(
                     else openGpx.launch(arrayOf("*/*"))
                 }, onOpen = { item ->
                     when (item) {
-                        is Workout -> {
-                            fromFavorites = if (section == ProfileSection.FAVORITES) item.id else null
-                            onSelect(item.id)
-                        }
+                        is Workout -> openWorkout(item.id)
                         is ItinerarySummary -> onOpenItinerary(item.id)
                     }
                 })

@@ -272,7 +272,7 @@ private fun ProfileHeader(identity: ProfileIdentity, photo: ProfilePhoto?, photo
 }
 
 @Composable
-private fun ProfileBackTitle(@StringRes label: Int, back: () -> Unit) {
+internal fun ProfileBackTitle(@StringRes label: Int, back: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = back) {
             Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.profile_back))

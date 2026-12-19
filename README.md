@@ -57,6 +57,10 @@ Tap the pencil to edit blocks. Drag a handle to reorder or tap it for move actio
 
 The copy and reset icons at the top replace only the current layout after confirmation. Copying creates an independent layout. Missing measurements leave gaps in charts. See the [calculation rules](docs/profile-spec.md#calculation-rules) for GPX eligibility, averages and streaks.
 
+Tap a figure, chart point, pie slice or distribution row to open full-screen analysis. Even figures without a chart open with a graph. Drag across the graph or use the arrows to inspect individual values. The circular arrow restores the period summary. Tap a contributing workout to see its details and go back to resume the analysis. Swiping across the dashboard itself still changes tabs.
+
+For a heatmap, edit **Séries de jours actifs** and choose **Calendrier d’activité**. Pick active time (default), distance or workout count. Use the month arrows within the block’s period. Tap a day to see its value and contributing workouts. A day with an unavailable measurement has an outline.
+
 ### Organize workouts and routes
 
 In **Sorties** or **Itinéraires**, tap the pencil to edit a name or description. Clear the name to restore the default title. Tap a row's star to mark it as a favorite. The star above the list shows only favorites. **Plus → Favoris** brings both lists together, and you can pin it in **Personnaliser les onglets**.

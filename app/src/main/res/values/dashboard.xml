@@ -72,4 +72,14 @@
     <string name="dashboard_hour_label">%1$d h</string>
     <string name="dashboard_range">%1$s – %2$s</string>
     <string name="dashboard_series">%1$s · %2$s</string>
+    <string name="dashboard_heatmap">Calendrier d’activité</string>
+    <string name="dashboard_open">Analyser</string>
+    <string name="dashboard_clear">Toute la période</string>
+    <string name="dashboard_related">Sorties concernées (%1$d)</string>
+    <string name="dashboard_previous_point">Valeur précédente</string>
+    <string name="dashboard_next_point">Valeur suivante</string>
+    <string name="dashboard_previous_month">Mois précédent</string>
+    <string name="dashboard_next_month">Mois suivant</string>
+    <string name="dashboard_rest">Aucune sortie</string>
+    <string name="dashboard_calendar_scale">De 0 à %1$s</string>
 </resources>

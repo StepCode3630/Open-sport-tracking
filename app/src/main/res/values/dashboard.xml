@@ -63,6 +63,7 @@
     <string name="dashboard_chart_range">%1$s, de %2$s à %3$s</string>
     <string name="dashboard_empty_layout">Ajoute un bloc pour afficher tes statistiques.</string>
     <string name="dashboard_empty">Aucune sortie pour cette sélection.</string>
+    <string name="dashboard_empty_periods">Aucune sortie sur les périodes sélectionnées.</string>
     <string name="dashboard_missing">Aucune mesure disponible</string>
     <string name="dashboard_zero">Total nul pour cette répartition</string>
     <string name="dashboard_undated">Dont %1$s sans date, inclus uniquement dans le total.</string>

@@ -82,6 +82,7 @@ internal fun ProfileScreen(
     val preferences = remember(context) { context.getSharedPreferences("profile", Context.MODE_PRIVATE) }
     val database = (context.applicationContext as TrackingApp).database
     val display = remember(preferences) { LibraryDisplay(preferences) }
+    val records = remember(preferences) { RecordSettings(preferences) }
     val libraries = rememberSaveableStateHolder()
     var openedId by rememberSaveable { mutableStateOf<Long?>(null) }
     var openedFrom by rememberSaveable { mutableStateOf(ProfileSection.WORKOUTS) }
@@ -184,15 +185,29 @@ internal fun ProfileScreen(
     } else {
         val routes by itineraries.collectAsStateWithLifecycle(initialValue = null)
         val maps = remember { LibraryMaps() }
-        ProfileNavigation(preferences) { section ->
+        ProfileNavigation(preferences) { section, navigate ->
             libraries.SaveableStateProvider(section.name) {
                 fun openWorkout(id: Long) {
                     openedId = id
                     openedFrom = section
                     onSelect(id)
                 }
+                @Composable fun progress(target: ProfileSection, sports: Set<Sport>?) {
+                    val history = saved?.history.orEmpty()
+                    if (target == ProfileSection.RECORDS) {
+                        ProfileRecords(records, statistics, history, ::openWorkout, { attempt++ }, sports) { navigate(target) }
+                    } else {
+                        ProfileGoals(monthlyGoals, history, ::openWorkout, sports) { navigate(target) }
+                    }
+                }
                 if (section == ProfileSection.STATISTICS) {
-                    StatisticsDashboard(preferences, statistics, ::openWorkout) { attempt++ }
+                    StatisticsDashboard(preferences, statistics, ::openWorkout, { attempt++ }) { target, sports ->
+                        progress(target, sports)
+                    }
+                    return@SaveableStateProvider
+                }
+                if (section == ProfileSection.RECORDS || section == ProfileSection.GOALS) {
+                    progress(section, null)
                     return@SaveableStateProvider
                 }
                 ProfileLibrary(section, saved, routes, database, display, maps, onImport = {
@@ -225,7 +240,7 @@ internal fun ProfileScreen(
     if (currentAction == WorkoutAction.DELETE && selected != null) {
         LaunchedEffect(selected, deletionAttempt) {
             try {
-                preview = monthlyGoals.prepareDeletion(selected)
+                preview = monthlyGoals.prepareDeletion(selected, records.events(selected.sport))
             } catch (error: CancellationException) {
                 throw error
             } catch (_: RuntimeException) {

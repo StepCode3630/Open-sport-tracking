@@ -72,6 +72,8 @@ internal enum class ProfileSection(
     WORKOUTS(R.string.history, R.drawable.ic_workouts),
     ROUTES(R.string.itineraries, R.drawable.ic_tab_map),
     FAVORITES(R.string.favorite_sports, R.drawable.ic_star),
+    RECORDS(R.string.records, R.drawable.ic_records),
+    GOALS(R.string.goals, R.drawable.ic_goals),
     MORE(R.string.profile_more, R.drawable.ic_more);
 
     companion object {
@@ -89,7 +91,7 @@ internal enum class ProfileSection(
 @Composable
 internal fun ProfileNavigation(
     preferences: SharedPreferences,
-    content: @Composable (ProfileSection) -> Unit,
+    content: @Composable (ProfileSection, (ProfileSection) -> Unit) -> Unit,
 ) {
     var pinned by remember { mutableStateOf(ProfileSection.pinned(preferences.getString("pinned", null))) }
     val tabs = pinned + ProfileSection.MORE
@@ -238,7 +240,10 @@ internal fun ProfileNavigation(
                         }
                         CustomizeRow { customize = true }
                     }
-                } else content(destination)
+                } else content(destination) { target ->
+                    select(target)
+                    pager.requestScrollToPage(if (target in hidden) tabs.lastIndex else tabs.indexOf(target))
+                }
             }
         }
     }

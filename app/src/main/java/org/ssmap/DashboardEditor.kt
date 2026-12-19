@@ -107,7 +107,7 @@ internal fun DashboardEditor(layout: Sport?, blocks: List<DashboardBlock>, prefe
                 for (family in BlockFamily.entries) TextButton(onClick = {
                     selected = blocks.size
                     save(blocks.insert(family))
-                    action = EditorAction.CONFIGURE
+                    action = if (family.section == null) EditorAction.CONFIGURE else null
                 }, Modifier.fillMaxWidth()) { Text(stringResource(family.label)) }
             }
             EditorAction.COPY -> Choices(stringResource(R.string.dashboard_copy_from), cancel) {
@@ -209,14 +209,19 @@ private fun BlockOrder(blocks: List<DashboardBlock>, modifier: Modifier, save: (
                                 onClick = { save(blocks.move(index, index + delta)); menu = false })
                         }
                     }
-                    Column(Modifier.weight(1f).clickable(role = Role.Button,
-                        onClickLabel = stringResource(R.string.dashboard_modify, label)) { configure(index) }
-                        .padding(vertical = 12.dp)) {
+                    val section = item.family.section
+                    val edit = if (section == null) Modifier.clickable(role = Role.Button,
+                        onClickLabel = stringResource(R.string.dashboard_modify, label)) { configure(index) } else Modifier
+                    Column(Modifier.weight(1f).then(edit).padding(vertical = 12.dp)) {
                         Text(label, style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.dashboard_series, stringResource(item.chart.label), periodLabel(item.period)),
+                        Text(when (section) {
+                            ProfileSection.RECORDS -> stringResource(R.string.dashboard_all_time)
+                            ProfileSection.GOALS -> stringResource(R.string.dashboard_month)
+                            else -> stringResource(R.string.dashboard_series, stringResource(item.chart.label), periodLabel(item.period))
+                        },
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    IconButton(onClick = { configure(index) }) {
+                    if (section == null) IconButton(onClick = { configure(index) }) {
                         Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.dashboard_modify, label))
                     }
                     IconButton(onClick = { save(blocks.insert(item.family, index)) }) {

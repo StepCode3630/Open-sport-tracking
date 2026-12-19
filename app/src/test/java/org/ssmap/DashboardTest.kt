@@ -69,7 +69,7 @@ class DashboardTest {
         assertNull(decodePeriod("2026-02-29/2026-03-01"))
         assertNull(decodePeriod("2026-03-01/2026-02-28"))
         for (family in BlockFamily.entries) {
-            val block = DashboardBlock(7, family, period = month)
+            val block = DashboardBlock(7, family, period = month.takeIf { family.section == null })
             for (chart in block.charts) {
                 val configured = block.display(chart)
                 assertEquals(configured, DashboardBlock.decode(configured.encode()))
@@ -79,6 +79,17 @@ class DashboardTest {
             group = DistributionGroup.HOUR, series = GAIN, period = fixed)
         val invalid = defaultDashboard.first().copy(chart = DashboardChart.PIE).encode()
         assertEquals(listOf(distribution), restoreDashboard("$invalid\n${distribution.encode()}\n${distribution.encode()}"))
+    }
+
+    @Test
+    fun recordsAndGoalsKeepTheirOwnScopeAcrossDuplicatesAndReordering() {
+        val blocks = defaultDashboard.insert(BlockFamily.RECORDS).insert(BlockFamily.GOALS)
+            .move(6, 0).insert(BlockFamily.RECORDS, 6)
+        assertEquals(ProfileSection.GOALS, blocks.first().family.section)
+        assertEquals(ProfileSection.RECORDS, blocks.last().family.section)
+        assertEquals(blocks, restoreDashboard(blocks.joinToString("\n") { it.encode() }))
+        assertNull(DashboardBlock.decode("2|GOALS|invalid"))
+        assertNull(DashboardBlock.decode("1|DISTANCE"))
     }
 
     private fun row(id: Long, daysAgo: Long, distance: Double, sport: Sport = Sport.RUNNING): Workout {

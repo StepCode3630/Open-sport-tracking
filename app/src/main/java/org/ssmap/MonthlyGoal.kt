@@ -21,7 +21,19 @@ internal data class GoalTarget(val metric: GoalMetric, val amount: Double, val s
             require(amount % 1.0 == 0.0)
         }
     }
+
+    fun validFor(month: YearMonth, recurring: Boolean) =
+        metric != GoalMetric.ACTIVE_DAYS || amount <= maxActiveDays(month, recurring)
+
+    fun includes(row: GoalContribution) = (sport == null || sport == row.sport) && when (metric) {
+        GoalMetric.DISTANCE -> row.distanceMeters > 0
+        GoalMetric.ACTIVE_TIME -> row.activeMillis > 0
+        GoalMetric.ASCENT -> (row.ascentMeters ?: 0.0) > 0
+        GoalMetric.WORKOUTS, GoalMetric.ACTIVE_DAYS -> true
+    }
 }
+
+internal fun maxActiveDays(month: YearMonth, recurring: Boolean) = if (recurring) 31 else month.lengthOfMonth()
 
 @Entity(primaryKeys = ["seriesId", "month"])
 internal data class MonthlyGoal(
@@ -53,8 +65,10 @@ internal data class MonthlyGoal(
     }
 }
 
-internal data class GoalProgress(val goal: MonthlyGoal, val value: Double) {
+internal data class GoalProgress(val goal: MonthlyGoal, val value: Double, val contributions: List<GoalContribution> = emptyList()) {
     val reached get() = value >= goal.target.amount
+    fun visibleIn(month: YearMonth, sports: Set<Sport>) = goal.month == month &&
+        (goal.target.sport == null || goal.target.sport in sports)
 }
 
 // Keep only the inputs needed until a month closes. Detach an outstanding month's rows before deletion or edits.
@@ -124,7 +138,7 @@ internal fun List<GoalContribution>.uniqueTraces(): List<GoalContribution> {
 }
 
 internal fun GoalTarget.progress(contributions: List<GoalContribution>): Double {
-    val matching = contributions.filter { sport == null || sport == it.sport }
+    val matching = contributions.filter(::includes)
     return when (metric) {
         GoalMetric.DISTANCE -> matching.sumOf { it.distanceMeters }
         GoalMetric.ACTIVE_TIME -> matching.sumOf { it.activeMillis.toDouble() }

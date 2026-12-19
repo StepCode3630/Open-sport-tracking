@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.TypeConverter
 import androidx.room.Update
 import androidx.room.withTransaction
+import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -66,7 +67,7 @@ internal class MonthlyGoalStore(
     suspend fun create(month: YearMonth, target: GoalTarget, recurring: Boolean): MonthlyGoal =
         database.withTransaction {
             val current = YearMonth.from(now())
-            require(month > current)
+            require(month > current && target.validFor(month, recurring))
             val goal = MonthlyGoal(UUID.randomUUID().toString(), month, target, recurring)
             goals.insert(goal)
             goal
@@ -74,7 +75,9 @@ internal class MonthlyGoalStore(
 
     suspend fun edit(goal: MonthlyGoal, target: GoalTarget): Boolean = database.withTransaction {
         val current = YearMonth.from(now())
-        if (!goal.editable(current) || goal !in goals.unfinished()) return@withTransaction false
+        if (!goal.editable(current) || !target.validFor(goal.month, goal.recurring) || goal !in goals.unfinished()) {
+            return@withTransaction false
+        }
         goals.update(goal.copy(target = target))
         true
     }
@@ -90,14 +93,17 @@ internal class MonthlyGoalStore(
         true
     }
 
+    fun observeProgress() = database.invalidationTracker.createFlow("MonthlyGoal", "GoalContribution").map { progress() }
+
     suspend fun progress(): List<GoalProgress> = database.withTransaction {
         advance(now())
         val months = mutableMapOf<YearMonth, List<GoalContribution>>()
         goals.all().map { goal ->
-            val value = goal.result ?: if (goal.started) {
-                goal.target.progress(months.getOrPut(goal.month) { contributions(goal.month) })
-            } else 0.0
-            GoalProgress(goal, value)
+            val rows = if (goal.result == null && goal.started) {
+                months.getOrPut(goal.month) { contributions(goal.month) }
+            } else emptyList()
+            GoalProgress(goal, goal.result ?: goal.target.progress(rows),
+                if (goal.pendingDay == null) rows.filter(goal.target::includes) else emptyList())
         }
     }
 
@@ -138,7 +144,7 @@ internal class MonthlyGoalStore(
         val active = goals.unfinished().filter { it.month == month && it.started && it.pendingDay == null }
         if (active.isEmpty()) return emptySet()
         val row = contributions(month).firstOrNull { it.workoutId == id } ?: return emptySet()
-        return active.filter { it.target.progress(listOf(row)) > 0 }.map { it.seriesId }.toSet()
+        return active.filter { it.target.includes(row) }.map { it.seriesId }.toSet()
     }
 
     suspend fun prepareDeletion(workout: Workout, customEvents: Set<RecordEvent> = emptySet()): WorkoutDeletion {

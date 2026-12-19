@@ -36,7 +36,7 @@ The [Profile specification](profile-spec.md) records confirmed decisions for ide
 
 ### Profile decisions still open
 
-The decisions through P11 are recorded in the [Profile specification](profile-spec.md). Confirm any remaining presentation and management choices for Records and Objectifs before implementing the affected P12 screens.
+The decisions through P12 are recorded in the [Profile specification](profile-spec.md). No decisions remain open for these lots. Release timing and the [deferred features](profile-spec.md#deferred) remain separate.
 
 ## Planned local activity migration
 

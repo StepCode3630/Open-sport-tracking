@@ -69,7 +69,7 @@ internal fun periodLabel(period: StatisticsPeriod?): String = when (period) {
 }
 
 @Composable
-private fun localCalendar(): Pair<ZoneId, LocalDate> {
+internal fun localCalendar(): Pair<ZoneId, LocalDate> {
     val context = LocalContext.current
     fun now() = ZoneId.systemDefault().let { it to LocalDate.now(it) }
     var calendar by remember { mutableStateOf(now()) }
@@ -93,7 +93,8 @@ private enum class DashboardDialog { SPORTS, PERIOD, EDIT }
 
 @Composable
 internal fun StatisticsDashboard(preferences: SharedPreferences, source: StateFlow<Result<StatisticsHistory>?>,
-    openWorkout: (Long) -> Unit, retry: () -> Unit) {
+    openWorkout: (Long) -> Unit, retry: () -> Unit,
+    summary: @Composable (ProfileSection, Set<Sport>) -> Unit) {
     var sports by remember {
         val saved = preferences.getStringSet("dashboardSports", null).orEmpty()
         mutableStateOf(allSports.filter { it.name in saved }.toSet().ifEmpty { allSports })
@@ -126,7 +127,8 @@ internal fun StatisticsDashboard(preferences: SharedPreferences, source: StateFl
     var attempt by remember { mutableIntStateOf(0) }
     val history by source.collectAsStateWithLifecycle()
     val (zone, today) = localCalendar()
-    val results = blocks.map { it.period ?: period }.distinct().associateWith { range ->
+    val regular = blocks.filter { it.family.section == null }
+    val results = regular.map { it.period ?: period }.distinct().associateWith { range ->
         key(history, sports, zone, today, range, attempt) {
             val stats by produceState<Result<PeriodStatistics>?>(null) {
                 val data = history?.getOrNull() ?: return@produceState
@@ -161,7 +163,7 @@ internal fun StatisticsDashboard(preferences: SharedPreferences, source: StateFl
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    FilterButton(periodLabel(period)) { dialog = DashboardDialog.PERIOD }
+                    if (regular.isNotEmpty() || blocks.isEmpty()) FilterButton(periodLabel(period)) { dialog = DashboardDialog.PERIOD }
                     FilterButton(sportLabel) { dialog = DashboardDialog.SPORTS }
                 }
                 FilledTonalIconButton(onClick = { dialog = DashboardDialog.EDIT }) {
@@ -172,14 +174,25 @@ internal fun StatisticsDashboard(preferences: SharedPreferences, source: StateFl
         if (blocks.isEmpty()) item {
             Text(stringResource(R.string.dashboard_empty_layout))
             TextButton(onClick = { dialog = DashboardDialog.EDIT }) { Text(stringResource(R.string.dashboard_add)) }
-        } else if (history?.isFailure == true || results.values.any { it?.isFailure == true }) item {
+        }
+        val failed = history?.isFailure == true || results.values.any { it?.isFailure == true }
+        if (regular.isNotEmpty() && failed) item {
             Text(stringResource(R.string.dashboard_error))
             TextButton(onClick = { if (history?.isFailure == true) retry() else attempt++ }) {
                 Text(stringResource(R.string.dashboard_retry))
             }
-        } else if (empty) item {
-            Text(stringResource(R.string.dashboard_empty), Modifier.padding(vertical = 24.dp))
-        } else items(blocks, key = { it.id }) { block ->
+        } else if (regular.isNotEmpty() && empty) item {
+            Text(stringResource(if (regular.size == blocks.size) R.string.dashboard_empty else R.string.dashboard_empty_periods),
+                Modifier.padding(vertical = 24.dp))
+        }
+        items(blocks, key = { it.id }) { block ->
+            val section = block.family.section
+            if (section != null) {
+                HorizontalDivider()
+                Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) { summary(section, sports) }
+                return@items
+            }
+            if (failed || empty) return@items
             val stats = results[block.period ?: period]?.getOrNull()
             if (stats == null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 16.dp))
             else DashboardSection(block, stats) { focus = it }

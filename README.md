@@ -53,13 +53,21 @@ Open **Paramètres → Informations personnelles** to fill any optional profile 
 
 Open **Profil → Statistiques** and use the two selectors to change the period and sports. The app remembers both. Each sport has its own layout. Selecting two or more sports uses **Général**.
 
-Tap the pencil to edit blocks. Drag a handle to reorder or tap it for move actions. Tap a block to choose its figures, chart and period. Changes save immediately. To compare weekly and monthly distances, leave the global period on **Cette semaine**, duplicate **Distance** and set the copy to **Ce mois**. To show only the chart, enable it before clearing the last figure.
+Tap the pencil to edit blocks. Drag a handle to reorder or tap it for move actions. Tap the pencil beside a block to choose its figures, chart and period. Changes save immediately. To compare weekly and monthly distances, leave the global period on **Cette semaine**, duplicate **Distance** and set the copy to **Ce mois**. To show only the chart, enable it before clearing the last figure.
 
 The copy and reset icons at the top replace only the current layout after confirmation. Copying creates an independent layout. Missing measurements leave gaps in charts. See the [calculation rules](docs/profile-spec.md#calculation-rules) for GPX eligibility, averages and streaks.
 
 Tap a figure, chart point, pie slice or distribution row to open full-screen analysis. Even figures without a chart open with a graph. Drag across the graph or use the arrows to inspect individual values. The circular arrow restores the period summary. Tap a contributing workout to see its details and go back to resume the analysis. Swiping across the dashboard itself still changes tabs.
 
 For a heatmap, edit **Séries de jours actifs** and choose **Calendrier d’activité**. Pick active time (default), distance or workout count. Use the month arrows within the block’s period. Tap a day to see its value and contributing workouts. A day with an unavailable measurement has an outline.
+
+### Review records and monthly goals
+
+Open **Profil → Plus → Records** or **Objectifs**. Pin either under **Personnaliser les onglets**. In **Statistiques**, use the pencil and **Ajouter un bloc** to add either summary. Their periods stay fixed when you change the dashboard period.
+
+- **Records** shows up to three recent personal bests per selected sport across the entire history. Tap one for the progression chart, step through the improvements with the arrows and tap a workout to review it. Under **Tous les records**, choose a sport and use **+** to track a distance in kilometres or a duration. Removing a custom event stops tracking it. Adding it again restores retained records. GPX imports never set records.
+- **Objectifs** shows the current month for the selected sports plus combined goals with their full progress. Tap a goal to see contributing workouts by day and other months of the same series. **Tous les objectifs** also shows upcoming goals and past results. Use **+** to set a goal starting next month or later. Select **Répéter chaque mois** for a series.
+- Edit a scheduled goal with the pencil. From a running series, the pencil changes the next target and the bin stops future months. A one-off goal can be deleted during its month. Completed months stay frozen. See the [eligibility and timing rules](docs/profile-spec.md#monthly-goals).
 
 ### Organize workouts and routes
 

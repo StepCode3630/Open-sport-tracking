@@ -16,7 +16,8 @@ internal enum class DashboardValue(val label: Int) {
     CURRENT(R.string.dashboard_current), BEST(R.string.dashboard_best),
 }
 
-internal enum class BlockFamily(val label: Int, val figures: List<DashboardValue>, val series: List<DashboardValue> = figures) {
+internal enum class BlockFamily(val label: Int, val figures: List<DashboardValue>, val series: List<DashboardValue> = figures,
+    val section: ProfileSection? = null) {
     DURATION(R.string.active_time, listOf(TIME, AVERAGE, LONGEST), listOf(TIME)),
     DISTANCE(R.string.distance, listOf(DashboardValue.DISTANCE, AVERAGE, LONGEST), listOf(DashboardValue.DISTANCE)),
     ACTIVITIES(R.string.dashboard_activities, listOf(COUNT, DAYS, FREQUENCY), listOf(COUNT)),
@@ -26,6 +27,8 @@ internal enum class BlockFamily(val label: Int, val figures: List<DashboardValue
     ALTITUDE(R.string.replay_height, listOf(LOW, HIGH)),
     TERRAIN(R.string.terrain_summary, listOf(UPHILL, DOWNHILL, FLAT)),
     STREAKS(R.string.dashboard_streaks, listOf(CURRENT, BEST), listOf(TIME, DashboardValue.DISTANCE, COUNT)),
+    RECORDS(R.string.records, emptyList(), section = ProfileSection.RECORDS),
+    GOALS(R.string.goals, emptyList(), section = ProfileSection.GOALS),
 }
 
 internal enum class DashboardChart(val label: Int) {
@@ -65,7 +68,7 @@ internal data class DashboardBlock(
     val family: BlockFamily,
     val figures: Set<DashboardValue> = family.figures.toSet(),
     val chart: DashboardChart = DashboardChart.NONE,
-    val series: DashboardValue = family.series.first(),
+    val series: DashboardValue = family.series.firstOrNull() ?: TIME,
     val cumulative: Boolean = false,
     val group: DistributionGroup = DistributionGroup.SPORT,
     val period: StatisticsPeriod? = null,
@@ -74,6 +77,7 @@ internal data class DashboardBlock(
     val canAccumulate get() = family in listOf(BlockFamily.DURATION, BlockFamily.DISTANCE,
         BlockFamily.ACTIVITIES, BlockFamily.ELEVATION, BlockFamily.TERRAIN)
     val charts get() = when {
+        family.section != null -> listOf(DashboardChart.NONE)
         family == BlockFamily.STREAKS -> listOf(DashboardChart.NONE, DashboardChart.HEATMAP)
         distribution -> DashboardChart.entries - DashboardChart.HEATMAP
         else -> listOf(DashboardChart.NONE, DashboardChart.BARS, DashboardChart.LINE)
@@ -82,14 +86,18 @@ internal data class DashboardBlock(
     fun display(mode: DashboardChart) = copy(chart = mode,
         figures = if (mode == DashboardChart.NONE && figures.isEmpty()) family.figures.toSet() else figures)
 
-    fun encode() = listOf(id, family.name, figures.joinToString(","), chart.name, series.name,
+    fun encode() = if (family.section != null) "$id|$family" else listOf(id, family.name, figures.joinToString(","), chart.name, series.name,
         cumulative, group.name, period.encodePeriod()).joinToString("|")
 
     companion object {
         fun decode(row: String): DashboardBlock? = runCatching {
             val fields = row.split('|')
-            require(fields.size == 8)
             val family = BlockFamily.valueOf(fields[1])
+            if (family.section != null) {
+                require(fields.size == 2 && fields[0].toInt() >= 0)
+                return@runCatching DashboardBlock(fields[0].toInt(), family)
+            }
+            require(fields.size == 8)
             val figures = fields[2].split(',').filter(String::isNotEmpty).map(DashboardValue::valueOf).toSet()
             val block = DashboardBlock(fields[0].toInt(), family, figures, DashboardChart.valueOf(fields[3]),
                 // P07 stored a blank measure for figure-only streaks.

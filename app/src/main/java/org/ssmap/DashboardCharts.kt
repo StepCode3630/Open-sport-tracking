@@ -171,7 +171,7 @@ internal fun Timeline(block: DashboardBlock, stats: PeriodStatistics, sport: Spo
 }
 
 @Composable
-private fun Plot(chart: DashboardChart, values: List<Double?>, label: (Int) -> String,
+internal fun Plot(chart: DashboardChart, values: List<Double?>, label: (Int) -> String,
     detail: Boolean, index: Int, select: (Int) -> Unit, format: @Composable (Double) -> String) {
     val measured = remember(values) { values.filterNotNull() }
     val high = measured.maxOrNull()

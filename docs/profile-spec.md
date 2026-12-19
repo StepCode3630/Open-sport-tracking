@@ -9,7 +9,7 @@ Keep Carte, Enregistrer and Profil in the main navigation. The Profile header co
 - Show first name, last name, nickname and biography with the photo on the right. All fields are optional. Use a generic picture when none is set.
 - Also allow date of birth (derive age), height, current weight and favorite sport. Keep only the current weight. Store everything locally. Allow future migration without requiring an account, server or sync now.
 - Tapping the photo opens a large viewer with two bottom actions, save to the phone gallery and edit. Support replacement, cropping, zoom, rotation and removal.
-- Start with Statistiques, Sorties, Itinéraires and Plus. Users choose and reorder three visible sections. Plus stays fourth and lists the other available sections. Favoris, Records and Objectifs are eligible for the same three positions. Show only available destinations. Do not expose placeholder tabs for future galleries.
+- Start with Statistiques, Sorties, Itinéraires and Plus. Users choose and reorder three visible sections. Plus stays fourth and lists the other available sections. Favoris, Records and Objectifs start under Plus and can occupy any of the same three positions. Show only available destinations. Do not expose placeholder tabs for future galleries.
 - Show icons on all tabs and the text label only on the selected tab. Allow horizontal swipes and restore the last visited section. Preserve access to finished workouts after recording and import, including when Sorties is under Plus.
 
 ## Sorties, Itinéraires and Favoris
@@ -38,9 +38,14 @@ Remember each list's mode separately. In Favoris, use the mode of the item's ori
 
 Start with all sports and this week. Remember the selected sports and global period on the device. Each individual sport has its own layout. All-sport and multiple-sport selections share the general layout. Combine compatible totals. Use a single **Vitesse et allure** block with separate values and charts per sport, in min/km for running and km/h for cycling and walking.
 
-Offer this week, this month, this year, last 7 days, last 30 days, all time and custom dates. Each block can follow the global period, track its own relative period or stay on fixed dates. For example, an annual calendar can stay visible while browsing weekly totals.
+Offer this week, this month, this year, last 7 days, last 30 days, all time and custom dates. Ordinary statistics blocks can follow the global period, track their own relative period or stay on fixed dates. For example, an annual calendar can stay visible while browsing weekly totals.
 
 The default layout shows active time as a total and bars, distance as a total and a line, activities and elevation change as numbers, and active time by sport as a pie chart.
+
+Add Records and Objectifs on demand. These summaries have fixed scopes, independent of the period selector. Keep them visible even when no ordinary workout matches the selected period. Each summary opens the same detail as the full section and links to that section.
+
+- Records shows the three most recently established current personal bests per selected sport across all time.
+- Objectifs shows the current month for selected sports and every combined goal. Preserve all contributions to a combined goal even when the dashboard filters out some sports.
 
 Add, remove, duplicate and reorder blocks by drag and drop in the editor. Save changes immediately and size blocks from content. Choose multiple figures and an optional chart of one measure per block. Allow figures alone or a chart alone. Support bars, lines and pie charts for distributions. Offer individual and cumulative values where meaningful. Copy a layout from another sport or the general layout and reset each independently.
 
@@ -93,6 +98,8 @@ Group undated activities under « Date inconnue ». Exclude them whenever either
 
 Offer both dashboard blocks and a customizable Records section. Show successive personal bests separately for cycling, running and walking. Allow opening the source workout while it exists. Only finished in-app recordings qualify, including for custom events.
 
+In Records, choose one sport at a time. Start with the profile's favorite sport or cycling and remember the last selection. Group events by type. Open the dated progression for an event and label retained results without a source link. Add custom distances or durations per sport. Confirm removal before stopping tracking for a custom event. Removing the event leaves retained results intact. Adding the same event again restores them alongside results from existing workouts.
+
 | Event | Comparison | Presets |
 | --- | --- | --- |
 | Whole workout | Greatest distance, longest active time, greatest ascent, each independently | All sports |
@@ -107,6 +114,12 @@ Offer both dashboard blocks and a customizable Records section. Show successive 
 ## Monthly goals
 
 Offer both dashboard blocks and a customizable Objectifs section. Each goal covers one sport or all sports combined. Support distance, active time, workout count, distinct active days and ascent. Count a local day once across all matching workouts. Use measured ascent from workout detail. A month succeeds when progress reaches or exceeds its positive target.
+
+Group goals into current, upcoming and history by month. Show progress, outcome and the other months of the same series. For current goals, group contributions by day. Open existing workouts and identify retained contributions without a link. Keep pending months distinct from final results.
+
+- Default to a one-off goal next month. Allow any future start month and optional monthly recurrence. Edit the measure, amount or sport of a future goal. Manage a running series from the current or scheduled occurrence, always applying changes to the scheduled successor. Confirm removal or stopping a series.
+- Use kilometres with a comma or decimal point and durations in hours, minutes and seconds for both goals and custom records. Use metres for ascent and whole numbers for workouts and days.
+- Limit a one-off active-day target to the actual days in its month. Allow up to 31 recurring days and warn above 28 that shorter months can make the target unreachable. Keep the target unchanged in those months.
 
 - Creation takes effect no earlier than next month. An active target cannot be edited. A custom one-off goal may be deleted after it starts.
 - Editing or stopping recurrence changes only future months. For example, reducing 500 km to 300 km in March leaves March at 500 km and applies 300 km from April.

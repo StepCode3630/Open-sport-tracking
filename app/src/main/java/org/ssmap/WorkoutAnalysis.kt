@@ -41,11 +41,22 @@ internal fun WorkoutReplay.analyze(): WorkoutAnalysis {
         bestSpeed(1000), bestSpeed(5000))
 }
 
-// With linear interpolation the fastest window has at least one endpoint on a fix.
+private fun WorkoutReplay.bestSpeed(meters: Int): Double? =
+    fastestMillis(meters.toDouble())?.let { meters * 1000.0 / it }
+
+internal fun WorkoutReplay.fastestMillis(meters: Double) = bestWindow(meters, byTime = false)
+
+internal fun WorkoutReplay.farthestMeters(millis: Long) = bestWindow(millis.toDouble(), byTime = true)
+
+// With linear interpolation an optimal window has at least one endpoint on a fix.
 // Scan both directions so either the start or the finish can fall between fixes.
-private fun WorkoutReplay.bestSpeed(meters: Int): Double? {
-    if (constantSpeed || samples.isEmpty()) return null
-    var best = Double.POSITIVE_INFINITY
+private fun WorkoutReplay.bestWindow(target: Double, byTime: Boolean): Double? {
+    require(target.isFinite() && target > 0)
+    if (constantSpeed || samples.size < 2) return null
+    // Accumulated GPS distances can fall a few floating-point steps short of an exact finish.
+    val minimum = if (byTime) target else target * (1.0 - 1e-12)
+    if (!byTime && samples.last().frame.distanceMeters < minimum) return null
+    var best = if (byTime) 0.0 else Double.POSITIVE_INFINITY
     for (step in listOf(1, -1)) {
         val first = if (step == 1) 0 else samples.lastIndex
         var left = first
@@ -56,17 +67,21 @@ private fun WorkoutReplay.bestSpeed(meters: Int): Double? {
                 left = right
                 continue
             }
-            fun span(index: Int) = (end.frame.distanceMeters - samples[index].frame.distanceMeters) * step
-            while (left != right && span(left + step) >= meters) left += step
-            if (span(left) < meters) continue
-            val a = samples[left]
-            val b = samples[left + step]
-            val fraction = (span(left) - meters) / (span(left) - span(left + step))
-            val elapsed = ((end.time - a.time) - fraction * (b.time - a.time)) * step
-            if (elapsed > 0) best = min(best, elapsed)
+            fun span(index: Int, time: Boolean): Double {
+                val start = samples[index]
+                return if (time) (end.time - start.time).toDouble() * step
+                    else (end.frame.distanceMeters - start.frame.distanceMeters) * step
+            }
+            while (left != right && span(left + step, byTime) >= minimum) left += step
+            val available = span(left, byTime)
+            if (available < minimum) continue
+            val fraction = (available - target).coerceAtLeast(0.0) / (available - span(left + step, byTime))
+            val full = span(left, !byTime)
+            val value = full - fraction * (full - span(left + step, !byTime))
+            if (value > 0) best = if (byTime) maxOf(best, value) else min(best, value)
         }
     }
-    return if (best.isFinite()) meters * 1000.0 / best else null
+    return best.takeIf { it.isFinite() && it > 0 }
 }
 
 internal data class WorkoutSplit(val start: Double, val end: Double, val millis: Double?, val gain: Double?) {

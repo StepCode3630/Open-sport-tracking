@@ -50,8 +50,7 @@ internal data class TrackStatistics(
     val terrainMeters: Map<TrackBand, Double>,
 )
 
-private fun Workout.measureTrack(points: List<TrackPoint>): TrackStatistics {
-    val replay = WorkoutReplay(points, imported, usesConstantSpeedReplay)
+private fun Workout.measureTrack(replay: WorkoutReplay): TrackStatistics {
     val insights = WorkoutInsights(this, replay)
     return TrackStatistics(
         replay.samples.lastOrNull()?.frame?.elevationGainMeters, replay.elevationLossMeters,
@@ -68,15 +67,59 @@ internal class StatisticsHistory(history: List<Workout>, private val readPoints:
     private val finished = history.filter { it.status == WorkoutStatus.FINISHED }
         .sortedWith(compareBy({ it.startedAt }, { it.id }))
     private val tracks = mutableMapOf<Long, TrackStatistics>()
+    private val scores = mutableMapOf<Long, Map<RecordEvent, Long?>>()
     private val reading = Mutex()
 
     // Finished tracks are immutable. Metadata and sport edits only affect grouping and presentation.
     suspend fun updated(history: List<Workout>): StatisticsHistory {
         val next = StatisticsHistory(history, readPoints)
         reading.withLock {
-            for (workout in next.finished) tracks[workout.id]?.let { next.tracks[workout.id] = it }
+            for (workout in next.finished) {
+                tracks[workout.id]?.let { next.tracks[workout.id] = it }
+                scores[workout.id]?.let { next.scores[workout.id] = it }
+            }
         }
         return next
+    }
+
+    // Keep all candidates, including runners-up, so removing a winner can restore earlier improvements.
+    suspend fun records(
+        sport: Sport,
+        events: Set<RecordEvent> = defaultRecordEvents(sport),
+    ): Map<RecordEvent, List<PersonalRecord>> = withContext(Dispatchers.Default) {
+        val progression = mutableMapOf<RecordEvent, MutableList<PersonalRecord>>()
+        for (workout in finished) {
+            ensureActive()
+            if (workout.imported || workout.sport != sport) continue
+            val values = reading.withLock { recordScores(workout, events) }
+            for (event in events) {
+                val score = values[event] ?: continue
+                val history = progression.getOrPut(event) { mutableListOf() }
+                if (event.improves(score, history.lastOrNull()?.value)) {
+                    history.add(PersonalRecord(event, sport, score, workout.startedAt, workout.id))
+                }
+            }
+        }
+        progression
+    }
+
+    private suspend fun recordScores(workout: Workout, events: Set<RecordEvent>): Map<RecordEvent, Long?> {
+        val id = workout.id
+        val cached = scores[id].orEmpty()
+        if (cached.keys.containsAll(events)) return cached
+        val needsTrack = events.any { event ->
+            event !in cached && when (event) {
+                RecordEvent.LongestDistance, RecordEvent.LongestActiveTime -> false
+                RecordEvent.GreatestAscent -> id !in tracks
+                is RecordEvent.Fastest, is RecordEvent.Farthest -> true
+            }
+        }
+        val replay = if (needsTrack) WorkoutReplay(readPoints(id)) else null
+        if (replay != null) tracks.getOrPut(id) { workout.measureTrack(replay) }
+        // Cache missing results too, but do not accumulate every past custom target.
+        return events.associateWith { event ->
+            if (event in cached) cached[event] else event.score(workout, tracks[id], replay)
+        }.also { scores[id] = it }
     }
 
     suspend fun calculate(
@@ -101,7 +144,9 @@ internal class StatisticsHistory(history: List<Workout>, private val readPoints:
             if (departure.toLocalDate() !in dates) continue
             // Share only the derived numbers across blocks. Read at most one full track at a time.
             val track = reading.withLock {
-                tracks.getOrPut(workout.id) { workout.measureTrack(readPoints(workout.id)) }
+                tracks.getOrPut(workout.id) {
+                    workout.measureTrack(WorkoutReplay(readPoints(workout.id), workout.imported, workout.usesConstantSpeedReplay))
+                }
             }
             cumulative = cumulative.add(workout, track)
             activities.add(ActivityStatistics(workout, departure, track, cumulative))

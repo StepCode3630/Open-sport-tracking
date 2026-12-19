@@ -24,6 +24,47 @@ class WorkoutAnalysisTest {
     }
 
     @Test
+    fun rollingEffortsCanBeatBothFixedSplits() {
+        val points = listOf(fix(0, 0), fix(100, 20)) +
+            (1..5).map { fix(100 + it * 200, 20 + it * 20) } +
+            (1..10).map { fix(1100 + it * 100, 120 + it * 20) }
+        val replay = WorkoutReplay(points)
+        assertEquals(110_000.0, replay.splitPage(1000, 0, 320_000).fastest!!.millis!!, .001)
+        assertEquals(100_000.0, replay.fastestMillis(1000.0)!!, .001)
+        assertEquals(1000.0, replay.farthestMeters(100_000)!!, .001)
+        assertEquals(10.0, replay.analyze().bestKm!!, .001)
+    }
+
+    @Test
+    fun fixedTimeAndDistanceInterpolateAtEitherEndOfANativeTrack() {
+        val points = listOf(fix(0, 0), fix(200, 20), fix(600, 40), fix(1000, 60), fix(1300, 80))
+        val reverse = points.reversed().map { it.copy(activeMillis = 80_000 - it.activeMillis) }
+        for (replay in listOf(WorkoutReplay(points), WorkoutReplay(reverse))) {
+            assertEquals(40_000 + 200_000.0 / 15, replay.fastestMillis(1000.0)!!, .001)
+            assertEquals(1025.0, replay.farthestMeters(55_000)!!, .001)
+            assertNull(replay.fastestMillis(1300.1))
+            assertNull(replay.farthestMeters(80_001))
+        }
+    }
+
+    @Test
+    fun windowsNeedCompleteContinuousCoverageAndHandleTimeSpentStandingStill() {
+        val replay = WorkoutReplay(listOf(fix(0, 10), fix(500, 40), fix(500, 60), fix(1000, 90)))
+        assertEquals(80_000.0, replay.fastestMillis(1000.0)!!, .001)
+        assertEquals(30_000.0, replay.fastestMillis(500.0)!!, .001)
+        assertEquals(500.0, replay.farthestMeters(30_000)!!, .001)
+        assertEquals(1000.0, replay.farthestMeters(80_000)!!, .001)
+        assertNull(replay.farthestMeters(90_000))
+        for (afterBreak in listOf(fix(600, 30, segment = 1), fix(600, 61), fix(600, 30))) {
+            val broken = WorkoutReplay(listOf(fix(0, 0), fix(500, 30), afterBreak,
+                fix(1100, 60, segment = afterBreak.segment).copy(activeMillis = afterBreak.activeMillis + 30_000)))
+            assertNull(broken.fastestMillis(1000.0))
+            assertNull(broken.farthestMeters(60_000))
+            assertEquals(500.0, broken.farthestMeters(30_000)!!, .001)
+        }
+    }
+
+    @Test
     fun pausesAndGapsBreakRecordsButFixedSplitsUseActiveTime() {
         val replay = WorkoutReplay(listOf(fix(0, 0), fix(600, 20), fix(800, 60),
             fix(1400, 80), fix(1800, 80, segment = 1), fix(2400, 100, segment = 1)))

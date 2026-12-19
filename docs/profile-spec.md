@@ -91,7 +91,18 @@ Group undated activities under « Date inconnue ». Exclude them whenever either
 
 ## Records
 
-Offer both dashboard blocks and a customizable Records section. Show the history of successive personal bests, with access to the source workout while it exists. Track longest distance, longest duration, greatest ascent, fastest continuous efforts over standard and custom distances (including 1, 5 and 10 km, half marathon and marathon), and greatest distance in a fixed duration (examples include 15, 30 and 60 minutes). Exact presets remain open.
+Offer both dashboard blocks and a customizable Records section. Show successive personal bests separately for cycling, running and walking. Allow opening the source workout while it exists. Only finished in-app recordings qualify, including for custom events.
+
+| Event | Comparison | Presets |
+| --- | --- | --- |
+| Whole workout | Greatest distance, longest active time, greatest ascent, each independently | All sports |
+| Fixed distance | Lowest time over a continuous distance | 1, 5 and 10 km, half marathon (21,097.5 m) and marathon (42,195 m) for all sports. Also 20, 50 and 100 km for cycling. Allow custom distances. |
+| Fixed duration | Greatest distance over a continuous duration | 15, 30 and 60 minutes for all sports. Allow custom durations. |
+
+- Use only available positive measurements. A duration record for a whole workout also requires a positive distance. Whole-workout totals span all segments, exclude paused time and use the same filtered ascent as workout detail.
+- Search the whole track for a complete effort. Either endpoint can fall between GPS fixes. A manual pause, a GPS gap over 30 seconds or non-increasing active time breaks the attempt. Do not count time before the first fix or after the last fix toward a continuous effort. Fixed splits remain separate.
+- Compare results rounded to the nearest second for times or nearest metre for distances and ascent. Keep the exact event target when checking completion. In departure order, keep the first qualifying result and each strict improvement. A tie leaves the earlier record in place.
+- Rebuild the progression from all remaining candidates after deletion without retention or a sport correction. A previous runner-up can become the record. A sport correction affects both sports.
 
 ## Monthly goals
 
@@ -105,7 +116,7 @@ Offer both dashboard blocks and a customizable Objectifs section. Support distan
 
 Ask for confirmation and offer independent choices to retain affected records and contributions to current goals. Allow removal of both. Preserve completed goal results regardless of the choices.
 
-- A retained record keeps only its value, date and sport. No GPS trace or link to the deleted workout remains.
+- A retained record keeps only its event (including the target distance or duration where applicable), value, date and sport. No GPS trace or link to the deleted workout remains.
 - A retained contribution counts toward the current goal only. Deleting a workout removes it from ordinary history and dashboard totals. Avoid double counting active days shared with another workout.
 - Keep the existing [memory deletion policy](product-context.md#video-and-memories-beyond-the-prototype). Remove associated notes and private photo copies, preserve original media. No extra retention option for memories.
 

@@ -4,7 +4,7 @@ Read the [confirmed scope](profile-spec.md) and [open decisions](product-context
 
 ## Resume here
 
-**P01–P08 complete. P09 is the suggested next lot.** Check Git and preserve unrelated edits. Resolve the [open record decisions](product-context.md#profile-decisions-still-open) before implementing the affected rules. Keep record eligibility separate from ordinary dashboard statistics.
+**P01–P09 complete. P10 is the suggested next lot.** Check Git and preserve unrelated edits. Resolve the [open goal decisions](product-context.md#profile-decisions-still-open) before implementing the affected rules. Record retention belongs to P11 and the Profile entry points to P12.
 
 - `ProfileNavigation.kt` owns the collapsing bar, pager, settings and section editor. `ProfileScreen.kt` hosts the dashboard and lists and opens detail above navigation. Local profile preferences store section names, including the last section reached through Plus. Statistiques, Sorties and Itinéraires are pinned initially. Favoris starts in Plus. Keep explicit user choices when expanding the defaults.
 - `ProfileIdentity.kt` stores optional identity fields in local preferences. Birth date uses ISO format and age is derived on display. The collapsible header shows only name, nickname, biography and avatar.
@@ -46,6 +46,11 @@ Read the [confirmed scope](profile-spec.md) and [open decisions](product-context
 - P08 debug APK built and 110 unit tests passed, including eight in `DashboardAnalysisTest.kt` covering hit testing, tied values, day boundaries, distribution groups, missing data, cumulative selection and stale points. Android Lint reported 0 errors and 8 existing warnings including skipped library checks. Replay syntax and simulated-map tests passed.
 - Pixel 10 Pro XL emulator with an empty database and 60 synthetic workouts, including an undated import and a dated import without duration. Verified tab swiping, bar and line selection, arrow navigation, dragging across a line, pie and calendar, cumulative contributors, numeric drill-down, month changes, rest days, changing the calendar measure, portrait/landscape rotation and return from workout detail. Checked light and dark themes and font scale 1.65 at 360 dp. No physical-device or TalkBack session.
 
+- P09 implements the [record rules](profile-spec.md#records) in `PersonalRecords.kt` and `ProfileStatistics.kt`. On each `WorkoutDao.observeStatistics()` emission, call `StatisticsHistory.records(sport)` for the desired sport. Pass `defaultRecordEvents(sport) + customEvents` to include custom targets. `Fastest` takes metres and `Farthest` takes milliseconds. Results are grouped by event, oldest improvement first (departure then ID), with the current record last. Events without qualifying results are absent. Values are whole seconds or metres.
+- `WorkoutAnalysis.kt` shares the two-direction sliding window with workout detail. P09 only calculates records on demand. It caches derived results for the requested events per finished workout and rebuilds progression on sport edits and removal. Keep the source ID for opening existing workouts. P11 must store only event with target, value, date and sport for a retained record. No detached persistence, schema change or new UI in P09.
+- P09 debug APK built and 121 unit tests passed, including eight in `PersonalRecordsTest.kt` and three new cases in `WorkoutAnalysisTest.kt`. Coverage includes custom events, rounded ties, both interpolated endpoints, a faster effort between fixed splits, stops, disjoint segments, GPX exclusion, sport changes and fallback. Android Lint reported 0 errors and 8 existing warnings including skipped library checks. Replay syntax and simulated-map tests passed.
+- A temporary debug package on the Pixel 10 Pro XL emulator checked Room with 250 synthetic recordings, 150,250 points and one GPX import. Observed the correct running and cycling progressions after moving a winner to cycling, then deleting the replacement winner. A single run of the default running events took 1,318 ms after receiving history and 10 ms on repeat. Removed the test package. No physical device or UI measurement.
+
 Use the checklist below as the progress record. Check a lot only after its acceptance checks pass. At each stopping point, update this section with the lot, completed and remaining work, changed paths, tests and results, device evidence or blockers, and next action. Record new product decisions in the specification and remove resolved questions from product context. Keep replay work in its separate log.
 
 ## Existing implementation
@@ -77,7 +82,7 @@ M = bounded change using existing behavior. L = several screens or persistent da
   Add Statistiques with automatic sizing, block editing, drag order, duplicates, displays and period overrides. Verify that two distance blocks can use different periods, multisport shares the general layout, and copying or resetting one sport leaves other layouts intact.
 - [x] **P08 · Interactive analysis and calendar · L · P07**
   Finish chart interaction, distributions, heatmap and full-screen drill-down. Verify each selection leads to the correct workouts. Exercise empty periods, day boundaries, screen rotation and chart gestures alongside tab swiping.
-- [ ] **P09 · Record calculations and history · XL · P06**
+- [x] **P09 · Record calculations and history · XL · P06**
   Calculate successive personal bests, including continuous distance and timed efforts. Test a best effort between fixed splits, sport corrections, disjoint segments and imported GPX exclusion. Resolve retention identity before persisting detached records.
 - [ ] **P10 · Monthly goal rules and history · XL · P06**
   Implement monthly eligibility, progress, recurrence and frozen outcomes. Resolve GPX validity first. Test December to January, missed app launches across month boundaries, locked current targets, one-off deletion, future edits and late imports.

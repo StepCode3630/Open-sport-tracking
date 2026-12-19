@@ -88,8 +88,7 @@ class MainActivity : ComponentActivity() {
                 mapContent = { insets -> routeMap.Content(insets) },
                 itineraries = itineraries,
                 onOpenItinerary = routeMap::openItinerary,
-                changeWorkoutSport = app.monthlyGoals::changeSport,
-                deleteWorkout = app.monthlyGoals::deleteWorkout,
+                monthlyGoals = app.monthlyGoals,
                 importWorkout = ::importWorkout,
                 onExportWorkout = { workout ->
                     pendingExport = workout.id

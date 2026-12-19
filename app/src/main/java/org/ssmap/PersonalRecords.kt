@@ -1,5 +1,7 @@
 package org.ssmap
 
+import androidx.room.Entity
+import androidx.room.TypeConverter
 import kotlin.math.roundToLong
 
 internal sealed interface RecordEvent {
@@ -33,8 +35,37 @@ internal data class PersonalRecord(
     val sport: Sport,
     val value: Long,
     val startedAt: Long,
-    val workoutId: Long,
+    val workoutId: Long?,
 )
+
+@Entity(primaryKeys = ["sport", "startedAt", "event", "value"])
+internal data class RetainedRecord(
+    val event: RecordEvent,
+    val sport: Sport,
+    val value: Long,
+    val startedAt: Long,
+)
+
+internal class RecordEvents {
+    @TypeConverter
+    fun encode(event: RecordEvent): String = when (event) {
+        RecordEvent.LongestDistance -> "distance"
+        RecordEvent.LongestActiveTime -> "time"
+        RecordEvent.GreatestAscent -> "ascent"
+        is RecordEvent.Fastest -> "fastest:${event.meters}"
+        is RecordEvent.Farthest -> "farthest:${event.millis}"
+    }
+
+    @TypeConverter
+    fun decode(key: String): RecordEvent = when {
+        key == "distance" -> RecordEvent.LongestDistance
+        key == "time" -> RecordEvent.LongestActiveTime
+        key == "ascent" -> RecordEvent.GreatestAscent
+        key.startsWith("fastest:") -> RecordEvent.Fastest(key.substringAfter(':').toDouble())
+        key.startsWith("farthest:") -> RecordEvent.Farthest(key.substringAfter(':').toLong())
+        else -> error("Unknown record event")
+    }
+}
 
 internal fun RecordEvent.score(workout: Workout, track: TrackStatistics?, replay: WorkoutReplay?): Long? {
     val amount = when (this) {

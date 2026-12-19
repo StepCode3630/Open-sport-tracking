@@ -119,10 +119,12 @@ Offer both dashboard blocks and a customizable Objectifs section. Each goal cove
 
 ## Deleting a workout
 
-Ask for confirmation and offer independent choices to retain affected records and contributions to current goals. Allow removal of both. Preserve completed goal results regardless of the choices.
+Confirm deletion from workout detail. Show independent checkboxes for records and contributions to current goals. Show each only when applicable, with its count, and check both by default on every new confirmation. Clearing both removes both. Canceling discards the choices. Completed goal results and contributions already locked at a month boundary stay frozen.
 
-- A retained record keeps only its event (including the target distance or duration where applicable), value, date and sport. No GPS trace or link to the deleted workout remains.
-- A retained contribution counts toward the current goal only. Deleting a workout removes it from ordinary history and dashboard totals. Avoid double counting active days shared with another workout.
+- Retain every personal best that the workout established, including those beaten since. Store only the event (including its exact target where applicable), value, date and sport. Keep retained results in the progression without a link to workout detail.
+- A retained contribution counts only toward current goals. Count an active day once per goal if any eligible workout or retained contribution covers that day. Removing another workout that day leaves the retained day active.
+- Only the workout that currently counts among duplicate traces can retain a contribution. Retention preserves its priority. Full removal lets the next eligible duplicate count under the usual rules.
+- Remove the workout from history, favorites and ordinary dashboard totals. Delete its GPS points and video presentations. Apply retention and deletion together so a failed deletion can be retried safely.
 - Keep the existing [memory deletion policy](product-context.md#video-and-memories-beyond-the-prototype). Remove associated notes and private photo copies, preserve original media. No extra retention option for memories.
 
 ## Deferred

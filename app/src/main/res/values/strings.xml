@@ -109,7 +109,17 @@
     <string name="place_search_error">Recherche indisponible. Vérifie ta connexion et réessaie.</string>
     <string name="edit_workout_sport">Modifier le sport</string>
     <string name="delete_workout">Supprimer la sortie</string>
-    <string name="delete_workout_message">Supprimer définitivement la sortie %1$s (%2$s), son tracé GPS, ses souvenirs et ses présentations ?</string>
+    <string name="delete_workout_message">Supprimer définitivement « %1$s » (%2$s), son tracé GPS, ses souvenirs et ses présentations ?</string>
+    <plurals name="keep_records">
+        <item quantity="one">Conserver mon record</item>
+        <item quantity="other">Conserver mes %1$d records</item>
+    </plurals>
+    <plurals name="keep_goals">
+        <item quantity="one">Conserver ma contribution à l’objectif en cours</item>
+        <item quantity="other">Conserver ma contribution aux %1$d objectifs en cours</item>
+    </plurals>
+    <string name="delete_workout_error">La sortie n’a pas été supprimée. Vérifie à nouveau les choix de conservation.</string>
+    <string name="delete_workout_retry">Réessayer</string>
     <string name="confirm_delete_workout">Supprimer</string>
     <string name="save_workout_sport">Enregistrer le sport</string>
     <string name="workout_change_error">Impossible de modifier cette sortie. Réessaie.</string>

@@ -112,9 +112,13 @@ Use the **Tracé** menu on the workout map or in full-screen analysis. The two m
 
 Expand **Répartition du terrain** for distance by grade. **Répartition des vitesses** shows active time in 10 km/h cycling or 2 km/h walking intervals. **Répartition des allures** uses 1 min/km intervals for running, with stops listed separately. Each connected interval uses the ending sample’s filtered speed, falling back to its recorded speed when the three-point median is unavailable. Unmeasured time and distance are shown separately. Untimed tracks never use flyover speed for these statistics.
 
+### Delete a workout
+
+In workout detail, use **⋮ → Supprimer la sortie** to delete the workout, its GPS track, memories and video presentations. When applicable, the confirmation offers to keep the personal records it set and its contributions to current monthly goals. Each option starts checked. Clear either or both before confirming. The workout disappears from history and ordinary statistics. Completed months stay frozen. See the [retention rules](docs/profile-spec.md#deleting-a-workout).
+
 ### Replay a saved workout
 
-Tap the play button at the bottom right of the workout map. Press **Lire** or drag the timeline. Distance, speed, and elevation gain update as the route plays. Elevation gain uses the recorded GPS altitudes when available. From the workout details, you can also change its sport or confirm deletion of the workout and its GPS points.
+Tap the play button at the bottom right of the workout map. Press **Lire** or drag the timeline. Distance, speed, and elevation gain update as the route plays. Elevation gain uses the recorded GPS altitudes when available. From the workout details, you can also change its sport.
 
 Each replay opens in **Auto**. Tap the mode to cycle through **Auto → Rapide → Très rapide → Réel → Lent → Auto** without restarting. Hold it to see estimated durations including selected memories and choose a mode. Auto uses the same distance formula as video export. Rapide halves that time, Très rapide quarters it with a five-second minimum, and Lent doubles it. Réel follows recorded active time. The replay map fills the screen. Use map gestures to explore during playback and tap **Recentrer** to resume following the position marker.
 

@@ -60,10 +60,16 @@ private fun Workout.measureTrack(replay: WorkoutReplay): TrackStatistics {
 }
 
 internal fun WorkoutDao.observeStatistics() = observeHistory().distinctUntilChanged()
-    .runningFold(StatisticsHistory(emptyList(), ::finishedTrackPoints), StatisticsHistory::updated)
+    .runningFold(StatisticsHistory(emptyList(), readPoints = ::finishedTrackPoints)) { previous, history ->
+        previous.updated(history, retainedRecords())
+    }
     .drop(1).flowOn(Dispatchers.Default)
 
-internal class StatisticsHistory(history: List<Workout>, private val readPoints: suspend (Long) -> List<TrackPoint>) {
+internal class StatisticsHistory(
+    history: List<Workout>,
+    private val retained: List<RetainedRecord> = emptyList(),
+    private val readPoints: suspend (Long) -> List<TrackPoint>,
+) {
     private val finished = history.filter { it.status == WorkoutStatus.FINISHED }
         .sortedWith(compareBy({ it.startedAt }, { it.id }))
     private val tracks = mutableMapOf<Long, TrackStatistics>()
@@ -71,8 +77,8 @@ internal class StatisticsHistory(history: List<Workout>, private val readPoints:
     private val reading = Mutex()
 
     // Finished tracks are immutable. Metadata and sport edits only affect grouping and presentation.
-    suspend fun updated(history: List<Workout>): StatisticsHistory {
-        val next = StatisticsHistory(history, readPoints)
+    suspend fun updated(history: List<Workout>, saved: List<RetainedRecord> = retained): StatisticsHistory {
+        val next = StatisticsHistory(history, saved, readPoints)
         reading.withLock {
             for (workout in next.finished) {
                 tracks[workout.id]?.let { next.tracks[workout.id] = it }
@@ -88,19 +94,58 @@ internal class StatisticsHistory(history: List<Workout>, private val readPoints:
         events: Set<RecordEvent> = defaultRecordEvents(sport),
     ): Map<RecordEvent, List<PersonalRecord>> = withContext(Dispatchers.Default) {
         val progression = mutableMapOf<RecordEvent, MutableList<PersonalRecord>>()
+        fun consider(event: RecordEvent, score: Long, time: Long, workoutId: Long?) {
+            val history = progression.getOrPut(event) { mutableListOf() }
+            if (event.improves(score, history.lastOrNull()?.value)) {
+                history.add(PersonalRecord(event, sport, score, time, workoutId))
+            }
+        }
+
+        val saved = ArrayDeque(retained.filter { it.sport == sport && it.event in events }.sortedBy { it.startedAt })
+        fun restoreThrough(time: Long) {
+            while (saved.isNotEmpty() && saved.first().startedAt <= time) {
+                val record = saved.removeFirst()
+                consider(record.event, record.value, record.startedAt, null)
+            }
+        }
         for (workout in finished) {
             ensureActive()
             if (workout.imported || workout.sport != sport) continue
+            restoreThrough(workout.startedAt)
             val values = reading.withLock { recordScores(workout, events) }
             for (event in events) {
                 val score = values[event] ?: continue
-                val history = progression.getOrPut(event) { mutableListOf() }
-                if (event.improves(score, history.lastOrNull()?.value)) {
-                    history.add(PersonalRecord(event, sport, score, workout.startedAt, workout.id))
-                }
+                consider(event, score, workout.startedAt, workout.id)
             }
         }
+        restoreThrough(Long.MAX_VALUE)
         progression
+    }
+
+    // A deletion only needs the events this workout won. Stop reading tracks once all have a better or tied predecessor.
+    suspend fun recordsSetBy(
+        workout: Workout,
+        events: Set<RecordEvent> = defaultRecordEvents(workout.sport),
+    ): List<RetainedRecord> = withContext(Dispatchers.Default) {
+        if (workout.imported || workout.status != WorkoutStatus.FINISHED) return@withContext emptyList()
+        val candidates = reading.withLock { recordScores(workout, events) }
+        val winners = events.mapNotNull { event ->
+            candidates[event]?.let { RetainedRecord(event, workout.sport, it, workout.startedAt) }
+        }.toMutableList()
+        for (record in retained) {
+            if (record.sport == workout.sport && record.startedAt <= workout.startedAt) {
+                winners.removeAll { it.event == record.event && !it.event.improves(it.value, record.value) }
+            }
+        }
+        for (previous in finished.asReversed()) {
+            if (winners.isEmpty()) break
+            if (previous.imported || previous.sport != workout.sport || previous.startedAt > workout.startedAt ||
+                previous.startedAt == workout.startedAt && previous.id >= workout.id) continue
+            ensureActive()
+            val scores = reading.withLock { recordScores(previous, winners.map { it.event }.toSet()) }
+            winners.removeAll { !it.event.improves(it.value, scores[it.event]) }
+        }
+        winners
     }
 
     private suspend fun recordScores(workout: Workout, events: Set<RecordEvent>): Map<RecordEvent, Long?> {

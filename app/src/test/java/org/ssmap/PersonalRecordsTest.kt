@@ -158,4 +158,57 @@ class PersonalRecordsTest {
         assertEquals(3, reads)
         assertNull(added[LongestDistance])
     }
+
+    @Test
+    fun storedEventsRoundTripExactTargetsAndKeepTimeDistinctFromDistance() {
+        val codec = RecordEvents()
+        val events = defaultRecordEvents(CYCLING) + setOf(Fastest(3456.125), Farthest(3456))
+        assertEquals(events, events.map { codec.decode(codec.encode(it)) }.toSet())
+        assertThrows(IllegalStateException::class.java) { codec.decode("invalid") }
+    }
+
+    @Test
+    fun deletionOffersOnlyRecordsSetByThatWorkoutIncludingSupersededCustomEfforts() = runBlocking {
+        val rows = listOf(1000.0, 1300.0, 1300.1, 1500.0).mapIndexed { index, distance ->
+            workout(index + 1L, distance, 60_000)
+        }
+        val source = StatisticsHistory(rows) { id ->
+            val distance = rows.single { it.id == id }.distanceMeters
+            listOf(fix(0.0, 0), fix(distance / 2, 30_000), fix(distance, 60_000))
+        }
+        val events = totals + setOf(minute, Fastest(750.0))
+        val progression = source.records(RUNNING, events)
+        for (row in rows) {
+            val expected = progression.values.flatten().filter { it.workoutId == row.id }
+                .map { RetainedRecord(it.event, it.sport, it.value, it.startedAt) }
+            assertEquals(expected.toSet(), source.recordsSetBy(row, events).toSet())
+        }
+        assertEquals(setOf(LongestDistance, minute, Fastest(750.0)), source.recordsSetBy(rows[1], events).map { it.event }.toSet())
+        assertTrue(source.recordsSetBy(rows[2], events).isEmpty())
+        assertTrue(source.recordsSetBy(rows[3].copy(imported = true), events).isEmpty())
+        assertTrue(source.recordsSetBy(rows[3].copy(status = WorkoutStatus.PAUSED), events).isEmpty())
+    }
+
+    @Test
+    fun retainedValuesCompeteWithSurvivingWorkoutsWithoutRestoringLinksOrDashboardTotals() = runBlocking {
+        val first = workout(1, 1000.0, 60_000)
+        val tied = workout(3, 2000.0, 60_000)
+        val last = workout(4, 3000.0, 60_000)
+        val saved = listOf(
+            RetainedRecord(LongestDistance, RUNNING, 2000, 200_000),
+            RetainedRecord(LongestDistance, WALKING, 5000, 200_000),
+            RetainedRecord(km, RUNNING, 30, 200_000),
+        )
+        val source = StatisticsHistory(listOf(last, tied, first), saved) { emptyList() }
+        val records = source.records(RUNNING)
+        assertEquals(listOf(1L, null, 4L), records.getValue(LongestDistance).map { it.workoutId })
+        assertEquals(PersonalRecord(km, RUNNING, 30, 200_000, null), records.getValue(km).single())
+        assertTrue(source.recordsSetBy(tied, totals).isEmpty())
+        assertEquals(6000.0, source.calculate(StatisticsPeriod.AllTime).totals.distanceMeters, 0.0)
+        val updated = source.updated(listOf(first, tied))
+        assertNull(updated.records(RUNNING, totals).getValue(LongestDistance).last().workoutId)
+        assertEquals(5000L, updated.records(WALKING).getValue(LongestDistance).single().value)
+        assertTrue(updated.records(CYCLING).isEmpty())
+        assertEquals(2000L, source.updated(emptyList()).records(RUNNING).getValue(LongestDistance).single().value)
+    }
 }

@@ -39,12 +39,22 @@ internal interface GoalDao {
     @Query("UPDATE GoalContribution SET workoutId = NULL WHERE day BETWEEN :from AND :through")
     suspend fun detach(from: LocalDate, through: LocalDate)
 
+    @Query("UPDATE GoalContribution SET workoutId = NULL WHERE workoutId = :id")
+    suspend fun retainContribution(id: Long): Int
+
     @Query("DELETE FROM GoalContribution WHERE day BETWEEN :from AND :through")
     suspend fun clear(from: LocalDate, through: LocalDate)
 
     @Query("UPDATE GoalContribution SET sport = :sport WHERE workoutId = :id")
     suspend fun changeSport(id: Long, sport: Sport)
 }
+
+internal data class WorkoutDeletion(
+    val workout: Workout,
+    val records: List<RetainedRecord>,
+    val goalIds: Set<String>,
+    val earlierIds: List<Long>,
+)
 
 internal class MonthlyGoalStore(
     private val database: WorkoutDatabase,
@@ -121,9 +131,42 @@ internal class MonthlyGoalStore(
         changed
     }
 
-    suspend fun deleteWorkout(id: Long): Int = database.withTransaction {
-        advance(now())
-        workouts.deleteFinishedWorkout(id)
+    private suspend fun earlierRecordings(workout: Workout) = if (workout.imported) emptyList()
+        else workouts.earlierRecordings(workout.sport, workout.startedAt, workout.id)
+
+    private suspend fun affectedGoals(id: Long, month: YearMonth): Set<String> {
+        val active = goals.unfinished().filter { it.month == month && it.started && it.pendingDay == null }
+        if (active.isEmpty()) return emptySet()
+        val row = contributions(month).firstOrNull { it.workoutId == id } ?: return emptySet()
+        return active.filter { it.target.progress(listOf(row)) > 0 }.map { it.seriesId }.toSet()
+    }
+
+    suspend fun prepareDeletion(workout: Workout, customEvents: Set<RecordEvent> = emptySet()): WorkoutDeletion {
+        val earlier = earlierRecordings(workout)
+        val records = if (workout.imported) emptyList() else {
+            val history = StatisticsHistory(earlier, workouts.retainedRecords(), workouts::finishedTrackPoints)
+            history.recordsSetBy(workout, defaultRecordEvents(workout.sport) + customEvents)
+        }
+        val goalIds = affectedGoals(workout.id, YearMonth.from(now()))
+        return WorkoutDeletion(workout, records, goalIds, earlier.map { it.id })
+    }
+
+    suspend fun deleteWorkout(
+        deletion: WorkoutDeletion,
+        keepRecords: Boolean,
+        keepGoals: Boolean,
+    ): Boolean = database.withTransaction {
+        val workout = deletion.workout
+        val time = now()
+        // Finished tracks are immutable. Recheck the inputs after the user has reviewed the choices.
+        if (workouts.finishedWorkout(workout.id) != workout ||
+            earlierRecordings(workout).map { it.id } != deletion.earlierIds ||
+            affectedGoals(workout.id, YearMonth.from(time)) != deletion.goalIds) return@withTransaction false
+        advance(time)
+        if (keepRecords && deletion.records.isNotEmpty()) workouts.retain(deletion.records)
+        if (keepGoals && deletion.goalIds.isNotEmpty()) check(goals.retainContribution(workout.id) == 1)
+        check(workouts.deleteFinishedWorkout(workout.id) == 1)
+        true
     }
 
     private fun Workout.departure(time: ZonedDateTime) =

@@ -87,7 +87,7 @@ data class TrackPoint(
 )
 
 @Dao
-interface WorkoutDao {
+internal interface WorkoutDao {
     @Query("SELECT * FROM Workout WHERE status != 'FINISHED' ORDER BY id DESC LIMIT 1")
     fun observeOpenWorkout(): Flow<Workout?>
 
@@ -99,6 +99,16 @@ interface WorkoutDao {
 
     @Query("SELECT * FROM Workout WHERE id = :workoutId AND status = 'FINISHED'")
     suspend fun finishedWorkout(workoutId: Long): Workout?
+
+    @Query("SELECT * FROM Workout WHERE status = 'FINISHED' AND imported = 0 AND sport = :sport " +
+        "AND (startedAt < :start OR (startedAt = :start AND id < :id)) ORDER BY startedAt, id")
+    suspend fun earlierRecordings(sport: Sport, start: Long, id: Long): List<Workout>
+
+    @Query("SELECT * FROM RetainedRecord ORDER BY startedAt")
+    suspend fun retainedRecords(): List<RetainedRecord>
+
+    @Insert
+    suspend fun retain(records: List<RetainedRecord>)
 
     @Query("SELECT * FROM TrackPoint WHERE workoutId = :workoutId ORDER BY id")
     fun observeTrackPoints(workoutId: Long): Flow<List<TrackPoint>>
@@ -132,23 +142,24 @@ interface WorkoutDao {
     suspend fun update(workout: Workout)
 }
 
-@TypeConverters(GoalDates::class)
+@TypeConverters(GoalDates::class, RecordEvents::class)
 @Database(
     entities = [
         Workout::class, TrackPoint::class, SavedItinerary::class, MemoryEntry::class, VideoPresentation::class,
-        MonthlyGoal::class, GoalContribution::class,
+        MonthlyGoal::class, GoalContribution::class, RetainedRecord::class,
     ],
-    version = 6,
+    version = 7,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
+        AutoMigration(from = 6, to = 7),
     ],
 )
 abstract class WorkoutDatabase : RoomDatabase() {
-    abstract fun workouts(): WorkoutDao
+    internal abstract fun workouts(): WorkoutDao
     internal abstract fun itineraries(): ItineraryDao
     internal abstract fun memories(): MemoryDao
     internal abstract fun goals(): GoalDao

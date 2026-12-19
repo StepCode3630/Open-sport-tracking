@@ -146,4 +146,19 @@ class MonthlyGoalTest {
         val moved = gpxWorkout(listOf(route.map { it.copy(latitude = 45.0) }), RUNNING, start)
         assertEquals(5, listOf(first, later.credit()!!, moved.credit()!!, ride.credit()!!, ride.credit()!!).uniqueTraces().size)
     }
+
+    @Test
+    fun detachedContributionKeepsItsPriorityAndSharesTheDayWithSurvivingWorkouts() {
+        val gpx = gpxWorkout(listOf(route), RUNNING, start)
+        val first = gpx.credit()!!.copy(id = 1, workoutId = null)
+        val duplicate = first.copy(id = 2, workoutId = 2, sport = CYCLING)
+        val walk = ride.copy(id = 3, sport = WALKING).credit()!!.copy(id = 3)
+        val active = GoalTarget(ACTIVE_DAYS, 2.0)
+        val rows = listOf(duplicate, walk, first).uniqueTraces()
+        assertEquals(2.0, GoalTarget(WORKOUTS, 2.0).progress(rows), 0.0)
+        assertEquals(1.0, active.progress(rows), 0.0)
+        assertEquals(1.0, active.copy(sport = RUNNING).progress(rows), 0.0)
+        assertEquals(0.0, active.copy(sport = CYCLING).progress(rows), 0.0)
+        assertEquals(1.0, active.progress(listOf(first, duplicate).uniqueTraces()), 0.0)
+    }
 }

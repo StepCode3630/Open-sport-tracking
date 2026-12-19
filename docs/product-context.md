@@ -36,9 +36,7 @@ The [Profile specification](profile-spec.md) records confirmed decisions for ide
 
 ### Profile decisions still open
 
-Resolve each question before implementing the dependent behavior. Keep independent lots moving.
-
-- **P11** — Confirm retention checkbox defaults and how to preserve distinct active days when only some contributions are retained.
+The decisions through P11 are recorded in the [Profile specification](profile-spec.md). Confirm any remaining presentation and management choices for Records and Objectifs before implementing the affected P12 screens.
 
 ## Planned local activity migration
 

@@ -6,6 +6,7 @@ import android.util.Xml
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.PluralsRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,9 +15,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -35,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -67,8 +74,7 @@ internal fun ProfileScreen(
     onOpenReplay: (Long) -> Unit,
     itineraries: Flow<List<ItinerarySummary>>,
     onOpenItinerary: (Long) -> Unit,
-    changeWorkoutSport: suspend (Long, Sport) -> Int,
-    deleteWorkout: suspend (Long) -> Int,
+    monthlyGoals: MonthlyGoalStore,
     onExportWorkout: (Workout) -> Unit,
     importWorkout: suspend (Uri, Sport) -> Long,
 ) {
@@ -212,6 +218,22 @@ internal fun ProfileScreen(
         pendingGpx = null
         action = null
     }
+    var keepRecords by rememberSaveable(selectedId) { mutableStateOf(true) }
+    var keepGoals by rememberSaveable(selectedId) { mutableStateOf(true) }
+    var deletionAttempt by remember { mutableIntStateOf(0) }
+    var preview by remember(selected, deletionAttempt) { mutableStateOf<WorkoutDeletion?>(null) }
+    if (currentAction == WorkoutAction.DELETE && selected != null) {
+        LaunchedEffect(selected, deletionAttempt) {
+            try {
+                preview = monthlyGoals.prepareDeletion(selected)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: RuntimeException) {
+                failed = true
+            }
+        }
+    }
+    val deletion = preview
     AlertDialog(
         onDismissRequest = { if (!busy) dismiss() },
         title = {
@@ -222,7 +244,9 @@ internal fun ProfileScreen(
             }))
         },
         text = {
-            Column(Modifier.selectableGroup()) {
+            val contentModifier = if (currentAction == WorkoutAction.DELETE) Modifier.verticalScroll(rememberScrollState())
+                else Modifier.selectableGroup()
+            Column(contentModifier) {
                 if (currentAction != WorkoutAction.DELETE) {
                     if (importing) Text(stringResource(R.string.gpx_import_sport))
                     if (importing && busy) {
@@ -237,9 +261,21 @@ internal fun ProfileScreen(
                             Text(stringResource(sport.label), Modifier.padding(start = 10.dp))
                         }
                     }
-                } else if (selected != null) Text(stringResource(R.string.delete_workout_message,
-                    stringResource(selected.sport.label), workoutDateLabel(selected)))
-                if (failed) Text(stringResource(if (importing) R.string.gpx_import_error else R.string.workout_change_error),
+                } else if (selected != null) {
+                    Text(stringResource(R.string.delete_workout_message,
+                        selected.name.ifBlank { stringResource(selected.sport.label) }, workoutDateLabel(selected)))
+                    if (!failed && (deletion == null || busy)) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 16.dp))
+                    } else if (!failed && deletion != null) {
+                        RetentionChoice(R.plurals.keep_records, deletion.records.size, keepRecords) { keepRecords = it }
+                        RetentionChoice(R.plurals.keep_goals, deletion.goalIds.size, keepGoals) { keepGoals = it }
+                    }
+                }
+                if (failed) Text(stringResource(when (currentAction) {
+                    WorkoutAction.EDIT -> R.string.workout_change_error
+                    WorkoutAction.DELETE -> R.string.delete_workout_error
+                    WorkoutAction.IMPORT -> R.string.gpx_import_error
+                }),
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
@@ -248,16 +284,19 @@ internal fun ProfileScreen(
             val sport = newSport
             val canSubmit = when (currentAction) {
                 WorkoutAction.EDIT -> sport != null && sport != selected?.sport
-                WorkoutAction.DELETE -> true
+                WorkoutAction.DELETE -> failed || deletion != null
                 WorkoutAction.IMPORT -> sport != null
             }
             TextButton(onClick = {
                 when (currentAction) {
                     WorkoutAction.EDIT -> if (selected != null && sport != null) {
-                        submit { changeWorkoutSport(selected.id, sport) == 1 }
+                        submit { monthlyGoals.changeSport(selected.id, sport) == 1 }
                     }
-                    WorkoutAction.DELETE -> if (selected != null) submit {
-                        val deleted = deleteWorkout(selected.id) == 1
+                    WorkoutAction.DELETE -> if (failed) {
+                        failed = false
+                        deletionAttempt++
+                    } else if (deletion != null) submit {
+                        val deleted = monthlyGoals.deleteWorkout(deletion, keepRecords, keepGoals)
                         if (deleted) onSelect(null)
                         deleted
                     }
@@ -269,14 +308,27 @@ internal fun ProfileScreen(
                         true
                     }
                 }
-            }, enabled = !busy && canSubmit) {
+            }, enabled = !busy && canSubmit, colors = ButtonDefaults.textButtonColors(
+                contentColor = if (currentAction == WorkoutAction.DELETE && !failed) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.primary,
+            )) {
                 when (currentAction) {
                     WorkoutAction.EDIT -> Text(stringResource(R.string.save_workout_sport))
-                    WorkoutAction.DELETE -> Text(stringResource(R.string.confirm_delete_workout), color = MaterialTheme.colorScheme.error)
+                    WorkoutAction.DELETE -> Text(stringResource(if (failed) R.string.delete_workout_retry else R.string.confirm_delete_workout))
                     WorkoutAction.IMPORT -> Text(stringResource(if (busy) R.string.gpx_import_loading else R.string.gpx_import_confirm))
                 }
             }
         },
         dismissButton = { TextButton(onClick = ::dismiss, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+@Composable
+private fun RetentionChoice(@PluralsRes label: Int, count: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    if (count == 0) return
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Checkbox, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(checked, onCheckedChange = null)
+        Text(pluralStringResource(label, count, count), Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp))
+    }
 }

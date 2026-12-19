@@ -130,8 +130,7 @@ internal fun TrackerScreen(
     mapContent: @Composable (PaddingValues) -> Unit,
     itineraries: Flow<List<ItinerarySummary>>,
     onOpenItinerary: (Long) -> Unit,
-    changeWorkoutSport: suspend (Long, Sport) -> Int,
-    deleteWorkout: suspend (Long) -> Int,
+    monthlyGoals: MonthlyGoalStore,
     onExportWorkout: (Workout) -> Unit,
     importWorkout: suspend (Uri, Sport) -> Long,
     onOpenReplay: (Long) -> Unit,
@@ -300,8 +299,7 @@ internal fun TrackerScreen(
                             onOpenItinerary(id)
                             tab = AppTab.MAP
                         },
-                        changeWorkoutSport = changeWorkoutSport,
-                        deleteWorkout = deleteWorkout,
+                        monthlyGoals = monthlyGoals,
                         importWorkout = importWorkout,
                         onExportWorkout = onExportWorkout,
                     )

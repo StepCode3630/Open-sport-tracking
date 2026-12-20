@@ -59,7 +59,7 @@ private fun BreakdownSection(title: Int, content: @Composable () -> Unit) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().semantics { stateDescription = state }
-                .clickable(role = Role.Button) { expanded = !expanded }.padding(16.dp),
+                .clickable(role = Role.Button) { expanded = !expanded }.padding(Spacing.page),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 val angle by animateFloatAsState(if (expanded) 90f else 0f, tween(200), label = "Section chevron")
@@ -162,7 +162,7 @@ private fun SplitChart(workout: Workout, replay: WorkoutReplay) {
     val splits = result ?: return
     for (split in splits.rows) {
         val best = split == splits.fastest
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             if (best) Text(stringResource(R.string.split_best), style = MaterialTheme.typography.labelMedium)
             DetailRange(split, workout.sport == Sport.RUNNING)
             split.speed?.let { speed ->
@@ -227,7 +227,7 @@ private fun SpeedSummary(data: WorkoutInsights) {
     val total = data.workout.activeMillis.toDouble()
     @Composable fun Bar(label: String, time: Long, band: TrackBand? = null) {
         val fraction = time / total
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(label, style = MaterialTheme.typography.labelMedium)
                 Text(stringResource(R.string.replay_summary, duration(time), share(fraction)),
@@ -245,4 +245,10 @@ private fun SpeedSummary(data: WorkoutInsights) {
             bucket.toLong() * sport.bucketWidth, (bucket + 1L) * sport.bucketWidth), time)
     }
     if (data.missingTime > 0) Bar(stringResource(R.string.track_unknown), data.missingTime, TrackBand.UNKNOWN)
+}
+
+@ComponentPreview
+@Composable
+private fun WorkoutBreakdownPreview() = DesignPreview {
+    Column { WorkoutBreakdown(Samples.insights) }
 }

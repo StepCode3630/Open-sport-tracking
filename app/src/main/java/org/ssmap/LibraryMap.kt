@@ -79,7 +79,7 @@ internal fun LibraryMap(preview: LibraryPreview?, maps: LibraryMaps) {
             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         return
     }
-    val camera = trace?.camera
+    val camera = trace?.camera?.takeUnless { androidx.compose.ui.platform.LocalInspectionMode.current }
     var bitmap by remember(camera) { mutableStateOf(camera?.let { maps.images.get(it) }) }
     var failed by remember(camera) { mutableStateOf(camera == null) }
     if (camera != null && bitmap == null) {
@@ -132,4 +132,10 @@ internal fun LibraryMap(preview: LibraryPreview?, maps: LibraryMaps) {
         }), Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
     }
+}
+
+@ComponentPreview
+@Composable
+private fun RouteTracePreview() = DesignPreview {
+    androidx.compose.foundation.layout.Column { LibraryMap(Samples.replay.preview(true), LibraryMaps()) }
 }

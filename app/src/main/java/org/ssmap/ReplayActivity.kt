@@ -253,8 +253,8 @@ class ReplayActivity : ComponentActivity() {
                 when (val loaded = state) {
                     is ReplayLoad.Ready -> ReplayPlayer(loaded)
                     else -> Surface(Modifier.fillMaxSize()) {
-                        Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(Spacing.panel),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.panel)) {
                             TextButton(onClick = ::finish) { Text(stringResource(R.string.replay_back)) }
                             Text(stringResource(if (loaded == ReplayLoad.Loading) R.string.replay_loading
                                 else R.string.replay_not_enough_points))
@@ -324,7 +324,6 @@ class ReplayActivity : ComponentActivity() {
         var selected by rememberSaveable { mutableStateOf(longArrayOf()) }
         val direct = intent.getBooleanExtra(OPEN_VIDEO, false)
         var editor by rememberSaveable { mutableStateOf(direct) }
-        var menu by remember { mutableStateOf(false) }
         val editorState = rememberSaveableStateHolder()
         var optionsOpen by rememberSaveable { mutableStateOf(false) }
         var metrics by remember(replay) {
@@ -438,34 +437,11 @@ class ReplayActivity : ComponentActivity() {
                     update = {},
                 )
             }
-            if (!editor && controlsVisible && videoJob == null) Box(Modifier.matchParentSize().padding(insets).padding(12.dp)) {
+            if (!editor && controlsVisible && videoJob == null) Box(Modifier.matchParentSize().padding(insets).padding(Spacing.panel)) {
                 val edge = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                 val iconEdge = Modifier.border(edge, CircleShape)
-                Row(Modifier.align(Alignment.TopCenter).widthIn(max = 500.dp).fillMaxWidth()
-                    .onSizeChanged { headerHeight = it.height }, horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    MapIconButton(R.drawable.ic_arrow_back, R.string.replay_back, ::finish, iconEdge)
-                    Surface(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.large, border = edge, shadowElevation = 3.dp) {
-                        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                            Text(stringResource(R.string.replay_summary, stringResource(if (finished) R.string.replay_finished else loaded.workout.sport.label),
-                                distance(replay.at(duration).distanceMeters)),
-                                style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(if (replay.constantSpeed) R.string.replay_speed_constant else R.string.replay_speed_recorded),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                    Box {
-                        MapIconButton(R.drawable.ic_map_tools, R.string.replay_actions, { menu = true }, iconEdge)
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.replay_options)) },
-                                leadingIcon = { Icon(painterResource(R.drawable.ic_settings), null) },
-                                onClick = { menu = false; optionsOpen = true })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.video_edit)) },
-                                leadingIcon = { Icon(painterResource(R.drawable.ic_video), null) },
-                                onClick = { menu = false; playing = false; editor = true })
-                        }
-                    }
-                }
+                ReplayHeader(Modifier.align(Alignment.TopCenter), loaded.workout.sport, replay, finished, edge,
+                    iconEdge, { headerHeight = it }, ::finish, { optionsOpen = true }, { playing = false; editor = true })
                 val panelBottom = with(LocalDensity.current) { panelHeight.toDp() }
                 MapIconButton(R.drawable.ic_locate, R.string.live_map_recenter, {
                     if (camera == ReplayCamera.FREE) camera = ReplayCamera.CINEMATIC
@@ -476,7 +452,7 @@ class ReplayActivity : ComponentActivity() {
                 if (memory != null) {
                     Surface(Modifier.align(Alignment.Center).widthIn(max = 360.dp).padding(20.dp),
                         shape = MaterialTheme.shapes.large, shadowElevation = 4.dp) {
-                        Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(Modifier.padding(Spacing.panel), horizontalAlignment = Alignment.CenterHorizontally) {
                             if (memory.hasPhoto) MemoryPhoto(memory.id, Modifier.fillMaxWidth().heightIn(max = 160.dp))
                             if (memory.text.isNotBlank()) Text(memory.text, maxLines = 4,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -490,80 +466,51 @@ class ReplayActivity : ComponentActivity() {
                             Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
                     }
                 }
-                Surface(modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = 500.dp).fillMaxWidth()
-                    .onSizeChanged { panelHeight = it.height }, shape = MaterialTheme.shapes.extraLarge, border = edge, shadowElevation = 4.dp) {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        Column(Modifier.heightIn(max = (panelLimit - 56.dp).coerceAtLeast(64.dp)).verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            ReplayMetrics(replay, frame, time, metrics, finished) { optionsOpen = true }
-                            ReplayTimeline(replay, time, frame, profile, dragging, sliderInteractions) {
-                                selectedHighlight = null
-                                time = it
-                                seek++
-                            }
+                ReplayPanel(Modifier.align(Alignment.BottomCenter), panelLimit, edge, { panelHeight = it }, details = {
+                    ReplayMetrics(replay, frame, time, metrics, finished) { optionsOpen = true }
+                    ReplayTimeline(replay, time, frame, profile, dragging, sliderInteractions) {
+                        selectedHighlight = null
+                        time = it
+                        seek++
+                    }
+                }) {
+                    if (finished) {
+                        val scope = rememberCoroutineScope()
+                        var sharing by remember { mutableStateOf(false) }
+                        val details = listOfNotNull(
+                            stringResource(loaded.workout.sport.label), distance(frame.distanceMeters),
+                            if (!replay.constantSpeed) duration(duration) else null,
+                            if (!replay.constantSpeed) speed(frame.distanceMeters * 1000 / duration) else null,
+                            if (showElevation) getString(R.string.replay_share_gain, elevation(frame)) else null,
+                        )
+                        TextButton(
+                            onClick = {
+                                val view = webView ?: return@TextButton
+                                sharing = true
+                                scope.launch {
+                                    try {
+                                        shareReplay(view, details)
+                                    } finally {
+                                        sharing = false
+                                    }
+                                }
+                            },
+                            enabled = mapReady && !sharing,
+                            modifier = Modifier.align(Alignment.CenterStart),
+                        ) {
+                            if (compactShare) {
+                                Icon(painterResource(R.drawable.ic_share), stringResource(R.string.replay_share))
+                            } else ActionLabel(R.drawable.ic_share, R.string.replay_share)
                         }
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            if (finished) {
-                                val scope = rememberCoroutineScope()
-                                var sharing by remember { mutableStateOf(false) }
-                                val details = listOfNotNull(
-                                    stringResource(loaded.workout.sport.label), distance(frame.distanceMeters),
-                                    if (!replay.constantSpeed) duration(duration) else null,
-                                    if (!replay.constantSpeed) speed(frame.distanceMeters * 1000 / duration) else null,
-                                    if (showElevation) getString(R.string.replay_share_gain, elevation(frame)) else null,
-                                )
-                                TextButton(
-                                    onClick = {
-                                        val view = webView ?: return@TextButton
-                                        sharing = true
-                                        scope.launch {
-                                            try {
-                                                shareReplay(view, details)
-                                            } finally {
-                                                sharing = false
-                                            }
-                                        }
-                                    },
-                                    enabled = mapReady && !sharing,
-                                    modifier = Modifier.align(Alignment.CenterStart),
-                                ) {
-                                    if (compactShare) {
-                                        Icon(painterResource(R.drawable.ic_share), stringResource(R.string.replay_share))
-                                    } else ActionLabel(R.drawable.ic_share, R.string.replay_share)
-                                }
-                            } else IconButton(onClick = { selectedHighlight = null; time = 0; seek++ }, enabled = time > 0,
-                                modifier = Modifier.align(Alignment.CenterStart)) {
-                                Icon(painterResource(R.drawable.ic_replay_restart), stringResource(R.string.replay_reset))
-                            }
-                            FilledIconButton(
-                                onClick = {
-                                    selectedHighlight = null
-                                    if (!playing && time >= duration) time = 0
-                                    playing = !playing
-                                },
-                                enabled = mapReady,
-                                colors = IconButtonDefaults.filledIconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                ),
-                                modifier = Modifier.size(56.dp),
-                            ) {
-                                val icon = when {
-                                    finished -> R.drawable.ic_replay_restart
-                                    playing -> R.drawable.ic_replay_pause
-                                    else -> R.drawable.ic_replay_play
-                                }
-                                val label = when {
-                                    playing -> R.string.replay_pause
-                                    time >= duration -> R.string.replay_restart
-                                    else -> R.string.replay_play
-                                }
-                                Icon(painterResource(icon), stringResource(label), Modifier.size(28.dp))
-                            }
-                            Box(Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.36f), contentAlignment = Alignment.CenterEnd) {
-                                PaceButton(pace, playbackTimes, playbackMemories.size) { pace = it }
-                            }
-                        }
+                    } else IconButton(onClick = { selectedHighlight = null; time = 0; seek++ }, enabled = time > 0,
+                        modifier = Modifier.align(Alignment.CenterStart)) {
+                        Icon(painterResource(R.drawable.ic_replay_restart), stringResource(R.string.replay_reset))
+                    }
+                    PlaybackButtons(playing, finished, time >= duration, mapReady, pace, playbackTimes,
+                        playbackMemories.size, { pace = it }) {
+                        selectedHighlight = null
+                        if (!playing && time >= duration) time = 0
+                        playing = !playing
                     }
                 }
             }
@@ -618,39 +565,6 @@ class ReplayActivity : ComponentActivity() {
                 }, close = ::closePreview)
             }
             MapSystemBarBackgrounds()
-        }
-    }
-
-    @Composable
-    private fun PaceButton(pace: ReplayPace, times: Map<ReplayPace, Long>, memories: Int, select: (ReplayPace) -> Unit) {
-        var expanded by remember { mutableStateOf(false) }
-        Box {
-            Box(Modifier.widthIn(min = 56.dp).heightIn(min = 48.dp).clip(MaterialTheme.shapes.medium)
-                .combinedClickable(
-                    role = Role.Button,
-                    onClickLabel = stringResource(R.string.replay_next_pace),
-                    onLongClickLabel = stringResource(R.string.replay_choose_pace),
-                    onLongClick = { expanded = true },
-                    onClick = { select(pace.next()) },
-                ), contentAlignment = Alignment.Center) {
-                Text(stringResource(pace.label), style = MaterialTheme.typography.labelLarge,
-                    textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.primary)
-            }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                val seconds = java.text.NumberFormat.getNumberInstance(java.util.Locale.FRENCH)
-                ReplayPace.entries.forEach { option ->
-                    val millis = times.getValue(option) + memories * 3000L
-                    val estimate = if (millis >= 60000) duration(millis)
-                        else stringResource(R.string.replay_estimate_seconds, seconds.format(millis / 1000.0))
-                    DropdownMenuItem(
-                        modifier = Modifier.semantics { selected = option == pace },
-                        text = { Text(stringResource(option.label)) },
-                        leadingIcon = { if (option == pace) Icon(painterResource(R.drawable.ic_check), null) },
-                        trailingIcon = { Text(estimate) },
-                        onClick = { select(option); expanded = false },
-                    )
-                }
-            }
         }
     }
 
@@ -733,4 +647,145 @@ private sealed interface ReplayLoad {
     data object Loading : ReplayLoad
     data object Unavailable : ReplayLoad
     data class Ready(val workout: Workout, val points: List<TrackPoint>, val replay: WorkoutReplay, val route: ByteArray) : ReplayLoad
+}
+
+@Composable
+private fun ReplayHeader(modifier: Modifier, sport: Sport, replay: WorkoutReplay, finished: Boolean,
+    edge: BorderStroke, iconEdge: Modifier, onHeight: (Int) -> Unit, back: () -> Unit,
+    options: () -> Unit, edit: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Row(modifier.widthIn(max = 500.dp).fillMaxWidth()
+        .onSizeChanged { onHeight(it.height) }, horizontalArrangement = Arrangement.spacedBy(Spacing.gap),
+        verticalAlignment = Alignment.CenterVertically) {
+        MapIconButton(R.drawable.ic_arrow_back, R.string.replay_back, back, iconEdge)
+        Surface(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.large, border = edge, shadowElevation = 3.dp) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                Text(stringResource(R.string.replay_summary, stringResource(if (finished) R.string.replay_finished else sport.label),
+                    distance(replay.at(replay.durationMillis).distanceMeters)),
+                    style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(if (replay.constantSpeed) R.string.replay_speed_constant else R.string.replay_speed_recorded),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Box {
+            MapIconButton(R.drawable.ic_map_tools, R.string.replay_actions, { menu = true }, iconEdge)
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.replay_options)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_settings), null) },
+                    onClick = { menu = false; options() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.video_edit)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_video), null) },
+                    onClick = { menu = false; edit() })
+            }
+        }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.PlaybackButtons(
+    playing: Boolean, finished: Boolean, atEnd: Boolean, mapReady: Boolean, pace: ReplayPace,
+    playbackTimes: Map<ReplayPace, Long>, memories: Int, select: (ReplayPace) -> Unit, toggle: () -> Unit,
+) {
+    FilledIconButton(
+        onClick = toggle,
+        enabled = mapReady,
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+        modifier = Modifier.size(56.dp),
+    ) {
+        val icon = when {
+            finished -> R.drawable.ic_replay_restart
+            playing -> R.drawable.ic_replay_pause
+            else -> R.drawable.ic_replay_play
+        }
+        val label = when {
+            playing -> R.string.replay_pause
+            atEnd -> R.string.replay_restart
+            else -> R.string.replay_play
+        }
+        Icon(painterResource(icon), stringResource(label), Modifier.size(28.dp))
+    }
+    Box(Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.36f), contentAlignment = Alignment.CenterEnd) {
+        PaceButton(pace, playbackTimes, memories, select)
+    }
+}
+
+@Composable
+private fun PaceButton(pace: ReplayPace, times: Map<ReplayPace, Long>, memories: Int, select: (ReplayPace) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        Box(Modifier.widthIn(min = 56.dp).heightIn(min = 48.dp).clip(MaterialTheme.shapes.medium)
+            .combinedClickable(
+                role = Role.Button,
+                onClickLabel = stringResource(R.string.replay_next_pace),
+                onLongClickLabel = stringResource(R.string.replay_choose_pace),
+                onLongClick = { expanded = true },
+                onClick = { select(pace.next()) },
+            ), contentAlignment = Alignment.Center) {
+            Text(stringResource(pace.label), style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.primary)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            val seconds = java.text.NumberFormat.getNumberInstance(java.util.Locale.FRENCH)
+            ReplayPace.entries.forEach { option ->
+                val millis = times.getValue(option) + memories * 3000L
+                val estimate = if (millis >= 60000) duration(millis)
+                    else stringResource(R.string.replay_estimate_seconds, seconds.format(millis / 1000.0))
+                DropdownMenuItem(
+                    modifier = Modifier.semantics { selected = option == pace },
+                    text = { Text(stringResource(option.label)) },
+                    leadingIcon = { if (option == pace) Icon(painterResource(R.drawable.ic_check), null) },
+                    trailingIcon = { Text(estimate) },
+                    onClick = { select(option); expanded = false },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReplayPanel(modifier: Modifier, panelLimit: androidx.compose.ui.unit.Dp, edge: BorderStroke,
+    onHeight: (Int) -> Unit, details: @Composable () -> Unit,
+    buttons: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+    Surface(modifier = modifier.widthIn(max = 500.dp).fillMaxWidth()
+        .onSizeChanged { onHeight(it.height) }, shape = MaterialTheme.shapes.extraLarge, border = edge, shadowElevation = 4.dp) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Column(Modifier.heightIn(max = (panelLimit - 56.dp).coerceAtLeast(64.dp)).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                details()
+            }
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                buttons()
+            }
+        }
+    }
+}
+
+@ScreenPreview
+@Composable
+private fun ReplayPlayerPreview() = DesignPreview {
+    val replay = Samples.replay
+    val time = 300000L
+    val edge = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    PreviewBackdrop("Survol 3D")
+    BoxWithConstraints(Modifier.fillMaxSize().padding(Spacing.panel)) {
+        ReplayHeader(Modifier.align(Alignment.TopCenter), Sport.CYCLING, replay, false, edge,
+            Modifier.border(edge, CircleShape), {}, {}, {}, {})
+        Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.End) {
+            MapIconButton(R.drawable.ic_locate, R.string.live_map_recenter, {}, floating = true)
+            ReplayPanel(Modifier, this@BoxWithConstraints.maxHeight * 0.45f, edge, {}, details = {
+                ReplayMetrics(replay, replay.at(time), time, Samples.metrics, false) {}
+                ReplayTimeline(replay, time, replay.at(time), ReplayMetric.ALTITUDE, false,
+                    remember { MutableInteractionSource() }) {}
+            }) {
+                IconButton(onClick = {}, modifier = Modifier.align(Alignment.CenterStart)) {
+                    Icon(painterResource(R.drawable.ic_replay_restart), stringResource(R.string.replay_reset))
+                }
+                PlaybackButtons(false, false, false, true, ReplayPace.AUTO,
+                    ReplayPace.entries.associateWith { 30000L }, 0, {}) {}
+            }
+        }
+    }
 }

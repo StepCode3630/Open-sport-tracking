@@ -55,7 +55,7 @@ internal fun MemoryEditor(
     workout: Workout,
     points: List<TrackPoint>,
     existing: WorkoutMemory?,
-    dao: MemoryDao,
+    loadPhoto: suspend (Long) -> ByteArray?,
     busy: Boolean,
     onSave: (WorkoutMemory, ByteArray?) -> Unit,
     onDelete: () -> Unit,
@@ -90,7 +90,7 @@ internal fun MemoryEditor(
         if (!hasPhoto) return@LaunchedEffect
         try {
             val loaded = withContext(Dispatchers.IO) {
-                val jpeg = if (uri != null) resolver.copyMemoryPhoto(uri) else checkNotNull(dao.photo(checkNotNull(existing).id))
+                val jpeg = if (uri != null) resolver.copyMemoryPhoto(uri) else checkNotNull(loadPhoto(checkNotNull(existing).id))
                 val takenAt = uri?.let { resolver.photoTime(it, indexed) }
                 val bitmap = checkNotNull(BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size))
                 EditorPhoto(jpeg, bitmap.asImageBitmap(), takenAt)
@@ -104,7 +104,7 @@ internal fun MemoryEditor(
         }
     }
     val ready = !busy && (!hasPhoto || photo != null)
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
         if (hasPhoto) {
             when {
                 failed -> Text(stringResource(R.string.memory_photo_error), color = MaterialTheme.colorScheme.error)
@@ -191,7 +191,7 @@ private fun PhotoSuggestions(workout: Workout, onChoose: (Uri, Long) -> Unit) {
     when {
         searching -> LinearProgressIndicator(Modifier.fillMaxWidth())
         photos.isEmpty() -> Text(stringResource(message), style = MaterialTheme.typography.bodySmall)
-        else -> LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        else -> LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
             items(photos, key = { it.uri }) { item ->
                 val bitmap by produceState<ImageBitmap?>(null, item.uri) {
                     value = withContext(Dispatchers.IO) {
@@ -205,4 +205,10 @@ private fun PhotoSuggestions(workout: Workout, onChoose: (Uri, Long) -> Unit) {
             }
         }
     }
+}
+
+@ScreenPreview
+@Composable
+private fun MemoryEditorPreview() = DesignPreview {
+    MemoryEditor(Samples.workout, Samples.points, Samples.memory, { null }, false, { _, _ -> }, {})
 }

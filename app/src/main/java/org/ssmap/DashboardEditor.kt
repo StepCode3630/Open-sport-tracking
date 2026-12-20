@@ -75,7 +75,7 @@ internal fun DashboardEditor(layout: Sport?, blocks: List<DashboardBlock>, prefe
     val name = layoutName(layout)
     Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.padding(12.dp)) {
+            Column(Modifier.padding(Spacing.panel)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = dismiss) {
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.profile_back))
@@ -179,7 +179,7 @@ private fun BlockOrder(blocks: List<DashboardBlock>, modifier: Modifier, save: (
         }
     }
     Column(modifier.fillMaxWidth().verticalScroll(scroll)) {
-        if (blocks.isEmpty()) Text(stringResource(R.string.dashboard_empty_layout), Modifier.padding(16.dp))
+        if (blocks.isEmpty()) Text(stringResource(R.string.dashboard_empty_layout), Modifier.padding(Spacing.page))
         blocks.forEachIndexed { index, item ->
             key(item.id) {
                 val label = stringResource(item.family.label)
@@ -282,4 +282,10 @@ private fun <T> Options(title: Int, choices: List<T>, selected: T?, label: (T) -
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (value in choices) FilterChip(value == selected, { select(value) }, { Text(stringResource(label(value))) })
     }
+}
+
+@ScreenPreview
+@Composable
+private fun DashboardEditorPanelPreview() = DesignPreview {
+    BlockOrder(restoreDashboard(null), Modifier, {}, {}, {})
 }

@@ -102,7 +102,7 @@ internal fun ItineraryPanel(
                         style = MaterialTheme.typography.titleMedium)
                     if (gpx == null) Text(stringResource(preview.profile.label), style = MaterialTheme.typography.bodyMedium)
                     else GpxElevation(gpx.replay, preview.distanceMeters)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                         if (planner.following) {
                             Button(onClick = planner::stopFollowing) {
                                 Text(stringResource(R.string.itinerary_stop_follow))
@@ -119,7 +119,7 @@ internal fun ItineraryPanel(
                                 style = MaterialTheme.typography.labelMedium)
                         }
                     }
-                    if (draft != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (draft != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                         TextButton(onClick = planner::edit, enabled = !planner.saving) {
                             Text(stringResource(R.string.itinerary_edit))
                         }
@@ -133,7 +133,7 @@ internal fun ItineraryPanel(
                     }
                 }
                 draft != null -> {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                         Column(Modifier.weight(1f)) {
                             ItineraryEndpoint(planner, draft, ItineraryEnd.DEPARTURE, R.string.itinerary_departure)
                             ItineraryEndpoint(planner, draft, ItineraryEnd.ARRIVAL, R.string.itinerary_arrival)
@@ -143,7 +143,7 @@ internal fun ItineraryPanel(
                         }
                     }
                     StraightDistance(planner)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                         ItineraryProfile.entries.filter { it.serverPath != null }.forEach { profile ->
                             FilterChip(selected = draft.profile == profile, enabled = !planner.loading,
                                 onClick = { planner.selectProfile(profile) }, label = { Text(stringResource(profile.label)) })
@@ -228,7 +228,7 @@ private fun ItineraryEndpoint(planner: ItineraryPlanner, draft: ItineraryDraft, 
 @Composable
 private fun ItineraryAttribution() {
     val urls = LocalUriHandler.current
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         TextButton(onClick = { urls.openUri("https://routing.openstreetmap.de/about.html") }) {
             Text("© OpenStreetMap · OSRM/FOSSGIS", style = MaterialTheme.typography.labelSmall)
         }
@@ -236,4 +236,30 @@ private fun ItineraryAttribution() {
             Text(stringResource(R.string.itinerary_fix_map), style = MaterialTheme.typography.labelSmall)
         }
     }
+}
+
+@Composable
+internal fun previewPlanner(withRoute: Boolean = false): ItineraryPlanner {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    return remember(withRoute) {
+        val routes = object : ItineraryDao {
+            override fun observeList() = kotlinx.coroutines.flow.flowOf(emptyList<ItinerarySummary>())
+            override suspend fun find(id: Long): SavedItinerary? = null
+            override suspend fun editDetails(id: Long, name: String, description: String) = 0
+            override suspend fun toggleFavorite(id: Long) = 0
+            override suspend fun insert(itinerary: SavedItinerary) = 1L
+        }
+        ItineraryPlanner(routes, scope, "Ma position", {}, {}, {}, {}, {}).apply {
+            if (withRoute) {
+                select(MapPlace("Lausanne", 46.52, 6.63, 13.0))
+                start()
+            }
+        }
+    }
+}
+
+@ComponentPreview
+@Composable
+private fun ItineraryPanelPreview() = DesignPreview {
+    ItineraryPanel(previewPlanner(withRoute = true), Modifier, {}, {}, false)
 }

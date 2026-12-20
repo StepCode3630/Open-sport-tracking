@@ -1,32 +1,32 @@
 package org.ssmap
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.shadow
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.colorResource
@@ -141,12 +142,25 @@ internal fun GpsSignalBanner(found: Boolean) {
     ) {
         AnimatedContent(targetState = found, transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
             label = "gps signal") { signalFound ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.gap), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(if (signalFound) R.drawable.ic_check else R.drawable.ic_locate),
                     null, Modifier.size(18.dp), tint = foreground)
                 Text(stringResource(if (signalFound) R.string.gps_signal_found else R.string.waiting_for_gps),
                     color = foreground, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
             }
         }
+    }
+}
+
+@ComponentPreview
+@Composable
+private fun MapViewportPreview() = DesignPreview {
+    Column {
+        Row {
+            MapCompass(null)
+            MapIconButton(R.drawable.ic_locate, R.string.live_map_recenter, {}, floating = true)
+        }
+        GpsSignalBanner(true)
+        GpsSignalBanner(false)
     }
 }

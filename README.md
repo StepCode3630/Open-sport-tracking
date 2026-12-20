@@ -6,6 +6,8 @@ The [Profile redesign specification](docs/profile-spec.md) and [delivery plan](d
 
 ## Development
 
+Use the [Compose design guide](docs/design-guide.md) to edit the interface in Android Studio Split mode.
+
 - Open the repository in Android Studio with Android SDK Platform 37 and SDK Build-Tools 36.0.0. Use a JDK supported by Gradle 9.4.1, such as Android Studio's bundled JDK.
 - Run `./gradlew :app:assembleDebug` to build the debug APK in `app/build/outputs/apk/debug/`.
 - Run `./gradlew :app:testDebugUnitTest :app:lintDebug` to check GPS segment accounting and run Android Lint.

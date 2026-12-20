@@ -70,7 +70,7 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun <T> Choices(values: List<T>, selected: T, label: @Composable (T) -> String, select: (T) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
         values.forEach { choice ->
             FilterChip(selected = choice == selected, onClick = { select(choice) },
                 leadingIcon = if (choice == selected) {
@@ -97,7 +97,7 @@ internal fun MemorySelection(memories: List<WorkoutMemory>, selected: Set<Long>,
             val enabled = checked || selected.size < limit
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, enabled, Role.Checkbox) {
                 change(if (it) selected + memory.id else selected - memory.id)
-            }.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            }.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.gap),
                 verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked, onCheckedChange = null, enabled = enabled)
                 if (memory.hasPhoto) MemoryPhoto(memory.id, Modifier.size(44.dp))
@@ -143,7 +143,8 @@ internal fun VideoEditor(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
-    val dao = (context.applicationContext as TrackingApp).database.memories()
+    val dao = if (androidx.compose.ui.platform.LocalInspectionMode.current) null
+        else (context.applicationContext as TrackingApp).database.memories()
     val scope = rememberCoroutineScope()
     var id by rememberSaveable { mutableLongStateOf(0L) }
     var name by rememberSaveable { mutableStateOf("") }
@@ -151,7 +152,7 @@ internal fun VideoEditor(
     var deleting by remember { mutableStateOf(false) }
     fun message(label: Int) = Toast.makeText(context, label, Toast.LENGTH_SHORT).show()
     val saved by remember(dao, workout.id) {
-        dao.observePresentations(workout.id).catch { message(R.string.video_presentation_error) }
+        (dao?.observePresentations(workout.id) ?: kotlinx.coroutines.flow.emptyFlow()).catch { message(R.string.video_presentation_error) }
     }.collectAsStateWithLifecycle(emptyList())
     val (settings, onChange) = rememberSaveable(
         stateSaver = Saver<VideoSettings, String>(save = { it.encode() }, restore = { VideoSettings.decode(it) }),
@@ -160,7 +161,7 @@ internal fun VideoEditor(
     val selectedIds = selected.mapTo(mutableSetOf()) { it.memory.id }
     val resolved = selectedIds == settings.memoryIds
     fun store(delete: Boolean = false, duplicate: Boolean = false) {
-        if (busy) return
+        if (busy || dao == null) return
         busy = true
         scope.launch {
             try {
@@ -369,4 +370,10 @@ internal fun VideoEditor(
             ActionLabel(R.drawable.ic_video, R.string.video_render)
         }
     }
+}
+
+@ScreenPreview
+@Composable
+private fun VideoEditorPreview() = DesignPreview {
+    VideoEditor(Samples.workout, Samples.points, Samples.replay, emptyList(), true, {}, {})
 }

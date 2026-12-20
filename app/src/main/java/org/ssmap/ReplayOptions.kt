@@ -60,7 +60,7 @@ internal fun ReplayOptions(
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.replay_options), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.replay_camera), style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                 ReplayCamera.entries.forEach { mode ->
                     FilterChip(selected = mode == camera, onClick = { onCamera(mode) },
                         label = { Text(stringResource(mode.label)) })
@@ -68,7 +68,7 @@ internal fun ReplayOptions(
             }
             if (replay.profiles.size > 1) {
                 Text(stringResource(R.string.replay_chart), style = MaterialTheme.typography.titleMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                     replay.profiles.forEach { metric ->
                         FilterChip(selected = profile == metric, onClick = { onProfile(metric) },
                             label = { Text(stringResource(metric.label)) })
@@ -78,7 +78,7 @@ internal fun ReplayOptions(
             val colors = listOf(ReplayMetric.SPEED, ReplayMetric.GRADE).filter { it in replay.availableMetrics }
             if (colors.isNotEmpty()) {
                 Text(stringResource(R.string.replay_line), style = MaterialTheme.typography.titleMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                     FilterChip(selected = coloring == null, onClick = { onColor(null) },
                         label = { Text(stringResource(R.string.replay_gold)) })
                     colors.forEach { metric ->
@@ -101,7 +101,7 @@ internal fun ReplayOptions(
                         onMetrics(if (it) (metrics + metric).sorted() else metrics - metric)
                     },
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.panel),
                 ) {
                     Checkbox(selected, onCheckedChange = null, enabled = enabled)
                     Text(stringResource(metric.label))
@@ -166,11 +166,11 @@ internal fun ReplayMetrics(
         onClickLabel = stringResource(R.string.replay_options), onClick = edit, onLongClick = edit,
     )
     if (LocalDensity.current.fontScale < 1.4f) {
-        Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
             displayed.forEach { Readout(it, Modifier.weight(1f)) }
         }
     } else {
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
             displayed.forEach { Readout(it) }
         }
     }
@@ -182,4 +182,17 @@ internal fun highlightValue(highlight: ReplayHighlight): String = when (highligh
     R.string.replay_fastest -> speed(highlight.value)
     R.string.replay_steepest -> stringResource(R.string.replay_grade_value, highlight.value)
     else -> stringResource(R.string.replay_elevation_value, highlight.value.roundToLong())
+}
+
+@ComponentPreview
+@Composable
+private fun ReplayOptionsPreview() = DesignPreview {
+    ReplayMetrics(Samples.replay, Samples.replay.at(300000), 300000, Samples.metrics, false) {}
+}
+
+@ScreenPreview
+@Composable
+private fun ReplayOptionsPanelPreview() = DesignPreview {
+    ReplayOptions(Samples.replay, Samples.metrics, ReplayCamera.CINEMATIC, ReplayMetric.ALTITUDE,
+        {}, null, {}, true, {}, {}, {}, {}, listOf(Samples.memory), emptySet(), {}, {})
 }

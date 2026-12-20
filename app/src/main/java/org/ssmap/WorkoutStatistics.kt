@@ -61,7 +61,7 @@ private fun MetricPair(first: Int, left: String, second: Int, right: String) {
         Metric(first, left)
         Metric(second, right)
     } else {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.panel)) {
             Metric(first, left, Modifier.weight(1f))
             Metric(second, right, Modifier.weight(1f))
         }
@@ -87,7 +87,7 @@ internal fun WorkoutStatistics(workout: Workout, overlay: WorkoutOverlay?) {
     val average = workout.averageSpeed
     val gain = replay?.samples?.lastOrNull()?.frame?.elevationGainMeters
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().padding(Spacing.page), verticalArrangement = Arrangement.spacedBy(Spacing.panel)) {
             if (workout.usesConstantSpeedReplay) {
                 MetricPair(R.string.distance, distance(workout.distanceMeters), R.string.replay_elevation_gain, elevation(gain))
             } else {
@@ -131,7 +131,7 @@ private fun WorkoutGraphs(overlay: WorkoutOverlay, hasAltitude: Boolean, hasSpee
     val selected = target?.let { replay.selectionAt(it, byTime) }
     val axis = workout.activeMillis.takeIf { byTime }
     val axes: @Composable () -> Unit = {
-        if (canSwitch) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (canSwitch) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
             for (time in listOf(false, true)) {
                 FilterChip(byTime == time, {
                     if (time != byTime) {
@@ -174,7 +174,7 @@ private fun WorkoutGraphs(overlay: WorkoutOverlay, hasAltitude: Boolean, hasSpee
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun WorkoutChart(
+internal fun WorkoutChart(
     replay: WorkoutReplay, activeMillis: Long?, altitude: Boolean, average: Double?, running: Boolean,
     cursor: Double?, selection: ChartSelection?, analysisHeight: Dp?, onSeek: (Double, Double, Boolean, Double) -> Unit, onExpand: (Double) -> Unit,
 ) {
@@ -279,7 +279,7 @@ private fun WorkoutChart(
                 }
             }
             val tick = MaterialTheme.typography.labelSmall
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                 Column(Modifier.height(height).then(if (compact) Modifier.width(48.dp) else Modifier), verticalArrangement = Arrangement.SpaceBetween,
                     horizontalAlignment = Alignment.End) {
                     val ticks = if (short) listOf(top, bottom) else listOf(top, (top + bottom) / 2, bottom)
@@ -305,4 +305,10 @@ private fun WorkoutChart(
             }
         }
     }
+}
+
+@ComponentPreview
+@Composable
+private fun WorkoutStatisticsPreview() = DesignPreview {
+    Column { WorkoutStatistics(Samples.workout, rememberWorkoutOverlay(1, Samples.insights)) }
 }

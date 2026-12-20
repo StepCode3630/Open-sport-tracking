@@ -312,7 +312,7 @@ internal fun Distribution(block: DashboardBlock, stats: PeriodStatistics, focus:
     val inline = compact && LocalDensity.current.fontScale <= 1.25f
     FlowRow(Modifier.fillMaxWidth(),
         horizontalArrangement = if (focus != null) Arrangement.Center else Arrangement.spacedBy(18.dp),
-        maxItemsInEachRow = if (inline) 2 else 1, verticalArrangement = Arrangement.spacedBy(12.dp),
+        maxItemsInEachRow = if (inline) 2 else 1, verticalArrangement = Arrangement.spacedBy(Spacing.panel),
         itemVerticalAlignment = Alignment.CenterVertically) {
         val pieLabel = stringResource(R.string.dashboard_series, stringResource(R.string.dashboard_pie), grouped)
         if (pie) Canvas(Modifier.size(if (focus == null) 112.dp else 168.dp)
@@ -329,11 +329,11 @@ internal fun Distribution(block: DashboardBlock, stats: PeriodStatistics, focus:
             }
         }
         if (focus != null) return@FlowRow
-        Column(Modifier.weight(1f).widthIn(min = 174.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f).widthIn(min = 174.dp), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
             indices.forEachIndexed { position, index ->
                 Row(Modifier.clickable(role = Role.Button) { choose(index, caption ?: figures.first()) }
                     .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                     if (pie) {
                         val tint = if ((amounts[index] ?: 0.0) > 0) color(position) else MaterialTheme.colorScheme.outlineVariant
                         Box(Modifier.size(12.dp).background(tint, CircleShape))
@@ -347,7 +347,7 @@ internal fun Distribution(block: DashboardBlock, stats: PeriodStatistics, focus:
                     }
                 }
                 if (!compact) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.panel)) {
                         for (value in figures) Text(stringResource(R.string.dashboard_series, stringResource(value.label),
                             value.format(buckets[index].measure(value), block.family)),
                             Modifier.clickable(role = Role.Button) { choose(index, value) }.padding(vertical = 12.dp),
@@ -358,4 +358,10 @@ internal fun Distribution(block: DashboardBlock, stats: PeriodStatistics, focus:
         }
     }
     controls()
+}
+
+@ComponentPreview
+@Composable
+private fun DashboardChartsPreview() = DesignPreview {
+    Column { DashboardSection(Samples.block, Samples.stats) {} }
 }

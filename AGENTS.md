@@ -22,6 +22,12 @@ Before implementing, identify conflicts and open questions. Distinguish confirme
 
 When the user delegates a choice, decide within the stated constraints and report the decision. Keep this guide limited to established decisions and verified paths, commands, and conventions. Record product hypotheses and open questions in the product context.
 
+## Design ownership
+
+Read the [Compose design guide](docs/design-guide.md) before UI work. The user owns visual decisions. Preserve their edits and ask before changing an existing design unless the user explicitly requested the change. Flag accessibility concerns. Agents maintain data, actions, platform integration, previews and checks.
+
+Keep a same-file `@ScreenPreview` or `@ComponentPreview` for each main Compose surface and reusable visual component. Show internal elements in their parent. Reuse production composables, the app theme and synthetic data from `DesignPreview.kt`. Keep storage, GPS, network and media work outside previews. Render real controls over stand-ins for native maps, WebView and video. Maintain the guide when entry points change. Report IDE, device and build checks separately.
+
 ## Development and testing
 
 Follow applicable repository instructions and match existing code style. Use relevant installed skills to choose automated checks and manual verification. Report the checks you ran, their results, and blockers.

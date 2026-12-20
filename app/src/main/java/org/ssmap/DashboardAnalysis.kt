@@ -96,7 +96,7 @@ internal fun DashboardAnalysis(block: DashboardBlock, stats: PeriodStatistics, s
                 LazyColumn(Modifier.fillMaxSize()) {
                     item {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                             Caption(stringResource(R.string.dashboard_series, period,
                                 if (sport == null) sports else stringResource(sport.label)))
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -133,4 +133,11 @@ internal fun DashboardAnalysis(block: DashboardBlock, stats: PeriodStatistics, s
             }
         }
     }
+}
+
+@ScreenPreview
+@Composable
+private fun DashboardAnalysisPanelPreview() = DesignPreview {
+    DashboardAnalysis(Samples.block, Samples.stats, DashboardFocus(1, Samples.block.series),
+        "Cette semaine", "Tous les sports", {}, {})
 }

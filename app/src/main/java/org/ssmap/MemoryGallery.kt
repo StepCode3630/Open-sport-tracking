@@ -105,8 +105,8 @@ internal fun MemoryGallery(workout: Workout, points: List<TrackPoint>, onDismiss
 
     Dialog(onDismissRequest = ::back) {
         Surface(shape = MaterialTheme.shapes.large) {
-            Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).padding(Spacing.page),
+                verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                 val id = editing
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(when (id) {
@@ -124,32 +124,11 @@ internal fun MemoryGallery(workout: Workout, points: List<TrackPoint>, onDismiss
                 if (points.isEmpty()) {
                     Text(stringResource(R.string.memory_no_track))
                 } else if (id == null) {
-                    Button(onClick = { editing = 0L }, Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.memory_add))
-                    }
-                    if (entries.isEmpty()) Text(stringResource(R.string.memory_empty))
-                    LazyColumn {
-                        items(entries, key = { it.id }) { memory ->
-                            ListItem(
-                                headlineContent = {
-                                    Text(memory.text.ifBlank { stringResource(R.string.memory_photo) },
-                                        maxLines = 3, overflow = TextOverflow.Ellipsis)
-                                },
-                                supportingContent = {
-                                    if (memory.category.isNotEmpty()) Text(memory.category, maxLines = 1)
-                                },
-                                leadingContent = {
-                                    if (memory.hasPhoto) MemoryPhoto(memory.id, Modifier.size(72.dp))
-                                },
-                                modifier = Modifier.clickable(role = Role.Button,
-                                    onClickLabel = stringResource(R.string.memory_edit)) { editing = memory.id },
-                            )
-                        }
-                    }
+                    MemoryList(entries, { editing = 0L }, { editing = it })
                 } else {
                     val existing = entries.firstOrNull { it.id == id }
                     if (id != 0L && existing == null) return@Column
-                    MemoryEditor(workout, points, existing, dao, busy,
+                    MemoryEditor(workout, points, existing, dao::photo, busy,
                         onSave = { memory, photo -> submit { dao.save(memory, photo) } },
                         onDelete = { deleting = true })
                     if (deleting) {
@@ -174,4 +153,36 @@ internal fun MemoryGallery(workout: Workout, points: List<TrackPoint>, onDismiss
             }
         }
     }
+}
+
+@Composable
+private fun MemoryList(entries: List<WorkoutMemory>, add: () -> Unit, edit: (Long) -> Unit) {
+    Button(onClick = add, Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.memory_add))
+    }
+    if (entries.isEmpty()) Text(stringResource(R.string.memory_empty))
+    LazyColumn {
+        items(entries, key = { it.id }) { memory ->
+            ListItem(
+                headlineContent = {
+                    Text(memory.text.ifBlank { stringResource(R.string.memory_photo) },
+                        maxLines = 3, overflow = TextOverflow.Ellipsis)
+                },
+                supportingContent = {
+                    if (memory.category.isNotEmpty()) Text(memory.category, maxLines = 1)
+                },
+                leadingContent = {
+                    if (memory.hasPhoto) MemoryPhoto(memory.id, Modifier.size(72.dp))
+                },
+                modifier = Modifier.clickable(role = Role.Button,
+                    onClickLabel = stringResource(R.string.memory_edit)) { edit(memory.id) },
+            )
+        }
+    }
+}
+
+@ScreenPreview
+@Composable
+private fun MemoryGalleryPreview() = DesignPreview {
+    Column { MemoryList(listOf(Samples.memory), {}, {}) }
 }

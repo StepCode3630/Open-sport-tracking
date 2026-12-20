@@ -164,7 +164,7 @@ internal fun TrackMenu(overlay: WorkoutOverlay, modifier: Modifier) {
             if (overlay.showPins) {
                 overlay.data.landmarks.keys.forEachIndexed { i, landmark ->
                     Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                         Badge(i + 1)
                         Text(landmark.label(overlay.data), style = MaterialTheme.typography.bodySmall)
                     }
@@ -224,7 +224,7 @@ internal fun TrackBand.chartColor() = if (this == TrackBand.UNKNOWN) {
 
 @Composable
 internal fun BandLabel(band: TrackBand, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         Box(Modifier.size(10.dp).background(band.chartColor(), CircleShape)
             .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
         Text(label, style = MaterialTheme.typography.labelMedium)
@@ -258,5 +258,15 @@ internal fun TrackLegend(overlay: WorkoutOverlay) {
             }
             if (overlay.mode in data.incomplete) BandLabel(TrackBand.UNKNOWN, stringResource(R.string.track_unknown))
         }
+    }
+}
+
+@ComponentPreview
+@Composable
+private fun WorkoutOverlayPreview() = DesignPreview {
+    val overlay = remember { WorkoutOverlay(Samples.insights, mutableStateOf(TrackMode.SPEED), mutableStateOf(true)) }
+    Column {
+        TrackMenu(overlay, Modifier)
+        TrackLegend(overlay)
     }
 }

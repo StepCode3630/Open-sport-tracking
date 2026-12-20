@@ -151,9 +151,9 @@ internal fun PlaceSearchBar(
     }
     BackHandler(enabled = expanded) { close() }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
         Row(Modifier.fillMaxWidth().onSizeChanged { onToolbarHeight(it.height) },
-            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            horizontalArrangement = Arrangement.spacedBy(Spacing.gap), verticalAlignment = Alignment.CenterVertically) {
             BoxWithConstraints(Modifier.weight(1f)) {
                 val fieldWidth = maxWidth
                 val width by animateDpAsState(if (expanded) fieldWidth else 48.dp, label = "place search width")
@@ -201,7 +201,7 @@ internal fun PlaceSearchBar(
         if (expanded && (status != null || !results.isNullOrEmpty())) {
             Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, shadowElevation = 2.dp) {
                 if (status != null) {
-                    Text(stringResource(status), Modifier.padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite })
+                    Text(stringResource(status), Modifier.padding(Spacing.page).semantics { liveRegion = LiveRegionMode.Polite })
                 } else {
                     LazyColumn(Modifier.heightIn(max = 260.dp)) {
                         items(results.orEmpty()) { place ->
@@ -215,4 +215,10 @@ internal fun PlaceSearchBar(
             }
         }
     }
+}
+
+@ComponentPreview
+@Composable
+private fun PlaceSearchPreview() = DesignPreview {
+    PlaceSearchBar({}, {}) { MapIconButton(R.drawable.ic_map_tools, R.string.map_tools, {}) }
 }

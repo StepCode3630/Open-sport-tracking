@@ -167,3 +167,9 @@ internal fun ProfileIdentityEditor(identity: ProfileIdentity, save: (ProfileIden
         }
     }
 }
+
+@ComponentPreview
+@Composable
+private fun ProfileIdentityPreview() = DesignPreview {
+    Column { ProfileIdentityEditor(Samples.identity) {} }
+}

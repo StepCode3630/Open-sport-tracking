@@ -130,3 +130,9 @@ internal fun ActivityCalendar(block: DashboardBlock, stats: PeriodStatistics, fo
     if (selectedDay != null) Text(stringResource(R.string.dashboard_series, selectedDay.format(dayTitle),
         amount(selectedDay)), style = MaterialTheme.typography.titleMedium)
 }
+
+@ComponentPreview
+@Composable
+private fun ActivityCalendarPreview() = DesignPreview {
+    ActivityCalendar(Samples.calendar, Samples.stats, null) {}
+}

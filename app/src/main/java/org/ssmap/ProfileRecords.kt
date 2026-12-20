@@ -169,14 +169,20 @@ internal fun ProfileRecords(settings: RecordSettings, source: StateFlow<Result<S
             removing = null
         }) { Text(stringResource(R.string.record_remove)) } },
         dismissButton = { TextButton(onClick = { removing = null }) { Text(stringResource(R.string.cancel)) } })
+    RecordList(selected, records, all, custom, { selected = it }, { adding = true }, { removing = codec.encode(it) }, ::open)
+}
+
+@Composable
+private fun RecordList(selected: Sport, records: RecordHistory, all: Set<RecordEvent>, custom: Set<RecordEvent>,
+    select: (Sport) -> Unit, add: () -> Unit, remove: (RecordEvent) -> Unit, open: (PersonalRecord) -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (sport in Sport.entries) FilterChip(sport == selected, { selected = sport },
+                    for (sport in Sport.entries) FilterChip(sport == selected, { select(sport) },
                         { Text(stringResource(sport.label)) })
                 }
-                FilledTonalIconButton(onClick = { adding = true }) {
+                FilledTonalIconButton(onClick = add) {
                     Icon(painterResource(R.drawable.ic_add), stringResource(R.string.record_add))
                 }
             }
@@ -192,8 +198,8 @@ internal fun ProfileRecords(settings: RecordSettings, source: StateFlow<Result<S
             items(group, key = codec::encode) { event ->
                 HorizontalDivider()
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { RecordRow(event, records[event]?.last(), ::open) }
-                    if (event in custom) IconButton(onClick = { removing = codec.encode(event) }) {
+                    Column(Modifier.weight(1f)) { RecordRow(event, records[event]?.last(), open) }
+                    if (event in custom) IconButton(onClick = { remove(event) }) {
                         Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.record_stop, event.title()))
                     }
                 }
@@ -249,10 +255,10 @@ private fun RecordDetail(records: List<PersonalRecord>, workouts: List<Workout>,
 private fun AddEvent(sport: Sport, events: Set<RecordEvent>, dismiss: () -> Unit, add: (RecordEvent) -> Unit) {
     var metric by rememberSaveable { mutableStateOf(GoalMetric.DISTANCE) }
     ProfileDetail(R.string.record_add, dismiss) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(Spacing.page),
+            verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
             Text(stringResource(sport.label), style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                 for (option in listOf(GoalMetric.DISTANCE, GoalMetric.ACTIVE_TIME)) {
                     FilterChip(metric == option, { metric = option }, { Text(stringResource(option.label)) })
                 }
@@ -267,4 +273,19 @@ private fun AddEvent(sport: Sport, events: Set<RecordEvent>, dismiss: () -> Unit
             }
         }
     }
+}
+
+@ComponentPreview
+@Composable
+private fun ProfileRecordsPreview() = DesignPreview {
+    val event = RecordEvent.Fastest(5000.0)
+    RecordRow(event, PersonalRecord(event, Sport.CYCLING, 840, Samples.workout.startedAt, 1)) {}
+}
+
+@ScreenPreview
+@Composable
+private fun RecordsPreview() = DesignPreview {
+    val record = PersonalRecord(LongestDistance, Sport.CYCLING, 5400, Samples.workout.startedAt, 1)
+    RecordList(record.sport, mapOf(record.event to listOf(record)), defaultRecordEvents(record.sport),
+        emptySet(), {}, {}, {}, {})
 }

@@ -4,6 +4,8 @@ Read the [confirmed scope](profile-spec.md) and [open decisions](product-context
 
 ## Resume here
 
+For layout work see the [Compose design guide](design-guide.md). Profile previews use the same tabs, identity header, library cards, dashboard, records and goal lists as the app. The preview setup passed debug assembly, release Kotlin compilation and 141 unit tests. Lint reported 0 errors and 8 warnings including skipped lifecycle checks. The isolated phone smoke test exercised the previews with sample data. Android Studio Split rendering and the end-to-end release checks remain separate.
+
 **P01–P12 complete.** See the [usage guide](../README.md#review-records-and-monthly-goals) and [confirmed rules](profile-spec.md#records). The next release check is the end-to-end device pass below. Notifications, celebrations and the other deferred features remain out of scope.
 
 - `ProfileNavigation.kt` owns the collapsing bar, pager, settings and section editor. `ProfileScreen.kt` hosts the dashboard and lists and opens detail above navigation. Local profile preferences store section names, including the last section reached through Plus. Statistiques, Sorties and Itinéraires are pinned initially. Favoris starts in Plus. Keep explicit user choices when expanding the defaults.

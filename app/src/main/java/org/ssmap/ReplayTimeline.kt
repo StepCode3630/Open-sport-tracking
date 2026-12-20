@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Path
@@ -128,4 +130,11 @@ internal fun WorkoutReplay.profilePaths(
     }
     finish()
     return line to area
+}
+
+@ComponentPreview
+@Composable
+private fun ReplayTimelinePreview() = DesignPreview {
+    Column { ReplayTimeline(Samples.replay, 300000, Samples.replay.at(300000), ReplayMetric.ALTITUDE,
+        false, remember { MutableInteractionSource() }) {} }
 }

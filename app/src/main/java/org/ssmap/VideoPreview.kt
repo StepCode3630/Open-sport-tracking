@@ -46,13 +46,15 @@ internal fun ReplayActivity.shareVideo(file: File) {
 @Composable
 internal fun VideoPreview(file: File, radius: Int, saving: Boolean, onSave: () -> Unit, onShare: () -> Unit, close: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
-    var ready by remember { mutableStateOf(false) }
+    val inspection = androidx.compose.ui.platform.LocalInspectionMode.current
+    var ready by remember { mutableStateOf(inspection) }
     Dialog(onDismissRequest = { if (!saving) close() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.safeDrawingPadding().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.safeDrawingPadding().padding(Spacing.panel), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(R.string.video_preview), style = MaterialTheme.typography.titleLarge)
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     if (failed) Text(stringResource(R.string.video_play_error))
+                    else if (inspection) PreviewBackdrop("Vidéo")
                     else AndroidView(factory = { context ->
                         VideoView(context).apply {
                             setMediaController(MediaController(context))
@@ -63,7 +65,7 @@ internal fun VideoPreview(file: File, radius: Int, saving: Boolean, onSave: () -
                     }, onRelease = { it.stopPlayback() }, update = {})
                 }
                 Text(videoPrivacyLabel(radius), style = MaterialTheme.typography.bodyMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                     Button(onClick = onSave, enabled = ready && !saving && !failed) {
                         ActionLabel(R.drawable.ic_download, R.string.video_save_file)
                     }
@@ -75,4 +77,10 @@ internal fun VideoPreview(file: File, radius: Int, saving: Boolean, onSave: () -
             }
         }
     }
+}
+
+@ScreenPreview
+@Composable
+private fun VideoPlayerPreview() = DesignPreview {
+    VideoPreview(File("preview.mp4"), 0, false, {}, {}, {})
 }

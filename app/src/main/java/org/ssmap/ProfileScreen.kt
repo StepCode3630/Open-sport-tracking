@@ -347,3 +347,12 @@ private fun RetentionChoice(@PluralsRes label: Int, count: Int, checked: Boolean
         Text(pluralStringResource(label, count, count), Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp))
     }
 }
+
+@ComponentPreview
+@Composable
+private fun RetentionPreview() = DesignPreview {
+    Column {
+        RetentionChoice(R.plurals.keep_records, 2, true) {}
+        RetentionChoice(R.plurals.keep_goals, 1, false) {}
+    }
+}

@@ -135,8 +135,8 @@ internal fun ProfileNavigation(
             }
         }
         BackHandler(onBack = back)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.page),
+            verticalArrangement = Arrangement.spacedBy(Spacing.panel)) {
             ProfileBackTitle(when {
                 customize -> R.string.profile_customize
                 editIdentity -> R.string.profile_identity
@@ -183,48 +183,20 @@ internal fun ProfileNavigation(
         if (page != ProfileSection.MORE || !nested) select(page)
         scroll.state.heightOffset = 0f
     }
-    val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection)) {
         Column(Modifier.clipToBounds().layout { measurable, constraints ->
             val header = measurable.measure(constraints)
             val offset = scroll.state.heightOffset.roundToInt().coerceIn(-header.height, 0)
             layout(header.width, header.height + offset) { header.placeRelative(0, offset) }
         }.onSizeChanged { scroll.state.heightOffsetLimit = -it.height.toFloat() }) {
-            TopAppBar(
-                title = { Heading(stringResource(R.string.tab_profile)) },
-                actions = {
-                    IconButton(onClick = { settings = true }) {
-                        Icon(painterResource(R.drawable.ic_gear), stringResource(R.string.settings))
-                    }
-                },
-                windowInsets = WindowInsets(0),
-            )
-            ProfileHeader(identity, photo, photoReady, openPhoto = { viewer = true }, edit = {
+            ProfileTop(identity, photo, photoReady, { settings = true }, { viewer = true }) {
                 editIdentity = true
                 settings = true
-            })
-        }
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()
-            .background(colors.surfaceContainer, CircleShape).padding(4.dp).selectableGroup(),
-            verticalAlignment = Alignment.CenterVertically) {
-            tabs.forEachIndexed { index, tab ->
-                val selected = index == pager.currentPage
-                val label = stringResource(tab.label)
-                val tabModifier = when {
-                    selected -> Modifier.weight(2f).background(colors.primaryContainer, CircleShape)
-                    LocalDensity.current.fontScale > 1.2f -> Modifier.size(48.dp)
-                    else -> Modifier.weight(1f)
-                }
-                Row(tabModifier.heightIn(min = 48.dp).clip(CircleShape).selectable(selected, role = Role.Tab) {
-                    select(tab)
-                    pager.requestScrollToPage(index)
-                }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(tab.icon), if (selected) null else label,
-                        tint = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant)
-                    if (selected) Text(label, Modifier.padding(horizontal = 6.dp),
-                        style = MaterialTheme.typography.titleSmall, color = colors.onPrimaryContainer)
-                }
             }
+        }
+        ProfileTabs(tabs, pager.currentPage) { index ->
+            select(tabs[index])
+            pager.requestScrollToPage(index)
         }
         HorizontalPager(pager, Modifier.weight(1f), verticalAlignment = Alignment.Top) { index ->
             val tab = tabs[index]
@@ -233,8 +205,8 @@ internal fun ProfileNavigation(
                 if (child) ProfileBackTitle(section.label) { select(ProfileSection.MORE) }
                 val destination = if (child) section else tab
                 if (destination == ProfileSection.MORE) {
-                    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.verticalScroll(rememberScrollState()).padding(Spacing.page),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                         hidden.forEach { item ->
                             ProfileRow(item.icon, item.label, onClick = { select(item) })
                         }
@@ -252,8 +224,8 @@ internal fun ProfileNavigation(
 @Composable
 private fun ProfileHeader(identity: ProfileIdentity, photo: ProfilePhoto?, photoReady: Boolean, openPhoto: () -> Unit, edit: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        horizontalArrangement = Arrangement.spacedBy(Spacing.page), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             val name = listOf(identity.firstName, identity.lastName).filter(String::isNotBlank).joinToString(" ")
             if (name.isNotEmpty()) Text(name, style = MaterialTheme.typography.headlineSmall,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -295,8 +267,8 @@ private fun CustomizeRow(onClick: () -> Unit) {
 private fun ProfileRow(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
         .background(MaterialTheme.colorScheme.surfaceContainerLow)
-        .clickable(role = Role.Button, onClick = onClick).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        .clickable(role = Role.Button, onClick = onClick).padding(Spacing.page),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.panel)) {
         Icon(painterResource(icon), null)
         Text(stringResource(label), Modifier.weight(1f))
         Icon(painterResource(R.drawable.ic_chevron_right), null)
@@ -335,4 +307,79 @@ private fun ProfileEditor(pinned: List<ProfileSection>, hidden: List<ProfileSect
             }
         }
     }
+}
+
+@Composable
+private fun ProfileTabs(tabs: List<ProfileSection>, currentPage: Int, onSelect: (Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()
+        .background(colors.surfaceContainer, CircleShape).padding(Spacing.small).selectableGroup(),
+        verticalAlignment = Alignment.CenterVertically) {
+        tabs.forEachIndexed { index, tab ->
+            val selected = index == currentPage
+            val label = stringResource(tab.label)
+            val tabModifier = when {
+                selected -> Modifier.weight(2f).background(colors.primaryContainer, CircleShape)
+                LocalDensity.current.fontScale > 1.2f -> Modifier.size(48.dp)
+                else -> Modifier.weight(1f)
+            }
+            Row(tabModifier.heightIn(min = 48.dp).clip(CircleShape).selectable(selected, role = Role.Tab) {
+                onSelect(index)
+            }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(tab.icon), if (selected) null else label,
+                    tint = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant)
+                if (selected) Text(label, Modifier.padding(horizontal = 6.dp),
+                    style = MaterialTheme.typography.titleSmall, color = colors.onPrimaryContainer)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ProfileTop(identity: ProfileIdentity, photo: ProfilePhoto?, photoReady: Boolean,
+    settingsAction: () -> Unit, openPhoto: () -> Unit, edit: () -> Unit) {
+    TopAppBar(
+        title = { Heading(stringResource(R.string.tab_profile)) },
+        actions = {
+            IconButton(onClick = settingsAction) {
+                Icon(painterResource(R.drawable.ic_gear), stringResource(R.string.settings))
+            }
+        },
+        windowInsets = WindowInsets(0),
+    )
+    ProfileHeader(identity, photo, photoReady, openPhoto, edit)
+}
+
+@ScreenPreview
+@Composable
+private fun ProfileHomePreview() = DesignPreview {
+    Column {
+        ProfileTop(Samples.identity, null, true, {}, {}, {})
+        ProfileTabs(ProfileSection.pinned(null) + ProfileSection.MORE, 0) {}
+        DashboardSample()
+    }
+}
+
+@ComponentPreview
+@Composable
+private fun EmptyProfilePreview() = DesignPreview {
+    ProfileHeader(Samples.identity.copy(firstName = "", lastName = "", nickname = "", biography = ""), null, true, {}, {})
+}
+
+@ComponentPreview
+@Composable
+private fun ProfileSettingsPreview() = DesignPreview {
+    Column {
+        ProfileBackTitle(R.string.settings) {}
+        ProfileRow(R.drawable.ic_tab_profile, R.string.profile_identity) {}
+        CustomizeRow {}
+    }
+}
+
+@ComponentPreview
+@Composable
+private fun ProfileSectionsPreview() = DesignPreview {
+    val pinned = ProfileSection.pinned(null)
+    Column { ProfileEditor(pinned, ProfileSection.available - pinned) {} }
 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -73,7 +74,7 @@ internal fun MemoryTrack(workout: Workout, points: List<TrackPoint>, selected: I
     }
     val colors = MaterialTheme.colorScheme
     Canvas(Modifier.fillMaxWidth().height(150.dp).background(colors.surfaceContainerLow, MaterialTheme.shapes.medium)
-        .padding(12.dp).onSizeChanged { size = it }.pointerInput(coordinates) {
+        .padding(Spacing.panel).onSizeChanged { size = it }.pointerInput(coordinates) {
             detectTapGestures { tap ->
                 choose(coordinates.indices.minBy { (coordinates[it] - tap).getDistanceSquared() })
             }
@@ -110,4 +111,10 @@ internal fun MemoryTrack(workout: Workout, points: List<TrackPoint>, selected: I
             style = MaterialTheme.typography.bodySmall)
         if (!workout.usesConstantSpeedReplay) Text(memoryTime(point.recordedAt), style = MaterialTheme.typography.bodySmall)
     }
+}
+
+@ComponentPreview
+@Composable
+private fun MemoryTrackPreview() = DesignPreview {
+    Column { MemoryTrack(Samples.workout, Samples.points, 60) {} }
 }

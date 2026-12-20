@@ -87,3 +87,9 @@ private val accentMarks = Regex("\\p{M}+")
 
 internal fun normalizeSportSearch(text: String): String =
     Normalizer.normalize(text, Normalizer.Form.NFD).replace(accentMarks, "").lowercase()
+
+@ScreenPreview
+@Composable
+private fun SportPickerPanelPreview() = DesignPreview {
+    SportPicker(Sport.CYCLING, setOf(Sport.CYCLING, Sport.WALKING), {}, {}, {})
+}

@@ -126,12 +126,21 @@ internal fun ProgressHeading(title: String, action: @Composable () -> Unit = {})
 internal fun ProgressRow(label: String, caption: String?, value: String, open: (() -> Unit)?) {
     val link = if (open == null) Modifier else Modifier.clickable(role = Role.Button, onClick = open)
     Row(Modifier.fillMaxWidth().then(link).heightIn(min = 56.dp).padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
             if (caption != null) Caption(caption)
         }
         Text(value, style = MaterialTheme.typography.titleMedium)
         if (open != null) Icon(painterResource(R.drawable.ic_chevron_right), null)
+    }
+}
+
+@ComponentPreview
+@Composable
+private fun ProfileTargetsPreview() = DesignPreview {
+    Column {
+        ProgressHeading("Objectifs")
+        ProgressRow("Distance", "Juin", "54 km") {}
     }
 }

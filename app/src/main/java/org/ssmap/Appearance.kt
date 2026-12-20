@@ -34,6 +34,7 @@ internal object AppearanceSettings {
 
 @Composable
 internal fun useDarkAppearance(): Boolean {
+    if (androidx.compose.ui.platform.LocalInspectionMode.current) return isSystemInDarkTheme()
     val context = LocalContext.current
     AppearanceSettings.load(context.applicationContext)
     val system = isSystemInDarkTheme()

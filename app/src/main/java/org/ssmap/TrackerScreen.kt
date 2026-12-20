@@ -200,60 +200,9 @@ internal fun TrackerScreen(
                     AppTab.RECORD -> recordBanner
                     AppTab.PROFILE -> null
                 }
-                val targetBackdrop = when (signal) {
-                    true -> colorResource(R.color.sunflower_gold)
-                    false -> colorResource(R.color.prussian_blue)
-                    null -> Color.Transparent
-                }
-                var lastSignal by remember { mutableStateOf(false) }
-                LaunchedEffect(signal) {
-                    if (signal != null) lastSignal = signal
-                }
-                val backdrop by animateColorAsState(targetBackdrop, animationSpec = tween(220), label = "gps banner color")
-                val navigationShape = RoundedCornerShape(40.dp)
-                val barModifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 16.dp).widthIn(max = 500.dp)
-                val colors = MaterialTheme.colorScheme
-                val dark = useDarkAppearance()
-                val navSize = if (LocalDensity.current.fontScale <= 1.1f) Modifier.height(72.dp) else Modifier
-                Box(Modifier.fillMaxWidth().windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
-                    contentAlignment = Alignment.Center) {
-                    Column(barModifier.fillMaxWidth().clip(navigationShape).background(backdrop)) {
-                        // Keep the locate button under the user's thumb while the GPS badge appears.
-                        Box(Modifier.heightIn(min = if (tab == AppTab.MAP) 44.dp else 0.dp),
-                            contentAlignment = Alignment.BottomCenter) {
-                            androidx.compose.animation.AnimatedVisibility(visible = signal != null,
-                                enter = expandVertically(tween(220)) + fadeIn(tween(150)),
-                                exit = shrinkVertically(tween(180)) + fadeOut(tween(120))) {
-                                GpsSignalBanner(signal ?: lastSignal)
-                            }
-                        }
-                        NavigationBar(
-                            modifier = navSize.clip(navigationShape)
-                                .border(1.dp, colors.outlineVariant, navigationShape),
-                            windowInsets = WindowInsets(0),
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        ) {
-                            AppTab.entries.forEach { item ->
-                                NavigationBarItem(
-                                    selected = tab == item,
-                                    onClick = {
-                                        if (tab == item && item == AppTab.PROFILE) selectedId = null
-                                        tab = item
-                                    },
-                                    icon = { Icon(painterResource(item.icon), contentDescription = null) },
-                                    label = { Text(stringResource(item.label)) },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = colors.primaryContainer,
-                                        selectedTextColor = colors.primary,
-                                        indicatorColor = if (dark) colors.secondaryContainer else colors.onSurface,
-                                        unselectedIconColor = colors.onSurfaceVariant,
-                                        unselectedTextColor = colors.onSurfaceVariant,
-                                    ),
-                                )
-                            }
-                        }
-                    }
+                AppNavigation(tab, signal) { item ->
+                    if (tab == item && item == AppTab.PROFILE) selectedId = null
+                    tab = item
                 }
             },
         ) { insets ->
@@ -366,10 +315,10 @@ private fun RecordingMap(
             color = MaterialTheme.colorScheme.surface,
             shadowElevation = 4.dp,
         ) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(Spacing.panel), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                 if (details != null) {
                     Column(Modifier.fillMaxWidth().heightIn(max = availableHeight * 0.32f)
-                        .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                         details()
                     }
                 }
@@ -381,7 +330,7 @@ private fun RecordingMap(
 
 @Composable
 private fun StartControls(sport: Sport, onOpenPicker: () -> Unit, onStart: (Sport) -> Unit, enabled: Boolean) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.gap), verticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(onClick = onOpenPicker, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = 56.dp),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
             Text(stringResource(sport.label), modifier = Modifier.weight(1f))
@@ -398,8 +347,8 @@ private fun StartControls(sport: Sport, onOpenPicker: () -> Unit, onStart: (Spor
 private fun FavoriteSports(sport: Sport, favorites: Set<Sport>, onSelect: (Sport) -> Unit, enabled: Boolean) {
     if (favorites.isEmpty()) return
     Text(stringResource(R.string.favorite_sports), style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap),
+        verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
         Sport.entries.filter { it in favorites }.forEach { choice ->
             FilterChip(selected = sport == choice, onClick = { onSelect(choice) }, enabled = enabled,
                 label = { Text(stringResource(choice.label)) }, modifier = Modifier.heightIn(min = 48.dp),
@@ -460,14 +409,14 @@ private fun CurrentWorkout(
                 style = MaterialTheme.typography.bodyMedium)
         }
         if (interrupted) Text(stringResource(R.string.recovery_message))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp),
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.page),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Metric(R.string.active_time, duration(activeMillis))
             Metric(R.string.distance, distance(workout.distanceMeters))
             Metric(R.string.current_speed, speed(live?.speedMetersPerSecond?.takeIf { freshFix }))
         }
     }) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
             PrimaryRecordingButton(
                 label = if (live == null) R.string.resume_recording else R.string.pause_recording,
                 onClick = if (live == null) onResume else onPause,
@@ -499,10 +448,10 @@ internal fun WorkoutDetails(workout: Workout, observeTrack: (Long) -> Flow<List<
     val data by remember(workout) {
         observeTrack(workout.id).map { WorkoutInsights(workout, WorkoutReplay(it, workout.imported, workout.usesConstantSpeedReplay)) }
             .flowOn(Dispatchers.Default).onEach { readFailed = false }.catch { readFailed = true }
-    }.collectAsStateWithLifecycle(initialValue = null)
+    }.collectAsStateWithLifecycle(initialValue = if (androidx.compose.ui.platform.LocalInspectionMode.current) Samples.insights else null)
     val overlay = rememberWorkoutOverlay(workout.id, data)
     val track = data?.replay?.track ?: WorkoutTrack(emptyList(), null)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.panel)) {
         WorkoutMap(workout.id, track, readFailed, overlay = overlay, onOpenReplay = onOpenReplay,
             constantSpeedReplay = workout.usesConstantSpeedReplay, header = { canExport ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -556,7 +505,7 @@ internal fun WorkoutDetails(workout: Workout, observeTrack: (Long) -> Flow<List<
 
 @Composable
 internal fun Metric(label: Int, value: String, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
         Text(stringResource(label), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.SemiBold)
@@ -569,7 +518,7 @@ private fun RecordingWarning(warning: Int, dismiss: () -> Unit, openSettings: (I
     val buttonColors = ButtonDefaults.textButtonColors(contentColor = colors.onErrorContainer)
     Surface(color = colors.errorContainer, contentColor = colors.onErrorContainer,
         shape = MaterialTheme.shapes.medium) {
-        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+        Column(Modifier.fillMaxWidth().padding(Spacing.panel)) {
             Text(stringResource(warning), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             if (warning == R.string.location_disabled || warning == R.string.location_required) {
                 TextButton(onClick = { openSettings(warning) }, colors = buttonColors) { Text(stringResource(R.string.settings)) }
@@ -606,3 +555,103 @@ internal fun duration(millis: Long): String {
 
 internal fun workoutDate(millis: Long): String = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
     .withLocale(Locale.FRENCH).withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(millis))
+
+@Composable
+private fun AppNavigation(tab: AppTab, signal: Boolean?, select: (AppTab) -> Unit) {
+    val targetBackdrop = when (signal) {
+        true -> colorResource(R.color.sunflower_gold)
+        false -> colorResource(R.color.prussian_blue)
+        null -> Color.Transparent
+    }
+    var lastSignal by remember { mutableStateOf(false) }
+    LaunchedEffect(signal) {
+        if (signal != null) lastSignal = signal
+    }
+    val backdrop by animateColorAsState(targetBackdrop, animationSpec = tween(220), label = "gps banner color")
+    val navigationShape = RoundedCornerShape(40.dp)
+    val barModifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 16.dp).widthIn(max = 500.dp)
+    val colors = MaterialTheme.colorScheme
+    val dark = useDarkAppearance()
+    val navSize = if (LocalDensity.current.fontScale <= 1.1f) Modifier.height(72.dp) else Modifier
+    Box(Modifier.fillMaxWidth().windowInsetsPadding(
+        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
+        contentAlignment = Alignment.Center) {
+        Column(barModifier.fillMaxWidth().clip(navigationShape).background(backdrop)) {
+            // Keep the locate button under the user's thumb while the GPS badge appears.
+            Box(Modifier.heightIn(min = if (tab == AppTab.MAP) 44.dp else 0.dp),
+                contentAlignment = Alignment.BottomCenter) {
+                androidx.compose.animation.AnimatedVisibility(visible = signal != null,
+                    enter = expandVertically(tween(220)) + fadeIn(tween(150)),
+                    exit = shrinkVertically(tween(180)) + fadeOut(tween(120))) {
+                    GpsSignalBanner(signal ?: lastSignal)
+                }
+            }
+            NavigationBar(
+                modifier = navSize.clip(navigationShape)
+                    .border(1.dp, colors.outlineVariant, navigationShape),
+                windowInsets = WindowInsets(0),
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            ) {
+                AppTab.entries.forEach { item ->
+                    NavigationBarItem(
+                        selected = tab == item,
+                        onClick = { select(item) },
+                        icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                        label = { Text(stringResource(item.label)) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = colors.primaryContainer,
+                            selectedTextColor = colors.primary,
+                            indicatorColor = if (dark) colors.secondaryContainer else colors.onSurface,
+                            unselectedIconColor = colors.onSurfaceVariant,
+                            unselectedTextColor = colors.onSurfaceVariant,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@ComponentPreview
+@Composable
+private fun NavigationPreview() = DesignPreview {
+    AppNavigation(AppTab.MAP, true) {}
+}
+
+@ScreenPreview
+@Composable
+private fun StartRecordingPreview() = DesignPreview {
+    Scaffold(bottomBar = { AppNavigation(AppTab.RECORD, null) {} }) { insets ->
+        RecordingMap(null, { kotlinx.coroutines.flow.flowOf(emptyList()) }, insets, details = {
+            FavoriteSports(Sport.CYCLING, Sport.entries.toSet(), {}, true)
+        }) { StartControls(Sport.CYCLING, {}, {}, true) }
+    }
+}
+
+@ScreenPreview
+@Composable
+private fun RecordingPreview() = DesignPreview {
+    Scaffold(bottomBar = { AppNavigation(AppTab.RECORD, true) {} }) { insets ->
+        CurrentWorkout(Samples.workout.copy(status = WorkoutStatus.RECORDING, finishedAt = null),
+            LiveRecording(1, 0, 0, 900000, 6.0), 900000, true,
+            { kotlinx.coroutines.flow.flowOf(Samples.points) }, insets, {}, {}, {}, {})
+    }
+}
+
+@ScreenPreview
+@Composable
+private fun WorkoutDetailsPreview() = DesignPreview {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(Spacing.page)) {
+        WorkoutDetails(Samples.workout, { kotlinx.coroutines.flow.flowOf(Samples.points) }, {}, {}, {}, false, {}, {})
+    }
+}
+
+@ComponentPreview
+@Composable
+private fun RecordingControlsPreview() = DesignPreview {
+    Column {
+        StartControls(Sport.CYCLING, {}, {}, true)
+        Metric(R.string.distance, "5,4 km")
+        RecordingWarning(R.string.recording_error, {}, {})
+    }
+}

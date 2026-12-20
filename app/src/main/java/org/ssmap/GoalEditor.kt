@@ -32,8 +32,8 @@ internal fun GoalEditor(goal: MonthlyGoal?, current: YearMonth, busy: Boolean, f
     var recurring by rememberSaveable { mutableStateOf(goal?.recurring ?: false) }
     var month by rememberSaveable { mutableStateOf(goal?.month ?: current.plusMonths(1)) }
     ProfileDetail(if (goal == null) R.string.goal_create else R.string.goal_edit, dismiss) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(Spacing.page),
+            verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
             if (goal == null) {
                 Text(stringResource(R.string.goal_start), style = MaterialTheme.typography.titleMedium)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -44,12 +44,12 @@ internal fun GoalEditor(goal: MonthlyGoal?, current: YearMonth, busy: Boolean, f
                 CheckRow(stringResource(R.string.goal_repeat), recurring) { recurring = it }
             } else Caption(if (recurring) stringResource(R.string.goal_future_changes, month.label()) else month.label())
             Text(stringResource(R.string.sport_label), style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                 for (item in listOf(null) + Sport.entries) FilterChip(sport == item, { sport = item },
                     { Text(stringResource(item?.label ?: R.string.dashboard_sports)) })
             }
             Text(stringResource(R.string.dashboard_measure), style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                 for (item in GoalMetric.entries) FilterChip(metric == item, { metric = item },
                     { Text(stringResource(item.label)) })
             }
@@ -70,4 +70,10 @@ internal fun GoalEditor(goal: MonthlyGoal?, current: YearMonth, busy: Boolean, f
             }
         }
     }
+}
+
+@ScreenPreview
+@Composable
+private fun GoalEditorPanelPreview() = DesignPreview {
+    GoalEditor(null, java.time.YearMonth.from(Samples.day), false, false, {}) { _, _, _ -> }
 }

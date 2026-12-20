@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -135,7 +136,7 @@ internal fun ProfilePhotoViewer(photo: ProfilePhoto?, close: () -> Unit, onChang
                 }
                 if (editing) {
                     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                         ProfilePhotoEditor(photo, busy, ::save, { confirmRemove = true })
                     }
                 } else {
@@ -159,7 +160,7 @@ internal fun ProfilePhotoViewer(photo: ProfilePhoto?, close: () -> Unit, onChang
                 }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 message?.let {
-                    Text(stringResource(it), Modifier.padding(8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                    Text(stringResource(it), Modifier.padding(Spacing.gap).semantics { liveRegion = LiveRegionMode.Polite },
                         color = if (it == R.string.profile_photo_exported) MaterialTheme.colorScheme.onSurface
                             else MaterialTheme.colorScheme.error)
                 }
@@ -272,4 +273,16 @@ private fun ProfilePhotoEditor(photo: ProfilePhoto?, busy: Boolean,
     if (source != null) Button(enabled = !busy, onClick = { save(ProfilePhoto(source, ProfileCrop(turns, zoom, x, y))) }) {
         Text(stringResource(R.string.profile_save))
     }
+}
+
+@ScreenPreview
+@Composable
+private fun ProfilePhotoViewerPanelPreview() = DesignPreview {
+    ProfilePhotoViewer(null, {}, {})
+}
+
+@ComponentPreview
+@Composable
+private fun AvatarPreview() = DesignPreview {
+    ProfilePicture(null, Modifier.size(76.dp))
 }

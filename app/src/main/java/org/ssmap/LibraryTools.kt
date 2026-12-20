@@ -118,7 +118,7 @@ private fun LibraryFilters(workouts: Boolean, query: LibraryQuery, dismiss: () -
     AlertDialog(onDismissRequest = dismiss,
         title = { Text(stringResource(R.string.library_filters)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                 if (workouts) {
                     FilterChoice(R.string.sport_label, draft.sport, Sport.entries, { stringResource(it.label) }) {
                         draft = draft.copy(sport = it)
@@ -126,7 +126,7 @@ private fun LibraryFilters(workouts: Boolean, query: LibraryQuery, dismiss: () -
                     FilterChoice(R.string.library_source, draft.imported, listOf(false, true), {
                         stringResource(if (it) R.string.gpx_source else R.string.library_recorded)
                     }) { draft = draft.copy(imported = it) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                         FilterDate(R.string.map_memories_from, draft.from, Modifier.weight(1f)) { draft = draft.copy(from = it) }
                         FilterDate(R.string.map_memories_until, draft.until, Modifier.weight(1f)) { draft = draft.copy(until = it) }
                     }
@@ -137,7 +137,7 @@ private fun LibraryFilters(workouts: Boolean, query: LibraryQuery, dismiss: () -
                     }
                 }
                 Text(stringResource(R.string.distance), style = MaterialTheme.typography.titleSmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                     val keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     OutlinedTextField(draft.minimum, { draft = draft.copy(minimum = it) }, Modifier.weight(1f),
                         label = { Text(stringResource(R.string.library_min)) }, singleLine = true, keyboardOptions = keyboard)
@@ -156,4 +156,16 @@ private fun LibraryFilters(workouts: Boolean, query: LibraryQuery, dismiss: () -
             }
         },
         dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) } })
+}
+
+@ScreenPreview
+@Composable
+private fun LibraryToolsPanelPreview() = DesignPreview {
+    LibraryFilters(true, LibraryQuery(), {}, {})
+}
+
+@ComponentPreview
+@Composable
+private fun LibraryToolbarPreview() = DesignPreview {
+    LibraryTools(ProfileSection.WORKOUTS, remember { LibraryDisplay(null) }, LibraryQuery(), {}, {})
 }

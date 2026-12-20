@@ -155,6 +155,18 @@ internal fun StatisticsDashboard(preferences: SharedPreferences, source: StateFl
                 { focus = it }, openWorkout)
         }
     }
+    DashboardContent(blocks, period, sports, sportLabel, results, history?.isFailure == true,
+        { if (history?.isFailure == true) retry() else attempt++ }, { dialog = it }, { focus = it }, summary)
+}
+
+@Composable
+private fun DashboardContent(
+    blocks: List<DashboardBlock>, period: StatisticsPeriod, sports: Set<Sport>, sportLabel: String,
+    results: Map<StatisticsPeriod, Result<PeriodStatistics>?>, historyFailed: Boolean,
+    retry: () -> Unit, show: (DashboardDialog) -> Unit, select: (DashboardFocus) -> Unit,
+    summary: @Composable (ProfileSection, Set<Sport>) -> Unit,
+) {
+    val regular = blocks.filter { it.family.section == null }
     val empty = results.values.all { result ->
         val stats = result?.getOrNull()
         stats != null && stats.activities.isEmpty() && stats.undatedDistances.isEmpty()
@@ -162,23 +174,23 @@ internal fun StatisticsDashboard(preferences: SharedPreferences, source: StateFl
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (regular.isNotEmpty() || blocks.isEmpty()) FilterButton(periodLabel(period)) { dialog = DashboardDialog.PERIOD }
-                    FilterButton(sportLabel) { dialog = DashboardDialog.SPORTS }
+                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    if (regular.isNotEmpty() || blocks.isEmpty()) FilterButton(periodLabel(period)) { show(DashboardDialog.PERIOD) }
+                    FilterButton(sportLabel) { show(DashboardDialog.SPORTS) }
                 }
-                FilledTonalIconButton(onClick = { dialog = DashboardDialog.EDIT }) {
+                FilledTonalIconButton(onClick = { show(DashboardDialog.EDIT) }) {
                     Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.dashboard_edit))
                 }
             }
         }
         if (blocks.isEmpty()) item {
             Text(stringResource(R.string.dashboard_empty_layout))
-            TextButton(onClick = { dialog = DashboardDialog.EDIT }) { Text(stringResource(R.string.dashboard_add)) }
+            TextButton(onClick = { show(DashboardDialog.EDIT) }) { Text(stringResource(R.string.dashboard_add)) }
         }
-        val failed = history?.isFailure == true || results.values.any { it?.isFailure == true }
+        val failed = historyFailed || results.values.any { it?.isFailure == true }
         if (regular.isNotEmpty() && failed) item {
             Text(stringResource(R.string.dashboard_error))
-            TextButton(onClick = { if (history?.isFailure == true) retry() else attempt++ }) {
+            TextButton(onClick = { retry() }) {
                 Text(stringResource(R.string.dashboard_retry))
             }
         } else if (regular.isNotEmpty() && empty) item {
@@ -195,7 +207,7 @@ internal fun StatisticsDashboard(preferences: SharedPreferences, source: StateFl
             if (failed || empty) return@items
             val stats = results[block.period ?: period]?.getOrNull()
             if (stats == null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 16.dp))
-            else DashboardSection(block, stats) { focus = it }
+            else DashboardSection(block, stats) { select(it) }
         }
     }
 }
@@ -232,7 +244,7 @@ private fun SportSelection(sports: Set<Sport>, dismiss: () -> Unit, apply: (Set<
 @Composable
 internal fun CheckRow(label: String, checked: Boolean, enabled: Boolean = true, change: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, enabled, Role.Checkbox, onValueChange = change),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.panel)) {
         Checkbox(checked, onCheckedChange = null, enabled = enabled)
         Text(label)
     }
@@ -248,7 +260,7 @@ internal fun PeriodSelection(period: StatisticsPeriod?, allowGlobal: Boolean, di
     AlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(R.string.dashboard_period)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                     if (allowGlobal) FilterChip(period == null && !custom, { apply(null) }, { Text(periodLabel(null)) })
                     for (option in relativePeriods.keys) FilterChip(period == option && !custom,
                         { apply(option) }, { Text(periodLabel(option)) })
@@ -266,4 +278,27 @@ internal fun PeriodSelection(period: StatisticsPeriod?, allowGlobal: Boolean, di
                 Text(stringResource(R.string.split_apply))
             }
         }, dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) } })
+}
+
+@ComponentPreview
+@Composable
+private fun StatisticsDashboardPreview() = DesignPreview {
+    Row {
+        FilterButton("Cette semaine") {}
+        FilterButton("Tous les sports") {}
+    }
+}
+
+@Composable
+internal fun DashboardSample() {
+    val period = StatisticsPeriod.Last7Days
+    DashboardContent(listOf(Samples.block, Samples.calendar), period, allSports,
+        stringResource(R.string.dashboard_sports), mapOf(period to Result.success(Samples.stats)),
+        false, {}, {}, {}) { _, _ -> }
+}
+
+@ScreenPreview
+@Composable
+private fun DashboardPreview() = DesignPreview {
+    DashboardSample()
 }

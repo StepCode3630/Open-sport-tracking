@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.ContextWrapper
 import androidx.annotation.ColorRes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -12,9 +14,20 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+
+internal val appTypography = Typography()
+internal val appShapes = Shapes()
+
+internal object Spacing {
+    val small = 4.dp
+    val gap = 8.dp
+    val panel = 12.dp
+    val page = 16.dp
+}
 
 internal fun Context.rgbHex(@ColorRes id: Int) = "%06x".format(getColor(id) and 0xffffff)
 
@@ -22,7 +35,7 @@ internal fun Context.rgbHex(@ColorRes id: Int) = "%06x".format(getColor(id) and 
 internal fun TrackingTheme(content: @Composable () -> Unit) {
     val dark = useDarkAppearance()
     val view = LocalView.current
-    SideEffect {
+    if (!androidx.compose.ui.platform.LocalInspectionMode.current) SideEffect {
         var context = view.context
         while (context is ContextWrapper && context !is Activity) context = context.baseContext
         (context as? Activity)?.window?.let { window ->
@@ -71,5 +84,11 @@ internal fun TrackingTheme(content: @Composable () -> Unit) {
             onErrorContainer = ink, scrim = prussianBlue,
         )
     }
-    MaterialTheme(colorScheme = colors, content = content)
+    MaterialTheme(colorScheme = colors, typography = appTypography, shapes = appShapes, content = content)
+}
+
+@ComponentPreview
+@Composable
+private fun ThemePreview() = DesignPreview {
+    androidx.compose.foundation.layout.Column { DashboardSection(Samples.block, Samples.stats) {} }
 }

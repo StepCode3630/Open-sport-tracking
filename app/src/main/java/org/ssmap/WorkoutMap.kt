@@ -92,6 +92,11 @@ internal fun WorkoutMap(
     analysis: Boolean = false,
     overlay: WorkoutOverlay? = null,
 ) {
+    if (androidx.compose.ui.platform.LocalInspectionMode.current) {
+        WorkoutMapContent(track, trackReadFailed, onOpenReplay, header, constantSpeedReplay, mapInsets,
+            bottomOverlay, analysis, overlay, null, true, false, {}) { PreviewBackdrop() }
+        return
+    }
     val context = LocalContext.current
     val previewPadding = with(LocalDensity.current) { 24.dp.roundToPx() }
     val offlineMaps = (context.applicationContext as TrackingApp).offlineMaps
@@ -198,11 +203,30 @@ internal fun WorkoutMap(
         }
     }
 
+    WorkoutMapContent(track, trackReadFailed, onOpenReplay, header, constantSpeedReplay, mapInsets,
+        bottomOverlay, analysis, overlay, map, showBasemap, follow, onFollow = {
+            if (analysis && follow) centered = false
+            follow = it
+        }) {
+        AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
+        if (overlay != null) map?.let { LandmarkPins(it, overlay, location.takeIf { analysis }, Modifier.matchParentSize()) }
+    }
+}
+
+@Composable
+private fun WorkoutMapContent(
+    track: WorkoutTrack, trackReadFailed: Boolean, onOpenReplay: (() -> Unit)?,
+    header: (@Composable (Boolean) -> Unit)?, constantSpeedReplay: Boolean,
+    mapInsets: PaddingValues, bottomOverlay: Dp, analysis: Boolean, overlay: WorkoutOverlay?,
+    map: MapLibreMap?, showBasemap: Boolean, follow: Boolean, onFollow: (Boolean) -> Unit,
+    background: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
+) {
+    val preview = onOpenReplay != null
+    val live = !preview && !analysis
     Column(Modifier.fillMaxWidth()) {
         header?.invoke(track.position != null && !trackReadFailed)
         Box(if (preview) Modifier.fillMaxWidth().height(232.dp).clip(MaterialTheme.shapes.large) else Modifier.fillMaxSize()) {
-            AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
-            if (overlay != null) map?.let { LandmarkPins(it, overlay, location.takeIf { analysis }, Modifier.matchParentSize()) }
+            background()
             val warning = when {
                 trackReadFailed -> R.string.live_map_track_unavailable
                 preview && track.segments.isEmpty() -> R.string.replay_not_enough_points
@@ -216,7 +240,7 @@ internal fun WorkoutMap(
                 }
                 if (warning != null) {
                     Surface(shape = MaterialTheme.shapes.small, modifier = Modifier.align(Alignment.TopStart)
-                        .padding(8.dp).then(if (overlay == null) Modifier else Modifier.fillMaxWidth(.55f))) {
+                        .padding(Spacing.gap).then(if (overlay == null) Modifier else Modifier.fillMaxWidth(.55f))) {
                         Text(stringResource(warning), modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                             style = MaterialTheme.typography.bodySmall)
                     }
@@ -224,7 +248,7 @@ internal fun WorkoutMap(
                 if (onOpenReplay != null && track.segments.isNotEmpty() && !trackReadFailed) {
                     Surface(
                         onClick = onOpenReplay,
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp).size(48.dp),
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.panel).size(48.dp),
                         shape = CircleShape, shadowElevation = 4.dp,
                         color = colorResource(R.color.sunflower_gold),
                     ) {
@@ -238,19 +262,18 @@ internal fun WorkoutMap(
                 if (analysis) {
                     FilledTonalButton(
                         onClick = {
-                            if (follow) centered = false
-                            follow = !follow
+                            onFollow(!follow)
                         },
-                        enabled = follow || location != null,
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
+                        enabled = follow || track.position != null,
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.gap),
                     ) {
                         if (follow) ActionLabel(R.drawable.ic_tab_map, R.string.analysis_overview)
                         else ActionLabel(R.drawable.ic_locate, R.string.analysis_follow)
                     }
                 }
-                if (live && !follow && location != null) {
-                    MapIconButton(R.drawable.ic_locate, R.string.live_map_recenter, { follow = true },
-                        Modifier.align(Alignment.BottomEnd).padding(8.dp), floating = true)
+                if (live && !follow && track.position != null) {
+                    MapIconButton(R.drawable.ic_locate, R.string.live_map_recenter, { onFollow(true) },
+                        Modifier.align(Alignment.BottomEnd).padding(Spacing.gap), floating = true)
                 }
             }
         }
@@ -302,3 +325,9 @@ internal fun List<TrackPoint>.toWorkoutTrack(imported: Boolean = false): Workout
 
 internal fun TrackPoint.connectsTo(next: TrackPoint, imported: Boolean): Boolean =
     segment == next.segment && (imported || next.activeMillis - activeMillis <= MAX_GPS_GAP_MILLIS)
+
+@ComponentPreview
+@Composable
+private fun WorkoutMapPreview() = DesignPreview {
+    WorkoutMap(1, Samples.replay.track, false, onOpenReplay = {}, overlay = rememberWorkoutOverlay(1, Samples.insights))
+}

@@ -168,19 +168,24 @@ internal fun ProfileGoals(store: MonthlyGoalStore, workouts: List<Workout>, open
         for (row in rows) GoalRow(row, ::select)
         return
     }
+    GoalList(goals, current, ::select) { action = GoalAction.CREATE }
+}
+
+@Composable
+private fun GoalList(goals: List<GoalProgress>, current: YearMonth, select: (GoalProgress) -> Unit, create: () -> Unit) {
     val grouped = goals.groupBy { it.goal.month }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
         item {
             ProgressHeading(stringResource(R.string.dashboard_series, stringResource(R.string.dashboard_current), current.label())) {
-                FilledTonalIconButton(onClick = { action = GoalAction.CREATE }) {
+                FilledTonalIconButton(onClick = create) {
                     Icon(painterResource(R.drawable.ic_add), stringResource(R.string.goal_create))
                 }
             }
             if (current !in grouped) Caption(stringResource(R.string.goals_none_current))
-            if (goals.isEmpty()) TextButton(onClick = { action = GoalAction.CREATE }) { Text(stringResource(R.string.goal_create)) }
+            if (goals.isEmpty()) TextButton(onClick = create) { Text(stringResource(R.string.goal_create)) }
         }
         fun LazyListScope.rows(month: YearMonth) {
-            items(grouped[month].orEmpty(), key = { it.goal.key }) { row -> GoalRow(row, ::select) }
+            items(grouped[month].orEmpty(), key = { it.goal.key }) { row -> GoalRow(row, select) }
         }
         rows(current)
         for ((heading, months) in listOf(
@@ -216,7 +221,7 @@ private fun GoalRow(row: GoalProgress, open: ((GoalProgress) -> Unit)? = null, m
     }
     if (open != null) HorizontalDivider()
     Row(Modifier.fillMaxWidth().then(link).padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (month) Caption(goal.month.label())
             Text(stringResource(R.string.dashboard_series, stringResource(target.metric.label),
@@ -292,4 +297,21 @@ private fun GoalDetail(row: GoalProgress, goals: List<GoalProgress>, current: Ye
             }
         }
     }
+}
+
+@ComponentPreview
+@Composable
+private fun ProfileGoalsPreview() = DesignPreview {
+    val goal = MonthlyGoal("ride", java.time.YearMonth.from(Samples.day),
+        GoalTarget(GoalMetric.DISTANCE, 100000.0, Sport.CYCLING), true)
+    GoalRow(GoalProgress(goal, 54000.0), open = {}, month = true)
+}
+
+@ScreenPreview
+@Composable
+private fun GoalsPreview() = DesignPreview {
+    val month = YearMonth.from(Samples.day)
+    val ride = MonthlyGoal("ride", month, GoalTarget(GoalMetric.DISTANCE, 100000.0, Sport.CYCLING), true)
+    GoalList(listOf(GoalProgress(ride, 54000.0), GoalProgress(ride.copy(month = month.minusMonths(1)), 105000.0)),
+        month, {}, {})
 }

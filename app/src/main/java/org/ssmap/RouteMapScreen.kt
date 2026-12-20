@@ -61,7 +61,7 @@ import org.maplibre.android.offline.OfflineRegion
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RouteMapScreen(
-    mapView: MapView,
+    mapView: MapView?,
     map: MapLibreMap?,
     insets: PaddingValues,
     mapReady: Boolean,
@@ -108,7 +108,7 @@ internal fun RouteMapScreen(
             else -> planner.close()
         }
     }
-    FrameMapViewport(mapView, insets, topControls = toolbarOffset, bottomControls = panelOffset + 8.dp)
+    if (mapView != null) FrameMapViewport(mapView, insets, topControls = toolbarOffset, bottomControls = panelOffset + 8.dp)
     val direction = LocalLayoutDirection.current
     val density = LocalDensity.current
     LaunchedEffect(mapReady, frameRequest, panelHeight, toolbarHeight, insets, panelVisible) {
@@ -125,11 +125,11 @@ internal fun RouteMapScreen(
         }
     }
     Box(Modifier.fillMaxSize()) {
-        AndroidView(factory = { mapView }, modifier = Modifier.matchParentSize())
-        BoxWithConstraints(Modifier.matchParentSize().padding(insets).consumeWindowInsets(insets).imePadding().padding(12.dp)) {
+        if (mapView == null) PreviewBackdrop() else AndroidView(factory = { mapView }, modifier = Modifier.matchParentSize())
+        BoxWithConstraints(Modifier.matchParentSize().padding(insets).consumeWindowInsets(insets).imePadding().padding(Spacing.panel)) {
             val panelMaxHeight = maxHeight * 0.56f
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = 500.dp).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                 PlaceSearchBar(
                     onSelect = onVisitPlace, onToolbarHeight = { toolbarHeight = it }, openForEndpoint = endpointSearch,
                     onDismiss = { if (endpointSearch) planner.cancelPicking() },
@@ -159,8 +159,8 @@ internal fun RouteMapScreen(
                 val status = message ?: downloads.message
                 if (mapError || status != null || downloads.downloading) {
                     Surface(shape = MaterialTheme.shapes.medium, shadowElevation = 2.dp) {
-                        Column(Modifier.heightIn(max = 144.dp).verticalScroll(rememberScrollState()).padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(Modifier.heightIn(max = 144.dp).verticalScroll(rememberScrollState()).padding(Spacing.panel),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                             if (mapError) {
                                 Text(stringResource(R.string.offline_map_unavailable), style = MaterialTheme.typography.bodySmall)
                                 TextButton(onClick = onRetryMap, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -185,7 +185,7 @@ internal fun RouteMapScreen(
             Column(
                 Modifier.align(Alignment.BottomCenter).widthIn(max = 500.dp).fillMaxWidth(),
                 horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(Spacing.gap),
             ) {
                 MapCompass(map)
                 if (canFrameGpx) {
@@ -199,7 +199,7 @@ internal fun RouteMapScreen(
                     if (planner.gpx != null && !gpxExpanded) {
                         Surface(onClick = onShowGpx, modifier = modifier, shape = MaterialTheme.shapes.large,
                             shadowElevation = 4.dp) {
-                            Text(stringResource(R.string.gpx_details), Modifier.padding(16.dp))
+                            Text(stringResource(R.string.gpx_details), Modifier.padding(Spacing.page))
                         }
                     } else {
                         ItineraryPanel(planner, modifier, onCollapseGpx, onRemoveGpx, readingRoute)
@@ -263,4 +263,16 @@ internal fun RouteMapScreen(
             },
         )
     }
+}
+
+@ScreenPreview
+@Composable
+private fun RouteMapScreenPreview() = DesignPreview {
+    RouteMapScreen(mapView = null, map = null, insets = PaddingValues(0.dp), mapReady = true,
+        canFrameGpx = false, onFrameGpx = {}, gpxAvailable = false, gpxExpanded = false,
+        onShowGpx = {}, onCollapseGpx = {}, onRemoveGpx = {}, readingRoute = false,
+        message = null, mapError = false, downloads = OfflineMapsState(), onOpenGpx = {},
+        onMemories = {}, preset = MapPreset.entries.first(), onSelectPreset = {}, focus = MapFocus.FREE,
+        searching = false, onLocate = {}, onDownload = {}, onRetryMap = {}, onViewRegion = {},
+        onDeleteRegion = {}, planner = previewPlanner(), frameRequest = 0, onFrameItinerary = {}, onVisitPlace = {})
 }

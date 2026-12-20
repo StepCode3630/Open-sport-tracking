@@ -163,9 +163,9 @@ internal fun MapMemoryDetails(memories: List<WorkoutMemory>, workouts: Map<Long,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.map_memories)) },
         text = {
-            LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(Spacing.panel)) {
                 items(memories, key = { it.id }) { memory ->
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                         workouts[memory.workoutId]?.let { Text(workoutLabel(it), style = MaterialTheme.typography.titleSmall) }
                         if (memory.category.isNotBlank()) Text(memory.category, style = MaterialTheme.typography.labelMedium)
                         if (memory.hasPhoto) MemoryPhoto(memory.id, Modifier.fillMaxWidth().height(200.dp))
@@ -176,4 +176,17 @@ internal fun MapMemoryDetails(memories: List<WorkoutMemory>, workouts: Map<Long,
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dismiss)) } },
     )
+}
+
+@ScreenPreview
+@Composable
+private fun MapMemoriesDialogPanelPreview() = DesignPreview {
+    MapMemoryDetails(listOf(Samples.memory), mapOf(1L to Samples.workout)) {}
+}
+
+@ScreenPreview
+@Composable
+private fun MemoryFiltersPreview() = DesignPreview {
+    val data = MapMemoryData(listOf(Samples.memory), mapOf(1L to Samples.workout))
+    MapMemoryDialog(data, null, true, {}, {}) { _, _ -> }
 }

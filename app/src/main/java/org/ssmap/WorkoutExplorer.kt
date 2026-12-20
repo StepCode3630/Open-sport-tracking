@@ -68,7 +68,7 @@ internal fun WorkoutExplorer(
                     }
                     val panel: @Composable (Modifier) -> Unit = { modifier ->
                         Column(modifier.verticalScroll(rememberScrollState()).padding(if (short) 6.dp else 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                             if (selection == null) {
                                 Text(stringResource(R.string.analysis_gap, duration(target?.roundToLong() ?: 0L)))
                             } else {
@@ -107,6 +107,20 @@ internal fun WorkoutExplorer(
                     }
                 }
             }
+        }
+    }
+}
+
+@ScreenPreview
+@Composable
+private fun WorkoutExplorerPreview() = DesignPreview {
+    val overlay = checkNotNull(rememberWorkoutOverlay(1, Samples.insights))
+    val position = 300000.0
+    val selection = Samples.replay.selectionAt(position, true)
+    WorkoutExplorer(overlay, selection, position, {}, {}) { height ->
+        for (altitude in listOf(true, false)) {
+            WorkoutChart(Samples.replay, Samples.workout.activeMillis, altitude, null, false,
+                position, selection, height, { _, _, _, _ -> }, {})
         }
     }
 }

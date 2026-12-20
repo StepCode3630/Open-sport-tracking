@@ -68,16 +68,16 @@ internal enum class SummaryMetric(val label: Int, val short: Int = label) {
     }
 }
 
-internal class LibraryDisplay(private val preferences: SharedPreferences) {
+internal class LibraryDisplay(private val preferences: SharedPreferences?) {
     private val modes = mutableStateMapOf<ProfileSection, LibraryMode>()
     val metrics = mutableStateMapOf<Sport, List<SummaryMetric>>()
 
     init {
         for (section in listOf(ProfileSection.WORKOUTS, ProfileSection.ROUTES)) {
-            modes[section] = LibraryMode.restore(preferences.getString("display-${section.name}", null))
+            modes[section] = LibraryMode.restore(preferences?.getString("display-${section.name}", null))
         }
         for (sport in Sport.entries) {
-            metrics[sport] = SummaryMetric.restore(preferences.getStringSet("summary-${sport.name}", null))
+            metrics[sport] = SummaryMetric.restore(preferences?.getStringSet("summary-${sport.name}", null))
         }
     }
 
@@ -85,12 +85,12 @@ internal class LibraryDisplay(private val preferences: SharedPreferences) {
 
     fun select(section: ProfileSection, mode: LibraryMode) {
         modes[section] = mode
-        preferences.edit { putString("display-${section.name}", mode.name) }
+        preferences?.edit { putString("display-${section.name}", mode.name) }
     }
 
     fun save(selection: Map<Sport, List<SummaryMetric>>) {
         metrics.putAll(selection)
-        preferences.edit {
+        preferences?.edit {
             selection.forEach { (sport, values) -> putStringSet("summary-${sport.name}", values.map { it.name }.toSet()) }
         }
     }
@@ -158,4 +158,10 @@ private fun SummaryEditor(display: LibraryDisplay, dismiss: () -> Unit) {
         },
         confirmButton = { TextButton(onClick = { display.save(draft); dismiss() }) { Text(stringResource(R.string.profile_save)) } },
         dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) } })
+}
+
+@ScreenPreview
+@Composable
+private fun LibraryMetricsPreview() = DesignPreview {
+    SummaryEditor(remember { LibraryDisplay(null) }) {}
 }

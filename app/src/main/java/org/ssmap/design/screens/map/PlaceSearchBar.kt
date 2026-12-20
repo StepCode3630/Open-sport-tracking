@@ -42,9 +42,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathMeasure
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.colorResource
@@ -87,6 +86,7 @@ internal fun PlaceSearchContent(
                             placeholder = { Text(stringResource(R.string.place_query)) },
                             shape = CircleShape,
                             colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = if (pending) MaterialTheme.colorScheme.outline else Color.Unspecified,
                                 focusedContainerColor = MaterialTheme.colorScheme.surface,
                                 unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                             ),
@@ -138,26 +138,31 @@ private fun Modifier.searchLoadingBorder(): Modifier {
     val progress by rememberInfiniteTransition(label = "search loading").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1200, easing = LinearEasing)),
+        animationSpec = infiniteRepeatable(tween(1450, easing = LinearEasing)),
         label = "border position",
     )
     return semantics {
         stateDescription = loading
         liveRegion = LiveRegionMode.Polite
     }.drawWithCache {
-        val strokeWidth = 2.dp.toPx()
-        val inset = strokeWidth / 2
+        val inset = 1.5.dp.toPx()
         val radius = (size.minDimension / 2 - inset).coerceAtLeast(0f)
         val outline = Path().apply {
             addRoundRect(RoundRect(Rect(inset, inset, size.width - inset, size.height - inset), CornerRadius(radius)))
         }
-        val length = PathMeasure().apply { setPath(outline, false) }.length
-        val intervals = floatArrayOf(length * 0.1f, length * 0.9f)
+        val measure = PathMeasure().apply { setPath(outline, true) }
+        val length = measure.length
+        val trail = length * 0.1f
+        val steps = (trail / 0.5.dp.toPx()).toInt().coerceAtLeast(1)
         onDrawWithContent {
             drawContent()
-            if (length > 0f) {
-                drawPath(outline, gold, style = Stroke(strokeWidth,
-                    pathEffect = PathEffect.dashPathEffect(intervals, (1f - progress) * length)))
+            if (length <= 0f) return@onDrawWithContent
+            val head = progress * length
+            for (step in 1..steps) {
+                val fraction = step.toFloat() / steps
+                val distance = (head - trail * (1f - fraction) + length) % length
+                drawCircle(gold, radius = inset * (0.5f + 0.5f * fraction),
+                    center = measure.getPosition(distance), alpha = fraction * fraction)
             }
         }
     }

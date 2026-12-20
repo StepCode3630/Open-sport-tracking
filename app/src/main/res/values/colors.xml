@@ -1,7 +1,7 @@
 <resources>
-    <color name="wisteria_blue">#98A6D4</color>
-    <color name="prussian_blue">#142339</color>
-    <color name="sunflower_gold">#E5B02B</color>
-    <color name="strawberry_red">#E83C3C</color>
-    <color name="platinum">#EFEFEF</color>
+    <color name="wisteria_blue">#3993DD</color>
+    <color name="prussian_blue">#0F0F2A</color>
+    <color name="sunflower_gold">#FFD400</color>
+    <color name="strawberry_red">#FF4225</color>
+    <color name="platinum">#EADEDA</color>
 </resources>

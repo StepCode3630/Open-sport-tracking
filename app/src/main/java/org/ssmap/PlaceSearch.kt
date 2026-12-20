@@ -93,7 +93,7 @@ internal fun PlaceSearchBar(
     var query by rememberSaveable { mutableStateOf("") }
     val term = placeSearchTerm(query)
     var results by remember(term) { mutableStateOf<List<MapPlace>?>(null) }
-    var pending by remember(term) { mutableStateOf(false) }
+    var requestInFlight by remember(term) { mutableStateOf(false) }
     var failed by remember(term) { mutableStateOf(false) }
     var submissions by remember(term) { mutableIntStateOf(0) }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -111,13 +111,13 @@ internal fun PlaceSearchBar(
 
     fun submit() {
         keyboard?.hide()
-        if (term != null && !pending) submissions++
+        if (term != null && !requestInFlight) submissions++
     }
 
     LaunchedEffect(term, submissions) {
         if (term == null) return@LaunchedEffect
         if (submissions == 0) delay(350)
-        pending = true
+        requestInFlight = true
         failed = false
         try {
             results = searchPlaces(term)
@@ -128,9 +128,10 @@ internal fun PlaceSearchBar(
         } catch (_: RuntimeException) {
             failed = true
         }
-        pending = false
+        requestInFlight = false
     }
     BackHandler(enabled = expanded) { close() }
+    val pending = requestInFlight || (term != null && results == null && !failed)
     PlaceSearchContent(query, expanded, pending, results, failed,
         { query = it.take(150) }, { expanded = true }, ::submit,
         ::close, onSelect, onToolbarHeight, tools)

@@ -92,7 +92,7 @@ The **+** button in **Itinéraires** saves a GPX for following. Tap the saved ro
 
 The last opened GPX is stored on the phone. **Retirer de la carte** removes the displayed route and clears any matching temporary copy. The source GPX and saved itineraries are kept. Downloaded areas can be removed from **Cartes hors ligne**. The basemap uses MapLibre with OpenFreeMap tiles derived from OpenStreetMap. [Map data and attribution](https://openfreemap.org/quick_start/) · [Offline download terms](https://openfreemap.org/tos/)
 
-In **Carte**, submit a city or address to **Rechercher un lieu** and select a result to center the map. Searches require internet access. Only the entered text is sent to the [Photon search service](https://github.com/komoot/photon#demo-server).
+In **Carte**, tap **Rechercher un lieu** and enter a city or address. From three characters onward, a short pause in typing sends the current text to the [Photon search service](https://github.com/komoot/photon#demo-server). The keyboard search key hides the keyboard and searches immediately with the same minimum length. Select a result to center the map. Searches require internet access.
 
 To plan a route, select a place, open **Itinéraire**, and choose a GPS location, a search result, or a point on the map for either endpoint. Use **Inverser les points** to swap them and choose **Vélo** or **À pied** before calculating. Online calculation sends the two coordinates to the [FOSSGIS routing service](https://routing.openstreetmap.de/about.html). A saved route can be reopened from **Profil → Itinéraires** and followed by GPS without a new calculation. Download the relevant map area to see the basemap offline.
 

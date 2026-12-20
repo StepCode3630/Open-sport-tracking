@@ -48,7 +48,7 @@ import org.ssmap.design.theme.Spacing
 
 @Composable
 internal fun PlaceSearchContent(
-    query: String, expanded: Boolean, pending: Boolean, results: List<MapPlace>?, failed: Boolean, canSubmit: Boolean,
+    query: String, expanded: Boolean, pending: Boolean, results: List<MapPlace>?, failed: Boolean,
     update: (String) -> Unit, expand: () -> Unit, submit: () -> Unit, close: () -> Unit,
     onSelect: (MapPlace) -> Unit, onToolbarHeight: (Int) -> Unit, tools: @Composable () -> Unit,
 ) {
@@ -67,7 +67,6 @@ internal fun PlaceSearchContent(
                             onValueChange = update,
                             modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true)
                                 .requiredWidth(fieldWidth).focusRequester(focus),
-                            readOnly = pending,
                             singleLine = true,
                             placeholder = { Text(stringResource(R.string.place_query)) },
                             shape = CircleShape,
@@ -76,9 +75,6 @@ internal fun PlaceSearchContent(
                                 unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                             ),
                             leadingIcon = {
-                                MapIconButton(R.drawable.ic_map_search, R.string.place_search_submit, submit, enabled = canSubmit)
-                            },
-                            trailingIcon = {
                                 MapIconButton(R.drawable.ic_arrow_back, R.string.dismiss, close)
                             },
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -123,7 +119,7 @@ internal fun PlaceSearchContent(
 @ComponentPreview
 @Composable
 private fun PlaceSearchPreview() = DesignPreview {
-    PlaceSearchContent("", false, false, null, false, false, {}, {}, {}, {}, {}, {}) {
+    PlaceSearchContent("", false, false, null, false, {}, {}, {}, {}, {}, {}) {
         MapIconButton(R.drawable.ic_map_tools, R.string.map_tools, {})
     }
 }

@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -12,11 +13,14 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 import org.ssmap.design.screens.map.PlaceSearchContent
@@ -34,14 +38,28 @@ internal data class MapPlace(
 
 private val searchClient = OkHttpClient.Builder().callTimeout(12, TimeUnit.SECONDS).build()
 
-private suspend fun searchPlaces(query: String): List<MapPlace> = withContext(Dispatchers.IO) {
+internal fun placeSearchTerm(query: String): String? = query.trim().takeIf { it.length >= 3 }
+
+private suspend fun searchPlaces(query: String): List<MapPlace> = suspendCancellableCoroutine { continuation ->
     val url = "https://photon.komoot.io/api/".toHttpUrl().newBuilder()
         .addQueryParameter("q", query).addQueryParameter("limit", "6").addQueryParameter("lang", "fr").build()
     val request = Request.Builder().url(url).header("User-Agent", "OpenSportTracking (org.ssmap)").build()
-    searchClient.newCall(request).execute().use { response ->
-        if (!response.isSuccessful) throw IOException("Place search failed")
-        parsePlaces(response.peekBody(256 * 1024).string())
-    }
+    val call = searchClient.newCall(request)
+    continuation.invokeOnCancellation { call.cancel() }
+    call.enqueue(object : Callback {
+        override fun onFailure(call: Call, e: IOException) {
+            continuation.resumeWith(Result.failure(e))
+        }
+
+        override fun onResponse(call: Call, response: Response) {
+            continuation.resumeWith(runCatching {
+                response.use {
+                    if (!it.isSuccessful) throw IOException("Place search failed")
+                    parsePlaces(it.peekBody(256 * 1024).string())
+                }
+            })
+        }
+    })
 }
 
 internal fun parsePlaces(json: String): List<MapPlace> = FeatureCollection.fromJson(json).features().orEmpty().mapNotNull { feature ->
@@ -73,19 +91,17 @@ internal fun PlaceSearchBar(
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
-    var results by remember { mutableStateOf<List<MapPlace>?>(null) }
-    var submitted by remember { mutableStateOf<String?>(null) }
-    var failed by remember { mutableStateOf(false) }
+    val term = placeSearchTerm(query)
+    var results by remember(term) { mutableStateOf<List<MapPlace>?>(null) }
+    var pending by remember(term) { mutableStateOf(false) }
+    var failed by remember(term) { mutableStateOf(false) }
+    var submissions by remember(term) { mutableIntStateOf(0) }
     val keyboard = LocalSoftwareKeyboardController.current
-    val canSubmit = submitted == null && query.trim().length >= 2
 
     fun close() {
         keyboard?.hide()
         expanded = false
         query = ""
-        submitted = null
-        results = null
-        failed = false
         onDismiss()
     }
 
@@ -94,15 +110,15 @@ internal fun PlaceSearchBar(
     }
 
     fun submit() {
-        if (!canSubmit) return
         keyboard?.hide()
-        results = null
-        failed = false
-        submitted = query.trim()
+        if (term != null && !pending) submissions++
     }
 
-    LaunchedEffect(submitted) {
-        val term = submitted ?: return@LaunchedEffect
+    LaunchedEffect(term, submissions) {
+        if (term == null) return@LaunchedEffect
+        if (submissions == 0) delay(350)
+        pending = true
+        failed = false
         try {
             results = searchPlaces(term)
         } catch (error: CancellationException) {
@@ -112,10 +128,10 @@ internal fun PlaceSearchBar(
         } catch (_: RuntimeException) {
             failed = true
         }
-        submitted = null
+        pending = false
     }
     BackHandler(enabled = expanded) { close() }
-    PlaceSearchContent(query, expanded, submitted != null, results, failed, canSubmit,
-        { query = it.take(150); results = null; failed = false }, { expanded = true }, ::submit,
+    PlaceSearchContent(query, expanded, pending, results, failed,
+        { query = it.take(150) }, { expanded = true }, ::submit,
         ::close, onSelect, onToolbarHeight, tools)
 }

@@ -5,6 +5,14 @@ import org.junit.Test
 
 class PlaceSearchTest {
     @Test
+    fun requiresThreeCharactersAfterTrimmingForPlaceSearch() {
+        assertEquals(null, placeSearchTerm("   "))
+        assertEquals(null, placeSearchTerm(" La "))
+        assertEquals("Lau", placeSearchTerm(" Lau "))
+        assertEquals("Rue de Bourg", placeSearchTerm("Rue de Bourg"))
+    }
+
+    @Test
     fun distinguishesPlacesAndAddressesAndRejectsInvalidPoints() {
         val results = parsePlaces("""{
           "type":"FeatureCollection","features":[

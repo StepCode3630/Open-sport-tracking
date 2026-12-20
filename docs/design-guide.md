@@ -1,27 +1,10 @@
 # Editing the Android interface
 
-Open the repository root in Android Studio, sync Gradle, select the app's debug variant and build once. Open [ProfileLibrary.kt](../app/src/main/java/org/ssmap/ProfileLibrary.kt) in **Split** mode. Find `WorkoutCardPreview`, then jump to `LibraryCard` in the same file. Change the padding around the title and refresh the preview. Check the collapsed and expanded versions before keeping the change.
+Open the repository root in Android Studio, sync Gradle, select the app's debug variant and build once. In the Project view, open [design/](../app/src/main/java/org/ssmap/design/README.md) under `app/src/main/java/org/ssmap/`. The folder index links to every screen, shared component and theme file.
 
-Edit the composable called by the preview. Changes inside a function ending in `Preview` or in [DesignPreview.kt](../app/src/main/java/org/ssmap/DesignPreview.kt) only affect examples. The preview annotations request French, light and dark variants at 390 dp and a 320 dp variant with 150% text. Search for `@ScreenPreview` or `@ComponentPreview` to find the whole collection.
+Use **Navigate → File** to open [ActivityCard.kt](../app/src/main/java/org/ssmap/design/screens/profile/ActivityCard.kt) in **Split** mode. Change the title padding in `LibraryCard`, refresh and check both collapsed and expanded cards. The layout renders in the app and the examples. Edits inside preview functions only affect the examples.
 
-## Where to edit
-
-Use **Navigate → File** with these names under [org/ssmap](../app/src/main/java/org/ssmap/).
-
-| Area | Files and entry points |
-| --- | --- |
-| Shared style | [colors.xml](../app/src/main/res/values/colors.xml) for the palette, [TrackingTheme.kt](../app/src/main/java/org/ssmap/TrackingTheme.kt) for roles, typography, shapes and spacing |
-| Bottom navigation, recording, workout detail | [TrackerScreen.kt](../app/src/main/java/org/ssmap/TrackerScreen.kt) · AppNavigation, RecordingMap, StartControls, CurrentWorkout, WorkoutDetails |
-| Sport selection | SportPicker.kt |
-| Map, search, directions, GPS and compass | RouteMapScreen.kt, PlaceSearch.kt, ItineraryPanel.kt, MapViewport.kt |
-| Profile home, tabs, settings, identity and photo | [ProfileNavigation.kt](../app/src/main/java/org/ssmap/ProfileNavigation.kt) · ProfileTop, ProfileHeader, ProfileTabs, ProfileEditor. Also ProfileIdentity.kt and ProfilePhotoViewer.kt |
-| Workouts, itineraries and favorites | ProfileLibrary.kt · LibraryCard. LibraryTools.kt, LibraryDisplay.kt and LibraryMap.kt cover filters, metrics and traces. ProfileScreen.kt shows retention controls |
-| Dashboard | StatisticsDashboard.kt · DashboardContent. DashboardCharts.kt, DashboardAnalysis.kt, DashboardEditor.kt and ActivityCalendar.kt cover the blocks |
-| Goals and records | ProfileGoals.kt, GoalEditor.kt, ProfileRecords.kt and ProfileTargets.kt |
-| Workout analysis | WorkoutStatistics.kt, WorkoutBreakdown.kt, WorkoutExplorer.kt, WorkoutMap.kt and WorkoutOverlay.kt |
-| Memories | MemoryGallery.kt, MemoryEditor.kt, MemoryTrack.kt and MapMemoriesDialog.kt |
-| Replay | ReplayActivity.kt · ReplayHeader, ReplayPanel and PlaybackButtons. ReplayOptions.kt and ReplayTimeline.kt cover metrics and playback |
-| Video | VideoEditor.kt and VideoPreview.kt |
+Search for `@ScreenPreview` or `@ComponentPreview` to find all previews. [DesignPreview.kt](../app/src/main/java/org/ssmap/design/preview/DesignPreview.kt) requests French, light and dark variants at 390 dp and a 320 dp variant with 150% text.
 
 ## Local and shared changes
 
@@ -31,6 +14,6 @@ Keep the inputs, callbacks, semantics and French resources intact when changing 
 
 ## Preview boundaries
 
-Previews use synthetic data. Actions can be inert. Some examples isolate one state of a screen. The preview gallery does not connect to a workout database. MapLibre, the replay WebView and video playback use stand-ins. Check positioning, gestures, keyboard, system bars, live data and native rendering in the running app before shipping.
+Previews use synthetic data. Actions can be inert. Some examples isolate one state of a screen. The preview gallery uses placeholders for stored photos, MapLibre, the replay WebView and video playback. Check positioning, gestures, keyboard, system bars, live data and native rendering in the running app before shipping.
 
 If Split is empty, check the debug variant, sync Gradle, rebuild and refresh. Run the [Android checks](../AGENTS.md#development-and-testing) after editing. Compilation checks the preview code but cannot verify the Android Studio renderer.

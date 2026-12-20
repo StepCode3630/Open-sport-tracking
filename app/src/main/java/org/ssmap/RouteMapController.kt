@@ -1,9 +1,9 @@
 package org.ssmap
 
-import android.content.Context
 import android.Manifest
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.RectF
@@ -23,12 +23,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.edit
 import androidx.core.os.BundleCompat
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -37,6 +39,9 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -49,10 +54,9 @@ import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
 import org.maplibre.geojson.Point
+import org.ssmap.design.screens.map.ItineraryPanelState
+import org.ssmap.design.screens.map.RouteMapScreen
 import org.xmlpull.v1.XmlPullParserException
-import java.io.File
-import java.io.FileNotFoundException
-import java.io.IOException
 
 internal enum class MapFocus(val action: Int) {
     FREE(R.string.route_map_locate), LOCATE(R.string.route_map_follow), FOLLOW(R.string.route_map_suspend);
@@ -217,8 +221,11 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
             }
         }
         RouteMapScreen(
-            mapView = view,
-            map = map,
+            background = { top, bottom ->
+                FrameMapViewport(view, insets, topControls = top, bottomControls = bottom)
+                AndroidView(factory = { view }, modifier = Modifier.matchParentSize())
+            },
+            compass = { MapCompass(map) },
             insets = insets,
             mapReady = mapReady,
             canFrameGpx = mapReady && planner.gpx != null,
@@ -229,9 +236,11 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
             onCollapseGpx = { gpxExpanded = false },
             onRemoveGpx = ::removeGpx,
             readingRoute = readingRoute,
-            message = message,
+            message = message ?: downloads.message,
             mapError = mapError,
-            downloads = downloads,
+            regionIds = downloads.regions.map { it.id },
+            downloading = downloads.downloading,
+            downloadProgress = downloads.progress,
             onOpenGpx = { openGpx.launch(arrayOf("*/*")) },
             onMemories = { showMemories = true },
             preset = preset,
@@ -250,9 +259,14 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
             },
             onDownload = ::downloadViewport,
             onRetryMap = ::loadStyle,
-            onViewRegion = { region -> region.definition.bounds?.let(::showBounds) },
-            onDeleteRegion = maps::delete,
-            planner = planner,
+            onViewRegion = { id -> downloads.regions.find { it.id == id }?.definition?.bounds?.let(::showBounds) },
+            onDeleteRegion = { id -> downloads.regions.find { it.id == id }?.let(maps::delete) },
+            planner = with(planner) {
+                ItineraryPanelState(preview, gpx, draft, selected, picker, loading, saving,
+                    following, this.message, isOpen, if (draft != null || selected != null) distanceToPlace() else null,
+                    ::cancelPicking, ::close, ::follow, ::stopFollowing,
+                    ::save, ::edit, ::swap, ::calculate, ::start, ::selectProfile, ::changeEndpoint, ::pick)
+            },
             frameRequest = frameRequest,
             onFrameItinerary = ::frameItinerary,
             onVisitPlace = { place ->

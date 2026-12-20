@@ -3,6 +3,7 @@ package org.ssmap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.ssmap.design.screens.workout.gradeNumber
 
 class WorkoutAnalysisTest {
     private fun fix(meters: Int, seconds: Int, height: Double? = null, segment: Int = 0) = TrackPoint(

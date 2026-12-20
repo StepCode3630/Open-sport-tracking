@@ -2,6 +2,12 @@
 
 Read the [execution plan](docs/replay-plan.md), [product decisions](docs/product-context.md#video-and-memories-beyond-the-prototype) and [export checks](docs/replay-video.md) on resume. Check `git status --short --branch`, recent history, staged and unstaged diffs, new files and test evidence before restarting work. The lead maintains this log on assignment, decisions, interruptions, verification and checkpoints. Use stable task IDs and resume the first unmet dependency.
 
+## Compose design workspace · 2026-12-20
+
+The [design index](app/src/main/java/org/ssmap/design/README.md) links to replay controls, video editing, export progress and playback. `ReplayActivity.kt`, `VideoEditorRoute.kt` and `VideoPreview.kt` retain the WebView, storage, export and native player integration. The shared Android palette and replay assets are unchanged.
+
+Debug assembly, release Kotlin compilation, 141 unit tests and replay syntax and simulated-map checks passed. Lint reported 0 errors and 8 warnings including a skipped lifecycle check. An isolated phone app opened all 62 synthetic previews in three configurations and was removed. This verifies Compose rendering with stand-ins. Android Studio Split, native playback and export were not exercised.
+
 ## Appearance update · 2026-12-14
 
 The appearance work separates the interactive replay controls from the natural terrain style. Export map appearance continues to use the video's saved setting. The debug build, 67 unit tests, Android Lint and simulated replay tests passed. A read-only Pixel emulator showed dark controls over the natural 3D map with a synthetic ride. Physical playback and MP4 rendering remain unverified.

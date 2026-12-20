@@ -1,23 +1,11 @@
 package org.ssmap
 
-import android.net.ConnectivityManager
 import android.animation.ValueAnimator
+import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -27,14 +15,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -47,8 +30,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -59,6 +42,9 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.geojson.Point
+import org.ssmap.design.components.CompassButton
+import org.ssmap.design.preview.PreviewBackdrop
+import org.ssmap.design.screens.workout.WorkoutMapContent
 
 @Composable
 internal fun LiveWorkoutMap(
@@ -94,7 +80,7 @@ internal fun WorkoutMap(
 ) {
     if (androidx.compose.ui.platform.LocalInspectionMode.current) {
         WorkoutMapContent(track, trackReadFailed, onOpenReplay, header, constantSpeedReplay, mapInsets,
-            bottomOverlay, analysis, overlay, null, true, false, {}) { PreviewBackdrop() }
+            bottomOverlay, analysis, overlay, { CompassButton(0f, false, it) {} }, true, false, {}) { PreviewBackdrop() }
         return
     }
     val context = LocalContext.current
@@ -204,85 +190,12 @@ internal fun WorkoutMap(
     }
 
     WorkoutMapContent(track, trackReadFailed, onOpenReplay, header, constantSpeedReplay, mapInsets,
-        bottomOverlay, analysis, overlay, map, showBasemap, follow, onFollow = {
+        bottomOverlay, analysis, overlay, { MapCompass(map, it) }, showBasemap, follow, onFollow = {
             if (analysis && follow) centered = false
             follow = it
         }) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
         if (overlay != null) map?.let { LandmarkPins(it, overlay, location.takeIf { analysis }, Modifier.matchParentSize()) }
-    }
-}
-
-@Composable
-private fun WorkoutMapContent(
-    track: WorkoutTrack, trackReadFailed: Boolean, onOpenReplay: (() -> Unit)?,
-    header: (@Composable (Boolean) -> Unit)?, constantSpeedReplay: Boolean,
-    mapInsets: PaddingValues, bottomOverlay: Dp, analysis: Boolean, overlay: WorkoutOverlay?,
-    map: MapLibreMap?, showBasemap: Boolean, follow: Boolean, onFollow: (Boolean) -> Unit,
-    background: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
-) {
-    val preview = onOpenReplay != null
-    val live = !preview && !analysis
-    Column(Modifier.fillMaxWidth()) {
-        header?.invoke(track.position != null && !trackReadFailed)
-        Box(if (preview) Modifier.fillMaxWidth().height(232.dp).clip(MaterialTheme.shapes.large) else Modifier.fillMaxSize()) {
-            background()
-            val warning = when {
-                trackReadFailed -> R.string.live_map_track_unavailable
-                preview && track.segments.isEmpty() -> R.string.replay_not_enough_points
-                !showBasemap -> R.string.live_map_no_basemap
-                else -> null
-            }
-            Box(Modifier.matchParentSize().padding(mapInsets).padding(bottom = bottomOverlay)) {
-                MapCompass(map, Modifier.align(Alignment.CenterEnd).padding(end = 8.dp))
-                if (overlay != null && !trackReadFailed && track.segments.isNotEmpty()) {
-                    TrackMenu(overlay, Modifier.align(Alignment.TopEnd).padding(6.dp))
-                }
-                if (warning != null) {
-                    Surface(shape = MaterialTheme.shapes.small, modifier = Modifier.align(Alignment.TopStart)
-                        .padding(Spacing.gap).then(if (overlay == null) Modifier else Modifier.fillMaxWidth(.55f))) {
-                        Text(stringResource(warning), modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                            style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-                if (onOpenReplay != null && track.segments.isNotEmpty() && !trackReadFailed) {
-                    Surface(
-                        onClick = onOpenReplay,
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.panel).size(48.dp),
-                        shape = CircleShape, shadowElevation = 4.dp,
-                        color = colorResource(R.color.sunflower_gold),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(painterResource(R.drawable.ic_replay_play),
-                                stringResource(if (constantSpeedReplay) R.string.flyover_open else R.string.replay_open),
-                                tint = colorResource(R.color.prussian_blue))
-                        }
-                    }
-                }
-                if (analysis) {
-                    FilledTonalButton(
-                        onClick = {
-                            onFollow(!follow)
-                        },
-                        enabled = follow || track.position != null,
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.gap),
-                    ) {
-                        if (follow) ActionLabel(R.drawable.ic_tab_map, R.string.analysis_overview)
-                        else ActionLabel(R.drawable.ic_locate, R.string.analysis_follow)
-                    }
-                }
-                if (live && !follow && track.position != null) {
-                    MapIconButton(R.drawable.ic_locate, R.string.live_map_recenter, { onFollow(true) },
-                        Modifier.align(Alignment.BottomEnd).padding(Spacing.gap), floating = true)
-                }
-            }
-        }
-        if (overlay != null && preview) TrackLegend(overlay)
-        if (preview && track.segments.isNotEmpty() && !trackReadFailed) {
-            Text(stringResource(if (constantSpeedReplay) R.string.replay_speed_constant else R.string.replay_speed_recorded),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp))
-        }
     }
 }
 
@@ -326,8 +239,9 @@ internal fun List<TrackPoint>.toWorkoutTrack(imported: Boolean = false): Workout
 internal fun TrackPoint.connectsTo(next: TrackPoint, imported: Boolean): Boolean =
     segment == next.segment && (imported || next.activeMillis - activeMillis <= MAX_GPS_GAP_MILLIS)
 
-@ComponentPreview
 @Composable
-private fun WorkoutMapPreview() = DesignPreview {
-    WorkoutMap(1, Samples.replay.track, false, onOpenReplay = {}, overlay = rememberWorkoutOverlay(1, Samples.insights))
+internal fun AnalysisMap(overlay: WorkoutOverlay, selection: ChartSelection?) {
+    val marker = selection?.let { Point.fromLngLat(it.longitude, it.latitude) }
+    WorkoutMap(overlay.data.workout.id, overlay.data.replay.track.copy(position = marker), trackReadFailed = false,
+        freshFix = marker != null, analysis = true, overlay = overlay)
 }

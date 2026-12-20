@@ -26,7 +26,9 @@ When the user delegates a choice, decide within the stated constraints and repor
 
 Read the [Compose design guide](docs/design-guide.md) before UI work. The user owns visual decisions. Preserve their edits and ask before changing an existing design unless the user explicitly requested the change. Flag accessibility concerns. Agents maintain data, actions, platform integration, previews and checks.
 
-Keep a same-file `@ScreenPreview` or `@ComponentPreview` for each main Compose surface and reusable visual component. Show internal elements in their parent. Reuse production composables, the app theme and synthetic data from `DesignPreview.kt`. Keep storage, GPS, network and media work outside previews. Render real controls over stand-ins for native maps, WebView and video. Maintain the guide when entry points change. Report IDE, device and build checks separately.
+Keep Compose layouts in [design/](app/src/main/java/org/ssmap/design/README.md) under `theme`, `components` and `screens`. Pass in state, callbacks and native content. Keep business logic, persistence, device access and platform integrations outside this folder. Keep the shared palette in [colors.xml](app/src/main/res/values/colors.xml).
+
+Keep a same-file `@ScreenPreview` or `@ComponentPreview` for each main Compose surface and reusable visual component. Show internal elements in their parent. Reuse production composables, the app theme and synthetic data from `design/preview/DesignPreview.kt`. Keep storage, GPS, network and media work outside previews. Render real controls over stand-ins for native maps, WebView and video. Maintain the design index and guide when entry points change. Report IDE, device and build checks separately.
 
 ## Development and testing
 

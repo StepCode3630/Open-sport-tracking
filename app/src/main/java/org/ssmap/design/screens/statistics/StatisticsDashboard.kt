@@ -1,0 +1,201 @@
+package org.ssmap.design.screens.statistics
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import org.ssmap.*
+import org.ssmap.design.preview.ComponentPreview
+import org.ssmap.design.preview.DesignPreview
+import org.ssmap.design.preview.Samples
+import org.ssmap.design.preview.ScreenPreview
+import org.ssmap.design.screens.map.FilterDate
+import org.ssmap.design.theme.Spacing
+
+private val shortDate = DateTimeFormatter.ofPattern("dd/MM/yy", Locale.FRENCH)
+
+@Composable
+internal fun periodLabel(period: StatisticsPeriod?): String = when (period) {
+    null -> stringResource(R.string.dashboard_global)
+    is StatisticsPeriod.Custom -> stringResource(R.string.dashboard_range,
+        period.from.format(shortDate), period.through.format(shortDate))
+    else -> stringResource(relativePeriods.getValue(period))
+}
+
+@Composable
+internal fun DashboardContent(
+    blocks: List<DashboardBlock>, period: StatisticsPeriod, sports: Set<Sport>, sportLabel: String,
+    results: Map<StatisticsPeriod, Result<PeriodStatistics>?>, historyFailed: Boolean,
+    retry: () -> Unit, show: (DashboardDialog) -> Unit, select: (DashboardFocus) -> Unit,
+    summary: @Composable (ProfileSection, Set<Sport>) -> Unit,
+) {
+    val regular = blocks.filter { it.family.section == null }
+    val empty = results.values.all { result ->
+        val stats = result?.getOrNull()
+        stats != null && stats.activities.isEmpty() && stats.undatedDistances.isEmpty()
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
+        item {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    if (regular.isNotEmpty() || blocks.isEmpty()) FilterButton(periodLabel(period)) { show(DashboardDialog.PERIOD) }
+                    FilterButton(sportLabel) { show(DashboardDialog.SPORTS) }
+                }
+                FilledTonalIconButton(onClick = { show(DashboardDialog.EDIT) }) {
+                    Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.dashboard_edit))
+                }
+            }
+        }
+        if (blocks.isEmpty()) item {
+            Text(stringResource(R.string.dashboard_empty_layout))
+            TextButton(onClick = { show(DashboardDialog.EDIT) }) { Text(stringResource(R.string.dashboard_add)) }
+        }
+        val failed = historyFailed || results.values.any { it?.isFailure == true }
+        if (regular.isNotEmpty() && failed) item {
+            Text(stringResource(R.string.dashboard_error))
+            TextButton(onClick = { retry() }) {
+                Text(stringResource(R.string.dashboard_retry))
+            }
+        } else if (regular.isNotEmpty() && empty) item {
+            Text(stringResource(if (regular.size == blocks.size) R.string.dashboard_empty else R.string.dashboard_empty_periods),
+                Modifier.padding(vertical = 24.dp))
+        }
+        items(blocks, key = { it.id }) { block ->
+            val section = block.family.section
+            if (section != null) {
+                HorizontalDivider()
+                Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) { summary(section, sports) }
+                return@items
+            }
+            if (failed || empty) return@items
+            val stats = results[block.period ?: period]?.getOrNull()
+            if (stats == null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 16.dp))
+            else DashboardSection(block, stats) { select(it) }
+        }
+    }
+}
+
+@Composable
+private fun FilterButton(label: String, action: () -> Unit) {
+    TextButton(onClick = action) {
+        Text(label, Modifier.weight(1f, fill = false))
+        Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.rotate(90f))
+    }
+}
+
+@Composable
+internal fun SportSelection(sports: Set<Sport>, dismiss: () -> Unit, apply: (Set<Sport>) -> Unit) {
+    var selected by rememberSaveable { mutableStateOf(sports.toList()) }
+    AlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(R.string.dashboard_choose_sports)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                CheckRow(stringResource(R.string.dashboard_sports), selected.size == allSports.size) {
+                    selected = if (it) allSports.toList() else emptyList()
+                }
+                HorizontalDivider()
+                for (sport in allSports) CheckRow(stringResource(sport.label), sport in selected) {
+                    selected = if (it) selected + sport else selected - sport
+                }
+            }
+        }, confirmButton = {
+            TextButton(enabled = selected.isNotEmpty(), onClick = { apply(allSports.intersect(selected.toSet())) }) {
+                Text(stringResource(R.string.split_apply))
+            }
+        }, dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) } })
+}
+
+@Composable
+internal fun CheckRow(label: String, checked: Boolean, enabled: Boolean = true, change: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, enabled, Role.Checkbox, onValueChange = change),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.panel)) {
+        Checkbox(checked, onCheckedChange = null, enabled = enabled)
+        Text(label)
+    }
+}
+
+@Composable
+internal fun PeriodSelection(period: StatisticsPeriod?, allowGlobal: Boolean, dismiss: () -> Unit,
+    apply: (StatisticsPeriod?) -> Unit) {
+    var custom by rememberSaveable { mutableStateOf(period is StatisticsPeriod.Custom) }
+    var from by rememberSaveable { mutableStateOf((period as? StatisticsPeriod.Custom)?.from) }
+    var through by rememberSaveable { mutableStateOf((period as? StatisticsPeriod.Custom)?.through) }
+    val reversed = from != null && through != null && from!! > through!!
+    AlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(R.string.dashboard_period)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+                    if (allowGlobal) FilterChip(period == null && !custom, { apply(null) }, { Text(periodLabel(null)) })
+                    for (option in relativePeriods.keys) FilterChip(period == option && !custom,
+                        { apply(option) }, { Text(periodLabel(option)) })
+                    FilterChip(custom, { custom = true }, { Text(stringResource(R.string.dashboard_dates)) })
+                }
+                if (custom) {
+                    FilterDate(R.string.map_memories_from, from, Modifier.fillMaxWidth()) { from = it }
+                    FilterDate(R.string.map_memories_until, through, Modifier.fillMaxWidth()) { through = it }
+                    if (reversed) Text(stringResource(R.string.map_memories_dates_invalid), color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }, confirmButton = {
+            if (custom) TextButton(enabled = from != null && through != null && !reversed,
+                onClick = { apply(StatisticsPeriod.Custom(requireNotNull(from), requireNotNull(through))) }) {
+                Text(stringResource(R.string.split_apply))
+            }
+        }, dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) } })
+}
+
+@ComponentPreview
+@Composable
+private fun StatisticsDashboardPreview() = DesignPreview {
+    Row {
+        FilterButton("Cette semaine") {}
+        FilterButton("Tous les sports") {}
+    }
+}
+
+@Composable
+internal fun DashboardSample() {
+    val period = StatisticsPeriod.Last7Days
+    DashboardContent(listOf(Samples.block, Samples.calendar), period, allSports,
+        stringResource(R.string.dashboard_sports), mapOf(period to Result.success(Samples.stats)),
+        false, {}, {}, {}) { _, _ -> }
+}
+
+@ScreenPreview
+@Composable
+private fun DashboardPreview() = DesignPreview {
+    DashboardSample()
+}

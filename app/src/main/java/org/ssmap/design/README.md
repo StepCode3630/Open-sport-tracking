@@ -1,0 +1,30 @@
+# Edit the Android interface
+
+Start with [ActivityCard.kt](screens/profile/ActivityCard.kt). Open it in Android Studio **Split** mode. In `LibraryCard`, change the title column's `padding(top = 10.dp, bottom = 4.dp)`. Refresh and compare `WorkoutCardPreview` and `ExpandedCardPreview` in the same file.
+
+Edit the composable called by the preview to change the app. Functions ending in `Preview` and the [sample data](preview/DesignPreview.kt) only affect examples.
+
+## Shared style
+
+- [colors.xml](../../../../res/values/colors.xml) holds the five shared colors. Android and replay also use this palette. Keep the resource names.
+- [Colors.kt](theme/Colors.kt) assigns light and dark roles such as `primary`, `surface` and `onSurface`.
+- [Spacing.kt](theme/Spacing.kt) defines shared gaps and padding. Use **Find Usages** to see which elements will move. Edit a local modifier for a single element.
+- [Typography.kt](theme/Typography.kt) and [Shapes.kt](theme/Shapes.kt) start with the Material defaults. [Theme.kt](theme/Theme.kt) applies the theme. Each file previews the same dashboard block.
+
+## Find a screen
+
+| Area | Open in Split |
+| --- | --- |
+| Shared controls | [Navigation](components/Navigation.kt) · [Map controls](components/MapControls.kt) · [Metrics](components/Metrics.kt) · [Sport picker](components/SportPicker.kt) |
+| Recording | [Recording screen and controls](screens/recording/RecordingScreen.kt) |
+| Map | [Map screen](screens/map/MapScreen.kt) · [Search](screens/map/PlaceSearchBar.kt) · [Itinerary](screens/map/ItineraryPanel.kt) · [Memories](screens/map/MapMemoriesDialog.kt) |
+| Profile | [Home and tabs](screens/profile/ProfileScreen.kt) · [Header](screens/profile/ProfileHeader.kt) · [Avatar](screens/profile/Avatar.kt) · [Identity](screens/profile/IdentityEditor.kt) · [Settings](screens/profile/ProfileSettings.kt) |
+| Workouts, itineraries and favorites | [List](screens/profile/ActivityList.kt) · [Card](screens/profile/ActivityCard.kt) · [Trace](screens/profile/RouteTrace.kt) · [Filters](screens/profile/LibraryTools.kt) · [Display options](screens/profile/LibraryOptions.kt) · [Actions](screens/profile/WorkoutActions.kt) |
+| Goals and records | [Goals](screens/profile/Goals.kt) · [Editor](screens/profile/GoalEditor.kt) · [Progress](screens/profile/Progress.kt) · [Records](screens/profile/Records.kt) |
+| Statistics | [Dashboard](screens/statistics/StatisticsDashboard.kt) · [Charts](screens/statistics/DashboardCharts.kt) · [Analysis](screens/statistics/DashboardAnalysis.kt) · [Editor](screens/statistics/DashboardEditor.kt) · [Calendar](screens/statistics/ActivityCalendar.kt) |
+| Workout | [Details](screens/workout/WorkoutDetails.kt) · [Statistics](screens/workout/WorkoutStatistics.kt) · [Breakdown](screens/workout/WorkoutBreakdown.kt) · [Explorer](screens/workout/WorkoutExplorer.kt) · [Map](screens/workout/WorkoutMapControls.kt) · [Track](screens/workout/TrackControls.kt) |
+| Memories | [Gallery](screens/memories/MemoryGallery.kt) · [Editor](screens/memories/MemoryEditor.kt) · [Track](screens/memories/MemoryTrack.kt) |
+| Replay | [Player](screens/replay/ReplayPlayer.kt) · [Options](screens/replay/ReplayOptions.kt) · [Timeline](screens/replay/ReplayTimeline.kt) |
+| Video | [Editor](screens/video/VideoEditor.kt) · [Render progress](screens/video/RenderProgress.kt) · [Player](screens/video/VideoPlayer.kt) |
+
+Keep the inputs, callbacks, accessibility semantics and French string references intact when editing the layout. The agent handles new data, actions, native views and preview fixtures. See the [Split setup and checks](../../../../../../../docs/design-guide.md).

@@ -3,6 +3,7 @@ package org.ssmap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.ssmap.design.preview.Samples
 
 class DesignPreviewTest {
     @Test

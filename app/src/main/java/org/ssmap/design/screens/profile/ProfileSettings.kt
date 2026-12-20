@@ -1,0 +1,139 @@
+package org.ssmap.design.screens.profile
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import org.ssmap.*
+import org.ssmap.design.components.Heading
+import org.ssmap.design.preview.ComponentPreview
+import org.ssmap.design.preview.DesignPreview
+import org.ssmap.design.preview.Samples
+import org.ssmap.design.theme.Spacing
+
+@Composable
+internal fun ProfileSettings(
+    identity: ProfileIdentity, pinned: List<ProfileSection>, hidden: List<ProfileSection>,
+    customize: Boolean, editIdentity: Boolean, appearance: Appearance, back: () -> Unit,
+    onEdit: () -> Unit, onCustomize: () -> Unit, onAppearance: (Appearance) -> Unit,
+    onPin: (List<ProfileSection>) -> Unit, onIdentity: (ProfileIdentity) -> Unit,
+) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.page),
+        verticalArrangement = Arrangement.spacedBy(Spacing.panel)) {
+        ProfileBackTitle(when {
+            customize -> R.string.profile_customize
+            editIdentity -> R.string.profile_identity
+            else -> R.string.settings
+        }, back)
+        if (customize) {
+            ProfileEditor(pinned, hidden, onPin)
+        } else if (editIdentity) {
+            ProfileIdentityEditor(identity, onIdentity)
+        } else {
+            ProfileRow(R.drawable.ic_tab_profile, R.string.profile_identity, onEdit)
+            CustomizeRow(onCustomize)
+            Heading(stringResource(R.string.appearance), compact = true)
+            Column(Modifier.selectableGroup()) {
+                Appearance.entries.forEach { option ->
+                    val checked = appearance == option
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .selectable(checked, role = Role.RadioButton) { onAppearance(option) },
+                        verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = checked, onClick = null)
+                        Text(stringResource(option.label), Modifier.padding(start = 12.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun CustomizeRow(onClick: () -> Unit) {
+    ProfileRow(R.drawable.ic_settings, R.string.profile_customize, onClick)
+}
+
+@Composable
+internal fun ProfileRow(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+        .clickable(role = Role.Button, onClick = onClick).padding(Spacing.page),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.panel)) {
+        Icon(painterResource(icon), null)
+        Text(stringResource(label), Modifier.weight(1f))
+        Icon(painterResource(R.drawable.ic_chevron_right), null)
+    }
+}
+
+@Composable
+private fun ProfileEditor(pinned: List<ProfileSection>, hidden: List<ProfileSection>,
+    update: (List<ProfileSection>) -> Unit) {
+    Heading(stringResource(R.string.profile_visible), compact = true)
+    pinned.forEachIndexed { index, item ->
+        val label = stringResource(item.label)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f))
+            fun move(to: Int) = update(pinned.toMutableList().apply { add(to, removeAt(index)) })
+            IconButton(enabled = index > 0, onClick = { move(index - 1) }) {
+                Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.profile_move_up, label),
+                    Modifier.rotate(-90f))
+            }
+            IconButton(enabled = index < pinned.lastIndex, onClick = { move(index + 1) }) {
+                Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.profile_move_down, label),
+                    Modifier.rotate(90f))
+            }
+            IconButton(onClick = { update(pinned - item) }) {
+                Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.profile_unpin, label))
+            }
+        }
+    }
+    if (hidden.isNotEmpty()) Heading(stringResource(R.string.profile_in_more), compact = true)
+    hidden.forEach { item ->
+        val label = stringResource(item.label)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f))
+            IconButton(enabled = pinned.size < PROFILE_SLOTS, onClick = { update(pinned + item) }) {
+                Icon(painterResource(R.drawable.ic_add), stringResource(R.string.profile_pin, label))
+            }
+        }
+    }
+}
+
+@ComponentPreview
+@Composable
+private fun ProfileSettingsPreview() = DesignPreview {
+    ProfileSettings(Samples.identity, ProfileSection.pinned(null), emptyList(), false, false,
+        Appearance.SYSTEM, {}, {}, {}, {}, {}, {})
+}
+
+@ComponentPreview
+@Composable
+private fun ProfileSectionsPreview() = DesignPreview {
+    val pinned = ProfileSection.pinned(null)
+    Column { ProfileEditor(pinned, ProfileSection.available - pinned) {} }
+}

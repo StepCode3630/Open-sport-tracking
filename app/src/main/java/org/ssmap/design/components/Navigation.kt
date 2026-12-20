@@ -80,7 +80,7 @@ internal fun AppLayout(
 internal fun AppNavigation(tab: AppTab, signal: Boolean?, select: (AppTab) -> Unit) {
     val targetBackdrop = when (signal) {
         true -> colorResource(R.color.sunflower_gold)
-        false -> colorResource(R.color.prussian_blue)
+        false -> colorResource(R.color.wisteria_blue)
         null -> Color.Transparent
     }
     var lastSignal by remember { mutableStateOf(false) }

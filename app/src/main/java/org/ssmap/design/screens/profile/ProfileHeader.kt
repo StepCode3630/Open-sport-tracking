@@ -38,6 +38,11 @@ import org.ssmap.design.theme.Spacing
 private fun ProfileHeader(identity: ProfileIdentity, photo: ProfilePhoto?, photoReady: Boolean, openPhoto: () -> Unit, edit: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(Spacing.page), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = openPhoto, enabled = photoReady, modifier = Modifier.size(76.dp)) {
+            val label = stringResource(R.string.profile_photo_open)
+            ProfilePicture(photo, Modifier.fillMaxSize().clip(CircleShape)
+                .semantics { contentDescription = label })
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             val name = listOf(identity.firstName, identity.lastName).filter(String::isNotBlank).joinToString(" ")
             if (name.isNotEmpty()) Text(name, style = MaterialTheme.typography.headlineSmall,
@@ -53,11 +58,7 @@ private fun ProfileHeader(identity: ProfileIdentity, photo: ProfilePhoto?, photo
                 }
             }
         }
-        IconButton(onClick = openPhoto, enabled = photoReady, modifier = Modifier.size(76.dp)) {
-            val label = stringResource(R.string.profile_photo_open)
-            ProfilePicture(photo, Modifier.fillMaxSize().clip(CircleShape)
-                .semantics { contentDescription = label })
-        }
+
     }
 }
 

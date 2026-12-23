@@ -102,14 +102,26 @@ internal fun AreaProgress(state: OfflineMapsState, image: AreaImage, show: (Offl
                 if (expanded) Text(volume(area.bytes), style = MaterialTheme.typography.labelSmall)
             }
         }
-        IconButton({ if (state.downloading) expanded = !expanded else dismiss() }) {
-            if (state.downloading) Icon(painterResource(R.drawable.ic_chevron_right),
+        if (state.downloading) IconButton({ expanded = !expanded }) {
+            Icon(painterResource(R.drawable.ic_chevron_right),
                 stringResource(if (expanded) R.string.gpx_collapse else R.string.library_expand, area.name))
-            else Text(stringResource(R.string.dismiss), style = MaterialTheme.typography.labelSmall)
         }
     }
-    if (state.ready != null) TextButton({ show(area); dismiss() }) { Text(stringResource(R.string.offline_map_view)) }
-    else if (expanded) TextButton(cancel) { Text(stringResource(R.string.area_cancel)) }
+    if (state.ready != null) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton({ show(area); dismiss() }) { Text(stringResource(R.string.offline_map_view)) }
+            TextButton(dismiss) { Text(stringResource(R.string.dismiss)) }
+        }
+    } else if (expanded) TextButton(cancel) { Text(stringResource(R.string.area_cancel)) }
+}
+
+@ComponentPreview
+@Composable
+private fun AreaProgressPreview() = DesignPreview {
+    Column(Modifier.padding(Spacing.panel)) {
+        AreaProgress(OfflineMapsState(ready = Samples.area), { Box(Modifier.aspectRatio(2f)) { PreviewBackdrop() } },
+            {}, {}, {})
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -136,7 +148,7 @@ internal fun AreaLibrary(state: OfflineMapsState, image: AreaImage, onDismiss: (
                     if (state.areas.size > 1) Text(stringResource(R.string.area_shared), style = MaterialTheme.typography.bodySmall)
                 }
                 if (state.downloading) Text(stringResource(R.string.offline_map_downloading) + " " + state.active?.name)
-                if (state.message == R.string.offline_map_error) Text(stringResource(state.message),
+                if (state.message == R.string.offline_map_error) Text(stringResource(R.string.offline_map_error),
                     color = MaterialTheme.colorScheme.error)
             }
             items(state.areas, key = { it.id }) { area ->

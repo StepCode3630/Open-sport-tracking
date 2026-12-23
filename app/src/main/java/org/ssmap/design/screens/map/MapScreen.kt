@@ -18,17 +18,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,13 +38,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -216,30 +209,7 @@ internal fun RouteMapScreen(
     }
 
     if (showStyles) {
-        AlertDialog(
-            onDismissRequest = { showStyles = false },
-            title = { Text(stringResource(R.string.map_style)) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
-                    for (option in MapPreset.entries) {
-                        val selected = option == preset
-                        ListItem(
-                            headlineContent = { Text(stringResource(option.label)) },
-                            supportingContent = { Text(stringResource(option.description)) },
-                            leadingContent = { RadioButton(selected = selected, onClick = null) },
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            modifier = Modifier.selectable(selected = selected, role = Role.RadioButton) {
-                                onSelectPreset(option)
-                                showStyles = false
-                            },
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showStyles = false }) { Text(stringResource(R.string.dismiss)) }
-            },
-        )
+        MapStyleSheet(preset, onSelectPreset, onDismiss = { showStyles = false })
     }
     if (showRegions) {
         AlertDialog(

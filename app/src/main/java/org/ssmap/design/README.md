@@ -17,7 +17,7 @@ Edit the composable called by the preview to change the app. Functions ending in
 | --- | --- |
 | Shared controls | [Navigation](components/Navigation.kt) · [Map controls](components/MapControls.kt) · [Metrics](components/Metrics.kt) · [Sport picker](components/SportPicker.kt) |
 | Recording | [Recording screen and controls](screens/recording/RecordingScreen.kt) |
-| Map | [Map screen](screens/map/MapScreen.kt) · [Search](screens/map/PlaceSearchBar.kt) · [Itinerary](screens/map/ItineraryPanel.kt) · [Memories](screens/map/MapMemoriesDialog.kt) |
+| Map | [Map screen](screens/map/MapScreen.kt) · [Style previews](screens/map/MapStyleSheet.kt) · [Search](screens/map/PlaceSearchBar.kt) · [Itinerary](screens/map/ItineraryPanel.kt) · [Memories](screens/map/MapMemoriesDialog.kt) |
 | Profile | [Home and tabs](screens/profile/ProfileScreen.kt) · [Header](screens/profile/ProfileHeader.kt) · [Avatar](screens/profile/Avatar.kt) · [Identity](screens/profile/IdentityEditor.kt) · [Settings](screens/profile/ProfileSettings.kt) |
 | Workouts, itineraries and favorites | [List](screens/profile/ActivityList.kt) · [Card](screens/profile/ActivityCard.kt) · [Trace](screens/profile/RouteTrace.kt) · [Filters](screens/profile/LibraryTools.kt) · [Display options](screens/profile/LibraryOptions.kt) · [Actions](screens/profile/WorkoutActions.kt) |
 | Goals and records | [Goals](screens/profile/Goals.kt) · [Editor](screens/profile/GoalEditor.kt) · [Progress](screens/profile/Progress.kt) · [Records](screens/profile/Records.kt) |

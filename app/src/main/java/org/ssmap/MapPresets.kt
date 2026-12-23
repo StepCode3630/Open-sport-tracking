@@ -1,6 +1,7 @@
 package org.ssmap
 
 import android.content.Context
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
@@ -30,12 +31,22 @@ import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.RasterDemSource
 import org.maplibre.android.style.sources.TileSet
 
-internal enum class MapPreset(@param:StringRes val label: Int, @param:StringRes val description: Int) {
-    STANDARD(R.string.map_style_standard, R.string.map_style_standard_description),
-    SPORT(R.string.map_style_sport, R.string.map_style_sport_description),
-    CYCLING(R.string.map_style_cycling, R.string.map_style_cycling_description),
-    HIKING(R.string.map_style_hiking, R.string.map_style_hiking_description),
-    MINIMAL(R.string.map_style_minimal, R.string.map_style_minimal_description),
+internal enum class MapPreset(
+    @param:StringRes val label: Int,
+    @param:StringRes val description: Int,
+    @param:DrawableRes val preview: Int,
+    @param:DrawableRes val darkPreview: Int,
+) {
+    STANDARD(R.string.map_style_standard, R.string.map_style_standard_description,
+        R.drawable.map_standard, R.drawable.map_standard_dark),
+    SPORT(R.string.map_style_sport, R.string.map_style_sport_description,
+        R.drawable.map_sport, R.drawable.map_sport_dark),
+    CYCLING(R.string.map_style_cycling, R.string.map_style_cycling_description,
+        R.drawable.map_cycling, R.drawable.map_cycling_dark),
+    HIKING(R.string.map_style_hiking, R.string.map_style_hiking_description,
+        R.drawable.map_hiking, R.drawable.map_hiking_dark),
+    MINIMAL(R.string.map_style_minimal, R.string.map_style_minimal_description,
+        R.drawable.map_minimal, R.drawable.map_minimal_dark),
 }
 
 private const val CYCLEWAYS = "preset-cycleways"

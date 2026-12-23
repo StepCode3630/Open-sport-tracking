@@ -91,6 +91,7 @@
     <string name="map_tools">Outils de carte</string>
     <string name="map_reset_north">Remettre le nord en haut</string>
     <string name="map_style">Style de carte</string>
+    <string name="map_preview_credit">OpenFreeMap · © OpenStreetMap · © Mapterhorn</string>
     <string name="map_style_current">Style de carte · %1$s</string>
     <string name="map_style_standard">Standard</string>
     <string name="map_style_standard_description">Lieux, routes et points d’intérêt</string>

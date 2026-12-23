@@ -8,7 +8,7 @@ Search for `@ScreenPreview` or `@ComponentPreview` to find all previews. [Design
 
 ## Local and shared changes
 
-The [map style picker](../app/src/main/java/org/ssmap/design/screens/map/MapStyleSheet.kt) uses bundled WebP previews. When changing [map presets](../app/src/main/java/org/ssmap/MapPresets.kt), refresh both appearances in [drawable-nodpi](../app/src/main/res/drawable-nodpi/). The reference view is Vidy, Lausanne (46.5160, 6.6035, zoom 14.4, north up). Capture the same area for all five styles without user overlays. The current 540 × 300 previews use a 1332 × 740 crop at (6, 990) from a 1344 × 2992 map snapshot at 480 dpi.
+The [map style picker](../app/src/main/java/org/ssmap/design/screens/map/MapStyleSheet.kt) uses bundled WebP previews. When changing [map presets](../app/src/main/java/org/ssmap/MapPresets.kt), refresh both appearances in [drawable-nodpi](../app/src/main/res/drawable-nodpi/). The reference view is Kirchenfeld, Bern (46.9425, 7.4495, zoom 14.4, north up). Capture the same area for all five styles without user overlays. The current 540 × 300 previews use a 1332 × 740 crop at (6, 1100) from a 1344 × 2992 map snapshot at 480 dpi.
 
 Change a single modifier for a local adjustment. To change repeated spacing, use **Find Usages** on a Spacing value first. Directional insets, custom shapes, chart geometry and touch targets can have their own dimensions. The palette also supplies colors outside Compose. Check both themes on the phone after a shared change.
 

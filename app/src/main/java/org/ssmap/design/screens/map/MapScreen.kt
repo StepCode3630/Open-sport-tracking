@@ -81,6 +81,7 @@ internal fun RouteMapScreen(
     progressCard: @Composable () -> Unit,
     onOpenGpx: () -> Unit,
     onMemories: () -> Unit,
+    memoryCard: @Composable () -> Unit,
     preset: MapPreset,
     onSelectPreset: (MapPreset) -> Unit,
     focus: MapFocus,
@@ -195,6 +196,12 @@ internal fun RouteMapScreen(
                     }
                 }
             }
+            if (!endpointSearch && planner.picker == null && (!panelVisible || panelHeight > 0)) {
+                Box(Modifier.align(Alignment.BottomCenter).widthIn(max = 500.dp).fillMaxWidth()
+                    .padding(end = 56.dp, bottom = panelOffset + 36.dp)
+                    .heightIn(max = (maxHeight - toolbarOffset - panelOffset - 36.dp).coerceAtLeast(0.dp)),
+                    contentAlignment = Alignment.BottomStart) { memoryCard() }
+            }
             Column(
                 Modifier.align(Alignment.BottomCenter).widthIn(max = 500.dp).fillMaxWidth(),
                 horizontalAlignment = Alignment.End,
@@ -235,6 +242,6 @@ private fun RouteMapScreenPreview() = DesignPreview {
         canFrameGpx = false, onFrameGpx = {}, gpxAvailable = false, gpxExpanded = false,
         onShowGpx = {}, onCollapseGpx = {}, onRemoveGpx = {}, readingRoute = false,
         message = null, mapError = false, downloads = OfflineMapsState(), covered = null, overlay = false, progressCard = {}, onOpenGpx = {},
-        onMemories = {}, preset = MapPreset.entries.first(), onSelectPreset = {}, focus = MapFocus.FREE,
+        onMemories = {}, memoryCard = {}, preset = MapPreset.entries.first(), onSelectPreset = {}, focus = MapFocus.FREE,
         searching = false, onLocate = {}, onDownload = {}, onRetryMap = {}, onLibrary = {}, planner = sampleItinerary(), frameRequest = 0, onFrameItinerary = {}, onVisitPlace = {})
 }

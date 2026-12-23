@@ -3,24 +3,16 @@ package org.ssmap.design.screens.map
 import android.app.DatePickerDialog
 import android.content.DialogInterface
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -28,44 +20,111 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 import org.ssmap.*
+import org.ssmap.R
+import org.ssmap.design.screens.statistics.CheckRow
+import org.ssmap.design.preview.ComponentPreview
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.Samples
 import org.ssmap.design.preview.ScreenPreview
 import org.ssmap.design.theme.Spacing
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MapMemoryDialog(
     data: MapMemoryData?,
-    active: MapMemoryFilter?,
+    settings: MapMemorySettings,
     mapReady: Boolean,
     onDismiss: () -> Unit,
-    onHide: () -> Unit,
-    onShow: (MapMemoryFilter, List<WorkoutMemory>) -> Unit,
+    onApply: (MapMemorySettings, List<WorkoutMemory>) -> Unit,
 ) {
-    var filter by rememberSaveable { mutableStateOf(active ?: MapMemoryFilter()) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        MemoryOptions(data, settings, mapReady, onDismiss, onApply)
+    }
+}
+
+@Composable
+private fun MemoryOptions(
+    data: MapMemoryData?,
+    settings: MapMemorySettings,
+    mapReady: Boolean,
+    onDismiss: () -> Unit,
+    onApply: (MapMemorySettings, List<WorkoutMemory>) -> Unit,
+) {
+    var draft by rememberSaveable { mutableStateOf(settings) }
+    var filter by rememberSaveable { mutableStateOf(settings.filter) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
     var showList by rememberSaveable { mutableStateOf(false) }
     val matches = remember(data, filter) { data?.let { filter.select(it.memories, it.workouts) }.orEmpty() }
-    if (showList && data != null) {
-        MapMemoryDetails(matches, data.workouts) { showList = false }
-        return
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.map_memories)) },
-        text = {
+    val valid = filter.from?.isAfter(filter.until ?: LocalDate.MAX) != true
+    val activeFilters = listOfNotNull(filter.workoutId, filter.sport, filter.from, filter.until, filter.category, filter.hasPhoto).size
+    if (showList && data != null) MapMemoryDetails(matches, data.workouts) { showList = false }
+    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.page).padding(bottom = Spacing.panel)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.ic_memory), null, tint = MaterialTheme.colorScheme.primary)
+            Text(stringResource(R.string.map_memories), Modifier.weight(1f).padding(start = Spacing.gap),
+                style = MaterialTheme.typography.headlineSmall)
+            if (matches.isNotEmpty()) TextButton(onClick = { showList = true }) {
+                Text(stringResource(R.string.map_memories_list, matches.size))
+            }
+        }
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
             when {
                 data == null -> Text(stringResource(R.string.loading))
                 data.readFailed -> Text(stringResource(R.string.map_memories_failed))
                 data.memories.isEmpty() -> Text(stringResource(R.string.map_memories_empty))
-                else -> Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                !valid -> Text(stringResource(R.string.map_memories_dates_invalid), color = MaterialTheme.colorScheme.error)
+                matches.isEmpty() -> Text(stringResource(R.string.map_memories_no_match))
+            }
+            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Column(Modifier.padding(horizontal = Spacing.panel, vertical = Spacing.small)) {
+                    CheckRow(stringResource(R.string.map_memories_show), draft.pins) { draft = draft.copy(pins = it) }
+                    HorizontalDivider()
+                    CheckRow(stringResource(R.string.map_memories_nearby), draft.nearby) { draft = draft.copy(nearby = it) }
+                    if (draft.nearby) {
+                        Text(stringResource(R.string.map_memories_gps, draft.meters * 3 / 2),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+                            for (meters in listOf(50, 100, 150, 250)) {
+                                FilterChip(selected = meters == draft.meters, onClick = { draft = draft.copy(meters = meters) },
+                                    label = { Text(stringResource(R.string.target_metres, meters.toString())) })
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.panel)) {
+                            Box(Modifier.weight(1f)) {
+                                CheckRow(stringResource(R.string.map_memories_photos), draft.photos, draft.notes) {
+                                    draft = draft.copy(photos = it)
+                                }
+                            }
+                            Box(Modifier.weight(1f)) {
+                                CheckRow(stringResource(R.string.map_memories_text), draft.notes, draft.photos) {
+                                    draft = draft.copy(notes = it)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (data != null && !data.readFailed && data.memories.isNotEmpty()) {
+                TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.library_filters), Modifier.weight(1f))
+                    Text(if (activeFilters == 0) stringResource(R.string.map_memories_all) else activeFilters.toString())
+                    Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.rotate(if (expanded) -90f else 90f))
+                }
+                if (expanded) {
                     FilterChoice(R.string.map_memories_workout, filter.workoutId, data.workouts.keys, { id ->
                         data.workouts[id]?.let { workoutLabel(it) } ?: stringResource(R.string.no_speed)
                     }) { filter = filter.copy(workoutId = it) }
@@ -81,35 +140,46 @@ internal fun MapMemoryDialog(
                     FilterChoice(R.string.map_memories_media, filter.hasPhoto, listOf(true, false), {
                         stringResource(if (it) R.string.map_memories_photos else R.string.map_memories_notes)
                     }) { filter = filter.copy(hasPhoto = it) }
-                    when {
-                        filter.from?.isAfter(filter.until ?: LocalDate.MAX) == true ->
-                            Text(stringResource(R.string.map_memories_dates_invalid), color = MaterialTheme.colorScheme.error)
-                        matches.isEmpty() -> Text(stringResource(R.string.map_memories_no_match))
-                        else -> TextButton(onClick = { showList = true }) {
-                            Text(stringResource(R.string.map_memories_list, matches.size))
-                        }
-                    }
                     TextButton(onClick = { filter = MapMemoryFilter() }) { Text(stringResource(R.string.map_memories_reset)) }
                 }
             }
-        },
-        confirmButton = {
             if (matches.isNotEmpty()) {
-                TextButton(onClick = { onShow(filter, matches) }, enabled = mapReady) {
-                    Text(stringResource(R.string.map_memories_show))
+                OutlinedButton(onClick = { onApply(draft.copy(filter = filter, pins = true), matches) },
+                    enabled = mapReady, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.map_memories_frame))
                 }
-            } else {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.dismiss)) }
             }
-        },
-        dismissButton = {
-            if (active != null) {
-                TextButton(onClick = onHide) { Text(stringResource(R.string.map_memories_hide)) }
-            } else if (matches.isNotEmpty()) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = Spacing.gap), horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+            TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.cancel)) }
+            Button(onClick = { onApply(draft.copy(filter = filter), emptyList()) }, enabled = valid,
+                modifier = Modifier.weight(1f)) { Text(stringResource(R.string.split_apply)) }
+        }
+    }
+}
+
+@Composable
+internal fun NearbyMemoryCard(nearby: NearbyMemory?, onOpen: (Long) -> Unit, onDismiss: (Long) -> Unit) {
+    AnimatedContent(nearby, contentKey = { it?.memory?.id }, transitionSpec = { fadeIn() togetherWith fadeOut() }) { item ->
+        if (item != null) {
+            val memory = item.memory
+            Surface(onClick = { onOpen(memory.id) }, shape = MaterialTheme.shapes.large, shadowElevation = 4.dp) {
+                Row(Modifier.fillMaxWidth().padding(start = Spacing.gap, top = Spacing.gap, bottom = Spacing.gap),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    if (memory.hasPhoto) MemoryPhoto(memory.id, Modifier.size(68.dp))
+                    Column(Modifier.weight(1f).padding(start = Spacing.gap)) {
+                        Text(stringResource(R.string.map_memories_distance, item.distance.roundToInt()),
+                            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        if (memory.text.isNotBlank()) Text(memory.text, style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    IconButton(onClick = { onDismiss(memory.id) }) {
+                        Icon(painterResource(R.drawable.ic_add), stringResource(R.string.dismiss), Modifier.rotate(45f))
+                    }
+                }
             }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -193,5 +263,11 @@ private fun MapMemoriesDialogPanelPreview() = DesignPreview {
 @Composable
 private fun MemoryFiltersPreview() = DesignPreview {
     val data = MapMemoryData(listOf(Samples.memory), mapOf(1L to Samples.workout))
-    MapMemoryDialog(data, null, true, {}, {}) { _, _ -> }
+    MemoryOptions(data, MapMemorySettings(pins = true, nearby = true), true, {}) { _, _ -> }
+}
+
+@ComponentPreview
+@Composable
+private fun NearbyMemoryPreview() = DesignPreview {
+    NearbyMemoryCard(NearbyMemory(Samples.memory.copy(hasPhoto = true), 78.0), {}, {})
 }

@@ -1,6 +1,7 @@
 package org.ssmap
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.graphics.RectF
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -12,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.Serializable
 import java.time.LocalDate
@@ -32,6 +34,7 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 import org.ssmap.design.screens.map.MapMemoryDetails
 import org.ssmap.design.screens.map.MapMemoryDialog
+import org.ssmap.design.screens.map.NearbyMemoryCard
 
 private const val MEMORY_PINS = "workout-memories"
 
@@ -78,17 +81,81 @@ internal data class MapMemoryData(
     val readFailed: Boolean = false,
 )
 
+internal data class MapMemorySettings(
+    val pins: Boolean = false,
+    val nearby: Boolean = false,
+    val meters: Int = 100,
+    val photos: Boolean = true,
+    val notes: Boolean = true,
+    val filter: MapMemoryFilter = MapMemoryFilter(),
+) : Serializable {
+    fun preview(memory: WorkoutMemory): WorkoutMemory? {
+        val photo = photos && memory.hasPhoto
+        val text = if (notes) memory.text else ""
+        if (!photo && text.isBlank()) return null
+        return memory.copy(hasPhoto = photo, text = text)
+    }
+
+    fun save(preferences: SharedPreferences) = preferences.edit {
+        putBoolean("memoryPins", pins)
+        putBoolean("memoryNearby", nearby)
+        putInt("memoryMeters", meters)
+        putBoolean("memoryPhotos", photos)
+        putBoolean("memoryNotes", notes)
+        putString("memoryWorkout", filter.workoutId?.toString())
+        putString("memorySport", filter.sport?.name)
+        putString("memoryFrom", filter.from?.toString())
+        putString("memoryUntil", filter.until?.toString())
+        putString("memoryCategory", filter.category)
+        putString("memoryMedia", filter.hasPhoto?.toString())
+    }
+}
+
+internal fun SharedPreferences.memorySettings() = MapMemorySettings(
+    pins = getBoolean("memoryPins", false),
+    nearby = getBoolean("memoryNearby", false),
+    meters = getInt("memoryMeters", 100),
+    photos = getBoolean("memoryPhotos", true),
+    notes = getBoolean("memoryNotes", true),
+    filter = MapMemoryFilter(
+        getString("memoryWorkout", null)?.toLongOrNull(),
+        Sport.entries.find { it.name == getString("memorySport", null) },
+        getString("memoryFrom", null)?.let(LocalDate::parse),
+        getString("memoryUntil", null)?.let(LocalDate::parse),
+        getString("memoryCategory", null),
+        getString("memoryMedia", null)?.toBooleanStrictOrNull(),
+    ),
+)
+
+internal data class NearbyMemory(val memory: WorkoutMemory, val distance: Double)
+
+internal fun nearbyMemory(
+    position: Point, candidates: List<WorkoutMemory>, meters: Int, currentId: Long?,
+): NearbyMemory? {
+    var closest: NearbyMemory? = null
+    for (memory in candidates) {
+        val distance = routeDistance(position.latitude(), position.longitude(), memory.latitude, memory.longitude)
+        // Keep the current visit through GPS jitter, even after manual dismissal.
+        if (memory.id == currentId && distance <= meters * 1.5) return NearbyMemory(memory, distance)
+        if (distance <= meters && (closest == null || distance < closest.distance)) closest = NearbyMemory(memory, distance)
+    }
+    return closest
+}
+
 @Composable
-internal fun MapMemories(
+internal fun mapMemories(
     database: WorkoutDatabase,
+    preferences: SharedPreferences,
     map: MapLibreMap?,
     planner: ItineraryPlanner,
     showFilters: Boolean,
     onDismiss: () -> Unit,
+    onLocation: (Boolean) -> Unit,
+    onRequestPermission: () -> Unit,
     onFrame: (LatLngBounds) -> Unit,
-) {
-    var active by rememberSaveable { mutableStateOf<MapMemoryFilter?>(null) }
-    if (!showFilters && active == null) return
+): @Composable () -> Unit {
+    var settings by remember { mutableStateOf(preferences.memorySettings()) }
+    if (!showFilters && !settings.pins && !settings.nearby) return {}
     val data by remember(database) {
         combine(database.memories().observeAll(), database.workouts().observeHistory()) { memories, history ->
             val ids = memories.mapTo(mutableSetOf()) { it.workoutId }
@@ -96,29 +163,47 @@ internal fun MapMemories(
         }.catch { emit(MapMemoryData(readFailed = true)) }
     }.collectAsStateWithLifecycle(initialValue = null)
     val source = map?.style?.getSourceAs<GeoJsonSource>(MEMORY_PINS)
-    val visible = remember(active, data) {
-        data?.let { active?.select(it.memories, it.workouts) }.orEmpty()
+    val matches = remember(settings.filter, data) {
+        data?.let { settings.filter.select(it.memories, it.workouts) }.orEmpty()
     }
+    val visible = if (settings.pins) matches else emptyList()
     LaunchedEffect(source, visible) { source?.setGeoJson(memoryPins(visible)) }
 
     if (showFilters) {
-        MapMemoryDialog(data, active, map != null, onDismiss, onHide = {
-            active = null
-            source?.setGeoJson(memoryPins(emptyList()))
-            onDismiss()
-        }) { filter, matches ->
-            active = filter
-            onFrame(LatLngBounds.from(
-                matches.maxOf { it.latitude }, matches.maxOf { it.longitude },
-                matches.minOf { it.latitude }, matches.minOf { it.longitude },
+        MapMemoryDialog(data, settings, map != null, onDismiss) { updated, frame ->
+            if (updated.nearby) onRequestPermission()
+            updated.save(preferences)
+            settings = updated
+            if (!updated.pins) source?.setGeoJson(memoryPins(emptyList()))
+            if (frame.isNotEmpty()) onFrame(LatLngBounds.from(
+                frame.maxOf { it.latitude }, frame.maxOf { it.longitude },
+                frame.minOf { it.latitude }, frame.minOf { it.longitude },
             ))
             onDismiss()
         }
     }
-    if (map == null || visible.isEmpty()) return
-    var selected by remember { mutableStateOf(emptySet<Long>()) }
+    val candidates = remember(settings, matches) {
+        if (settings.nearby) matches.mapNotNull(settings::preview) else emptyList()
+    }
+    if (candidates.isNotEmpty()) DisposableEffect(Unit) {
+        onLocation(true)
+        onDispose { onLocation(false) }
+    }
+    var currentId by rememberSaveable(settings) { mutableStateOf<Long?>(null) }
+    var dismissed by rememberSaveable(settings) { mutableStateOf<Long?>(null) }
+    val fix = planner.position
+    val nearby = remember(fix, candidates, settings, currentId) {
+        fix?.let { nearbyMemory(it, candidates, settings.meters, currentId) }
+    }
+    LaunchedEffect(nearby?.memory?.id, fix, data) {
+        if (fix != null && data != null) {
+            currentId = nearby?.memory?.id
+            if (currentId != dismissed) dismissed = null
+        }
+    }
+    var selected by remember(settings) { mutableStateOf(emptySet<Long>()) }
     val radius = with(LocalDensity.current) { 12.dp.toPx() }
-    DisposableEffect(map, radius) {
+    if (map != null && visible.isNotEmpty()) DisposableEffect(map, radius) {
         val listener = MapLibreMap.OnMapClickListener { location ->
             if (planner.picker?.second == EndpointPicker.MAP) return@OnMapClickListener false
             val point = map.projection.toScreenLocation(location)
@@ -130,7 +215,10 @@ internal fun MapMemories(
         map.addOnMapClickListener(listener)
         onDispose { map.removeOnMapClickListener(listener) }
     }
-    if (selected.isNotEmpty()) {
-        MapMemoryDetails(visible.filter { it.id in selected }, data?.workouts.orEmpty()) { selected = emptySet() }
+    val details = if (selected.isEmpty()) emptyList() else matches.filter { it.id in selected }
+    if (details.isNotEmpty()) MapMemoryDetails(details, data?.workouts.orEmpty()) { selected = emptySet() }
+    return {
+        NearbyMemoryCard(nearby?.takeUnless { it.memory.id == dismissed || showFilters || details.isNotEmpty() },
+            onOpen = { selected = setOf(it) }, onDismiss = { dismissed = it })
     }
 }

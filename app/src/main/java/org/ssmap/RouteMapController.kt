@@ -90,6 +90,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     private var gpxExpanded by mutableStateOf(true)
     private var position: Location? = null
     private var trackingRequested = false
+    private var memoryLocation = false
     private var focus by mutableStateOf(MapFocus.FREE)
     private var centerOnFix = false
     private var staleFix: Job? = null
@@ -131,7 +132,9 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     }
 
     private val permission = activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (hasLocationPermission()) requestPosition(focus) else {
+        if (hasLocationPermission()) {
+            if (trackingRequested) requestPosition(focus) else if (memoryLocation) setMemoryLocation(true)
+        } else {
             releaseCamera()
             message = R.string.location_required
         }
@@ -172,7 +175,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                 override fun onStart(owner: LifecycleOwner) = view.onStart()
                 override fun onResume(owner: LifecycleOwner) {
                     view.onResume()
-                    if (trackingRequested) startLocating()
+                    if (trackingRequested || memoryLocation) startLocating()
                 }
 
                 override fun onPause(owner: LifecycleOwner) {
@@ -278,7 +281,11 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
             AreaThumbnail(area, bitmap, loading)
         }
         val overlay = areaMode == AreaMode.SELECT || areaMode == AreaMode.OVERVIEW
+        val memoryCard = mapMemories(database, mapPreferences, map.takeIf { mapReady }, planner, showMemories,
+            onDismiss = { showMemories = false }, onLocation = ::setMemoryLocation,
+            onRequestPermission = { if (!hasLocationPermission()) requestLocationPermission() }, onFrame = ::showBounds)
         RouteMapScreen(
+            memoryCard = memoryCard,
             snackbar = snackbar,
             gpxProgress = progress.takeIf { fix != null },
             reversed = planner.originalGpx != null,
@@ -372,9 +379,6 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                 RouteAreaDialog(area, downloads.areas, online, ::closeAreas, ::download, image)
             }
             null -> Unit
-        }
-        MapMemories(database, map.takeIf { mapReady }, planner, showMemories, onDismiss = { showMemories = false }) { bounds ->
-            showBounds(bounds)
         }
     }
 
@@ -562,12 +566,32 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
         planner.suspendFollow()
     }
 
+    private fun requestLocationPermission() {
+        permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+    }
+
+    private fun setMemoryLocation(enabled: Boolean) {
+        memoryLocation = enabled
+        if (trackingRequested) return
+        if (!enabled) {
+            locations.removeUpdates(this)
+            clearPosition(null)
+            if (message == R.string.location_required || message == R.string.location_disabled) message = null
+        } else if (!hasLocationPermission()) {
+            message = R.string.location_required
+        } else if (!locations.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            message = R.string.location_disabled
+        } else if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            startLocating()
+        }
+    }
+
     private fun requestPosition(mode: MapFocus) {
         trackingRequested = true
         focus = mode
         centerOnFix = mode != MapFocus.FREE
         if (!hasLocationPermission()) {
-            permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            requestLocationPermission()
         } else if (!locations.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
             message = R.string.location_disabled
             activity.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
@@ -622,7 +646,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     }
 
     override fun onProviderEnabled(provider: String) {
-        if (trackingRequested) {
+        if (trackingRequested || memoryLocation) {
             if (message == R.string.location_disabled) message = null
             gpsSignalFound = false
         }

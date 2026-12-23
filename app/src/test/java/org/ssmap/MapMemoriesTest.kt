@@ -69,4 +69,30 @@ class MapMemoriesTest {
         }
         assertTrue(memoryPins(emptyList()).features()!!.isEmpty())
     }
+
+    @Test
+    fun nearbyUsesTheClosestMatchThenKeepsItUntilTheExitDistance() {
+        val second = note.copy(latitude = 46.001)
+        fun visit(latitude: Double, current: Long? = null, radius: Int = 100) =
+            nearbyMemory(Point.fromLngLat(6.0, latitude), listOf(second, photo), radius, current)?.memory?.id
+
+        assertEquals(null, visit(45.999))
+        assertEquals(photo.id, visit(45.9992))
+        assertEquals(null, visit(45.9992, radius = 50))
+        assertEquals(photo.id, visit(46.001, photo.id))
+        assertEquals(second.id, visit(46.0014, photo.id))
+        assertEquals(null, visit(46.0024, second.id))
+        assertEquals(second.id, visit(46.001))
+    }
+
+    @Test
+    fun previewRespectsMediaChoicesWithoutChangingTheOriginal() {
+        val settings = MapMemorySettings()
+        assertTrue(!settings.nearby && !settings.pins)
+        assertEquals(photo, settings.preview(photo))
+        assertEquals(photo.copy(text = ""), settings.copy(notes = false).preview(photo))
+        assertEquals(null, settings.copy(notes = false).preview(note))
+        assertEquals(photo.copy(hasPhoto = false), settings.copy(photos = false).preview(photo))
+        assertEquals(null, settings.copy(photos = false).preview(photo.copy(text = "")))
+    }
 }

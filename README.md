@@ -148,7 +148,13 @@ The route stays on the device. An internet connection loads the basemap and terr
 
 Open a finished workout under **Profil → Sorties**. In **⋮ → Souvenirs**, add a note, choose a photo or tap **Suggérer des photos** to search accessible images taken during the workout. Suggestions require permission. You can still choose a single photo or write a note if you decline. Check the suggested position or select a point on the trace, then confirm. Use manual placement for GPX files without reliable timestamps.
 
-The app keeps an optimized private copy. Deleting the memory or workout removes that copy and leaves the original photo intact. On the main map, open **Souvenirs** to filter by workout, sport, dates, category and media type. Tap a marker for details.
+The app keeps an optimized private copy. Deleting the memory or workout removes that copy and leaves the original photo intact.
+On **Carte**, open **⋮ → Souvenirs**. Expand **Filtres** to narrow the list by workout, sport, dates, category or media type. The count and **Voir la liste** reflect the filters. Choose either or both options, then tap **Appliquer** to save the settings and filters without moving the map.
+
+- **Afficher sur la carte** shows tappable markers. **Afficher et cadrer les souvenirs** also turns on markers and fits all matches in view.
+- **Aperçu à proximité** uses precise GPS while Carte is open. Choose photos, notes or both and an entry distance of 50, 100, 150 or 250 m. Only memories with the selected content can appear. Tap the card for details or close it to hide it for this visit.
+
+Both options start off. By default the nearest matching memory appears within 100 m and stays selected until you move beyond 150 m. The exit distance is always 1.5 times the entry distance to avoid flicker. A lost GPS fix hides the card.
 
 In **⋮ → Options du replay**, choose the memories to show during playback. Video selection is separate. Both start empty.
 

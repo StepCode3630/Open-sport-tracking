@@ -8,15 +8,21 @@ Read the [product context](docs/product-context.md) before changing scope. The [
 
 For Profile work, read the [confirmed scope](docs/profile-spec.md), [delivery plan and handoff](docs/profile-plan.md) and [deferred features](docs/profile-spec.md#deferred). Update the handoff when work stops or a lot is verified.
 
-For replay video work, read the [execution plan](docs/replay-plan.md) and [progress log](PROGRESS.md) first. Reconcile them with Git, partial changes and test evidence before resuming. Keep the log current at assignments, decisions, test results and checkpoints. Restart only needed agents and preserve verified work. See the [export notes](docs/replay-video.md) for the Android and WebView rendering path, device measurements and MP4 checks.
+For replay video work, read the [execution plan](docs/replay-plan.md) and [progress log](PROGRESS.md) first. Reconcile them with Git, partial changes and test evidence before resuming. Keep the log current at assignments, decisions, test results and checkpoints. Keep long export tests stopped and background rendering deferred until the user reopens them. See the [export notes](docs/replay-video.md) for the Android and WebView rendering path, device measurements and MP4 checks.
+
+## Resuming work
+
+Check Git status, staged and unstaged changes, recent commits and relevant handoffs before editing. Preserve local edits and verified work. Compare the implementation and test evidence with the plan. Treat proposals as unconfirmed and distinguish completed work, pending checks and release decisions.
+
+Resume only work needed for the current request. Respect explicit stops and deferrals until the user reopens them. Check previous results before repeating expensive tests. A past assignment alone does not authorize restarting agents.
 
 ## Documentation maintenance
 
 Use [PRODUCT.md](PRODUCT.md) for the product overview, [product context](docs/product-context.md) for cross-feature decisions and open questions, and feature specifications for detailed rules. Keep usage and setup in the [README](README.md). Link to the owning document instead of copying changing details.
 
-Before resuming work, compare the relevant plan or handoff with the implementation, recent commits and test evidence. Flag conflicts before implementing. Track implementation, verification and release separately. Preserve dated results as historical evidence.
+Use the [architecture guide](docs/architecture.md) to locate entry points and data flows. Update it when responsibilities move. Preserve dated results as historical evidence.
 
-Before committing a behavior or scope change, search for affected terms and links across tracked Markdown files. Update affected instructions, usage, decisions and handoffs in the same commit. Retire resolved questions and stale next steps. Check local links and heading anchors, including incoming links to renamed sections.
+Before committing a behavior or scope change, search for affected terms and links across tracked Markdown files. Update affected instructions, usage, decisions and handoffs in the same commit. Retire resolved questions and stale next steps. Run `node scripts/check-docs.cjs` from the root before committing documentation changes. It checks local inline links and Markdown heading anchors. Review factual consistency separately.
 
 ## Language
 

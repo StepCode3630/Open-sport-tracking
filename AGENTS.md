@@ -24,7 +24,7 @@ Use English for repository instructions, code identifiers and comments, tests, t
 
 ## Decisions and clarification
 
-Check the user's instructions and repository files first. Whenever any doubt remains, always ask the user a focused question. Do not make assumptions. Wait for an explicit answer before making the decision or implementing anything that depends on it. Continue independent work while waiting.
+Check the user's instructions and repository files first. Ask a focused question only when the remaining uncertainty could materially affect the product, design, user data, privacy, or requested scope. Wait for the answer before making that decision and continue independent work. Resolve routine technical questions independently using project conventions and available evidence.
 
 Before implementing, identify conflicts and open questions. Distinguish confirmed requirements from hypotheses and survey findings.
 

@@ -96,8 +96,8 @@ internal fun WorkoutMap(
             track.segments.forEach { line -> line.forEach { include(LatLng(it.latitude(), it.longitude())) } }
         }.build()
     }
-    val useBasemap = online || downloaded.regions.any { region ->
-        val bounds = region.definition.bounds ?: return@any false
+    val useBasemap = online || downloaded.areas.any { region ->
+        val bounds = region.bounds
         if (routeBounds != null) bounds.intersect(routeBounds) != null else location != null && bounds.contains(location)
     }
     var failedBasemap by remember { mutableStateOf(false) }

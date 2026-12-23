@@ -45,6 +45,8 @@ internal fun PreviewBackdrop(label: String = "Carte") {
 }
 
 internal object Samples {
+    val area by lazy { OfflineArea(org.maplibre.android.geometry.LatLngBounds.from(46.54, 6.69, 46.48, 6.57),
+        "Lausanne", bytes = 12340000, distance = 5400.0) }
     val identity = ProfileIdentity("Camille", "Martin", "Cam", "À vélo entre lac et montagnes", null, null, null, Sport.CYCLING)
     val day = LocalDate.of(2026, 6, 18)
     private val start = day.atTime(9, 30).toInstant(ZoneOffset.UTC).toEpochMilli()

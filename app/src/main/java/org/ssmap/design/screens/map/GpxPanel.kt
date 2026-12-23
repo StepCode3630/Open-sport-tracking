@@ -63,7 +63,7 @@ internal fun GpxPanel(
     state: ItineraryPanelState, modifier: Modifier, expanded: Boolean, expand: () -> Unit,
     collapse: () -> Unit, remove: () -> Unit, reading: Boolean, reversed: Boolean,
     reverse: () -> Unit, progress: Double?, inspect: (ReplayFrame?) -> Unit,
-    downloading: Boolean, download: () -> Unit, preview: () -> Unit,
+    downloading: Boolean, download: () -> Unit, preview: () -> Unit, covered: Boolean? = null,
 ) {
     val route = state.gpx ?: return
     val itinerary = state.preview ?: return
@@ -127,6 +127,8 @@ internal fun GpxPanel(
                         }
                         if (ReplayMetric.ALTITUDE in replay.profiles) GpxElevation(replay, inspect)
                         state.message?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+                        if (covered != null) Text(stringResource(if (covered) R.string.area_covered else R.string.area_incomplete),
+                            style = MaterialTheme.typography.labelMedium)
                         ItineraryActions(state, itinerary)
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             TextButton(reverse, enabled = !busy) { Text(stringResource(R.string.gpx_reverse)) }

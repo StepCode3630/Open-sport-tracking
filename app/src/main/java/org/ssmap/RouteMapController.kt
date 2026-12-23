@@ -6,12 +6,12 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.RectF
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Bundle
 import android.os.Looper
@@ -29,10 +29,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.edit
 import androidx.core.os.BundleCompat
@@ -56,8 +59,7 @@ import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
 import org.maplibre.geojson.Point
-import org.ssmap.design.screens.map.ItineraryPanelState
-import org.ssmap.design.screens.map.RouteMapScreen
+import org.ssmap.design.screens.map.*
 import org.xmlpull.v1.XmlPullParserException
 
 internal enum class MapFocus(val action: Int) {
@@ -91,6 +93,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     private var focus by mutableStateOf(MapFocus.FREE)
     private var centerOnFix = false
     private var staleFix: Job? = null
+    private var areaMode by mutableStateOf<AreaMode?>(null)
     private var mapReady by mutableStateOf(false)
     private var confirmation: Job? = null
     private var readingRoute by mutableStateOf(true)
@@ -196,6 +199,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                     if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) releaseCamera()
                 }
                 readyMap.addOnMapClickListener { location ->
+                    if (areaMode != null) return@addOnMapClickListener false
                     if (planner.picker?.second == EndpointPicker.MAP) {
                         planner.select(MapPlace(activity.getString(R.string.itinerary_map_point),
                             location.latitude, location.longitude, readyMap.cameraPosition.zoom))
@@ -242,6 +246,38 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                 progress = withContext(Dispatchers.Default) { route.replay.progressAt(fix, previous) }
             }
         }
+        val online = mapNetworkAvailable(activity.getSystemService(ConnectivityManager::class.java))
+        var size by remember { mutableStateOf(IntSize.Zero) }
+        val covered by produceState<Boolean?>(null, route, downloads.areas) {
+            value = null
+            if (route != null) value = withContext(Dispatchers.Default) {
+                coversRoute(downloads.areas.map { it.bounds }, route.segments)
+            }
+        }
+        fun closeAreas() { areaMode = null }
+        fun show(area: OfflineArea) {
+            closeAreas()
+            showBounds(area.bounds)
+        }
+        fun download(area: OfflineArea) {
+            closeAreas()
+            message = null
+            maps.download(area)
+        }
+        fun select() {
+            releaseCamera()
+            areaMode = AreaMode.SELECT
+        }
+        val image: AreaImage = { area ->
+            var bitmap by remember(area.id, area.bounds) { mutableStateOf<Bitmap?>(null) }
+            var loading by remember(area.id, area.bounds) { mutableStateOf(true) }
+            LaunchedEffect(area.id, area.bounds, online, downloads.downloading) {
+                bitmap = maps.thumbnails.load(area)
+                loading = false
+            }
+            AreaThumbnail(area, bitmap, loading)
+        }
+        val overlay = areaMode == AreaMode.SELECT || areaMode == AreaMode.OVERVIEW
         RouteMapScreen(
             snackbar = snackbar,
             gpxProgress = progress.takeIf { fix != null },
@@ -256,10 +292,10 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
             onInspect = { frame ->
                 map?.style?.drawInspection(frame?.let { Point.fromLngLat(it.longitude, it.latitude) })
             },
-            onDownloadGpx = { if (route != null) downloadRoute(route) },
+            onDownloadGpx = { areaMode = AreaMode.GPX },
             background = { top, bottom ->
                 FrameMapViewport(view, insets, topControls = top, bottomControls = bottom)
-                AndroidView(factory = { view }, modifier = Modifier.matchParentSize())
+                AndroidView(factory = { view }, modifier = Modifier.matchParentSize().onSizeChanged { size = it })
             },
             compass = { MapCompass(map, it) },
             insets = insets,
@@ -274,9 +310,8 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
             readingRoute = readingRoute,
             message = message ?: downloads.message,
             mapError = mapError,
-            regionIds = downloads.regions.map { it.id },
-            downloading = downloads.downloading,
-            downloadProgress = downloads.progress,
+            downloads = downloads, covered = covered, overlay = overlay,
+            progressCard = { AreaProgress(downloads, image, ::show, maps::dismiss, maps::cancel) },
             onOpenGpx = { openGpx.launch(arrayOf("*/*")) },
             onMemories = { showMemories = true },
             preset = preset,
@@ -293,10 +328,9 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                 val next = focus.next()
                 if (next == MapFocus.FREE) releaseCamera() else requestPosition(next)
             },
-            onDownload = { map?.projection?.visibleRegion?.latLngBounds?.let(::download) },
+            onDownload = ::select,
             onRetryMap = ::loadStyle,
-            onViewRegion = { id -> downloads.regions.find { it.id == id }?.definition?.bounds?.let(::showBounds) },
-            onDeleteRegion = { id -> downloads.regions.find { it.id == id }?.let(maps::delete) },
+            onLibrary = { areaMode = AreaMode.LIST },
             planner = with(planner) {
                 ItineraryPanelState(preview, gpx, draft, selected, picker, loading, saving,
                     following, this.message, isOpen, if (gpx != null) {
@@ -320,6 +354,25 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                 if (ValueAnimator.areAnimatorsEnabled()) map?.animateCamera(target, 700) else map?.moveCamera(target)
             },
         )
+        when (areaMode) {
+            AreaMode.LIST -> AreaLibrary(downloads, image, ::closeAreas, onMap = {
+                releaseCamera()
+                areaMode = AreaMode.OVERVIEW
+            }, ::select, ::show, refresh = { area ->
+                closeAreas()
+                message = if (online) null else R.string.offline_map_requires_network
+                if (online) maps.refresh(area)
+            }, maps::rename, maps::remove)
+            AreaMode.SELECT, AreaMode.OVERVIEW -> map?.let {
+                OfflineViewport(it, size, insets, areaMode == AreaMode.SELECT, downloads, planner.selected,
+                    online, ::closeAreas, ::download, { areaMode = AreaMode.LIST }, ::showBounds)
+            }
+            AreaMode.GPX -> if (route != null) {
+                val area = remember(route) { routeArea(route) }
+                RouteAreaDialog(area, downloads.areas, online, ::closeAreas, ::download, image)
+            }
+            null -> Unit
+        }
         MapMemories(database, map.takeIf { mapReady }, planner, showMemories, onDismiss = { showMemories = false }) { bounds ->
             showBounds(bounds)
         }
@@ -345,7 +398,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     }
 
     private fun frameItinerary(padding: IntArray) {
-        if (planner.segments.isEmpty() || focus == MapFocus.FOLLOW) return
+        if (areaMode != null || planner.segments.isEmpty() || focus == MapFocus.FOLLOW) return
         val bounds = trackBounds(planner.segments)
         if (bounds.latitudeSpan == 0.0 && bounds.longitudeSpan == 0.0) showBounds(bounds)
         else map?.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, padding[0], padding[1], padding[2], padding[3]))
@@ -492,28 +545,15 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
         }
     }
 
-    private fun downloadRoute(route: PreparedGpx) {
+    private fun routeArea(route: PreparedGpx): OfflineArea {
         val bounds = trackBounds(route.segments)
         val south = (bounds.latitudeSouth - 0.005).coerceAtLeast(-90.0)
         val north = (bounds.latitudeNorth + 0.005).coerceAtMost(90.0)
         val west = (bounds.longitudeWest - 0.007).coerceAtLeast(-180.0)
         val east = (bounds.longitudeEast + 0.007).coerceAtMost(180.0)
-        if (!fitsDownload(south, north, west, east)) {
-            message = R.string.gpx_area_too_large
-            return
-        }
-        download(LatLngBounds.from(north, east, south, west))
-    }
-
-    private fun download(bounds: LatLngBounds) {
-        val connectivity = activity.getSystemService(ConnectivityManager::class.java)
-        val network = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
-        if (network?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) != true) {
-            message = R.string.offline_map_requires_network
-            return
-        }
-        message = null
-        offlineMaps.download(bounds, activity.resources.displayMetrics.density)
+        val box = LatLngBounds.from(north, east, south, west)
+        return OfflineArea(box, route.itinerary.name.ifBlank { route.itinerary.departure }.take(100),
+            distance = route.itinerary.distanceMeters, lines = box.thumbnail(route.segments)?.lines.orEmpty().drop(1))
     }
 
     private fun releaseCamera() {

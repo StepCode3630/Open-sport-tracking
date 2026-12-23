@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,14 +13,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHost
@@ -58,7 +52,6 @@ import org.ssmap.design.preview.PreviewBackdrop
 import org.ssmap.design.preview.ScreenPreview
 import org.ssmap.design.theme.Spacing
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RouteMapScreen(
     background: @Composable androidx.compose.foundation.layout.BoxScope.(Dp, Dp) -> Unit,
@@ -82,7 +75,10 @@ internal fun RouteMapScreen(
     readingRoute: Boolean,
     message: Int?,
     mapError: Boolean,
-    regionIds: List<Long>, downloading: Boolean, downloadProgress: Int?,
+    downloads: OfflineMapsState,
+    covered: Boolean?,
+    overlay: Boolean,
+    progressCard: @Composable () -> Unit,
     onOpenGpx: () -> Unit,
     onMemories: () -> Unit,
     preset: MapPreset,
@@ -92,14 +88,13 @@ internal fun RouteMapScreen(
     onLocate: () -> Unit,
     onDownload: () -> Unit,
     onRetryMap: () -> Unit,
-    onViewRegion: (Long) -> Unit,
-    onDeleteRegion: (Long) -> Unit,
+    onLibrary: () -> Unit,
     planner: ItineraryPanelState,
     frameRequest: Int,
     onFrameItinerary: (IntArray) -> Unit,
     onVisitPlace: (MapPlace) -> Unit,
 ) {
-    var showRegions by rememberSaveable { mutableStateOf(false) }
+    val downloading = downloads.downloading
     var showTools by rememberSaveable { mutableStateOf(false) }
     var showStyles by rememberSaveable { mutableStateOf(false) }
     var screenHeight by remember { mutableIntStateOf(0) }
@@ -143,6 +138,10 @@ internal fun RouteMapScreen(
     }
     Box(Modifier.fillMaxSize().onSizeChanged { screenHeight = it.height }) {
         background(toolbarOffset, panelOffset + 8.dp)
+        if (overlay) {
+            Box(Modifier.matchParentSize().padding(insets).padding(top = 84.dp)) { compass(compassPosition()) }
+            return@Box
+        }
         val viewport = Modifier.matchParentSize().padding(insets).consumeWindowInsets(insets).imePadding()
         Box(viewport.padding(bottom = panelOffset)) {
             compass(compassPosition())
@@ -171,13 +170,13 @@ internal fun RouteMapScreen(
                             DropdownMenuItem(text = { Text(stringResource(R.string.offline_map_download)) },
                                 onClick = { showTools = false; onDownload() }, enabled = mapReady && !downloading)
                             DropdownMenuItem(text = { Text(stringResource(R.string.offline_maps_title)) },
-                                onClick = { showTools = false; showRegions = true })
+                                onClick = { showTools = false; onLibrary() })
                             DropdownMenuItem(text = { Text(stringResource(R.string.map_memories)) },
                                 onClick = { showTools = false; onMemories() })
                         }
                     }
                 }
-                if (mapError || message != null || downloading) {
+                if (mapError || message != null || downloading || downloads.ready != null) {
                     Surface(shape = MaterialTheme.shapes.medium, shadowElevation = 2.dp) {
                         Column(Modifier.heightIn(max = 144.dp).verticalScroll(rememberScrollState()).padding(Spacing.panel),
                             verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
@@ -191,13 +190,7 @@ internal fun RouteMapScreen(
                                 Text(stringResource(message), style = MaterialTheme.typography.bodySmall,
                                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                             }
-                            if (downloading) {
-                                val progress = downloadProgress
-                                Text(if (progress == null) stringResource(R.string.offline_map_downloading)
-                                    else stringResource(R.string.offline_map_progress, progress), style = MaterialTheme.typography.bodySmall)
-                                if (progress == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-                                else LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
-                            }
+                            progressCard()
                         }
                     }
                 }
@@ -217,7 +210,7 @@ internal fun RouteMapScreen(
                         .onSizeChanged { panelHeight = it.height }
                     if (planner.gpx != null) {
                         GpxPanel(planner, modifier, gpxExpanded, onShowGpx, onCollapseGpx, onRemoveGpx,
-                            readingRoute, reversed, onReverse, gpxProgress, onInspect, downloading, onDownloadGpx, onPreview)
+                            readingRoute, reversed, onReverse, gpxProgress, onInspect, downloading, onDownloadGpx, onPreview, covered)
                     } else {
                         ItineraryPanel(planner, modifier)
                     }
@@ -230,34 +223,6 @@ internal fun RouteMapScreen(
     if (showStyles) {
         MapStyleSheet(preset, onSelectPreset, onDismiss = { showStyles = false })
     }
-    if (showRegions) {
-        AlertDialog(
-            onDismissRequest = { showRegions = false },
-            title = { Text(stringResource(R.string.offline_maps_title)) },
-            text = {
-                if (regionIds.isEmpty()) {
-                    Text(stringResource(R.string.offline_maps_empty))
-                } else {
-                    LazyColumn(Modifier.heightIn(max = 320.dp)) {
-                        items(regionIds, key = { it }) { region ->
-                            Text(stringResource(R.string.offline_map_name, region))
-                            FlowRow {
-                                TextButton(onClick = { onViewRegion(region); showRegions = false }) {
-                                    Text(stringResource(R.string.offline_map_view))
-                                }
-                                TextButton(onClick = { onDeleteRegion(region) }) {
-                                    Text(stringResource(R.string.offline_map_delete))
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showRegions = false }) { Text(stringResource(R.string.dismiss)) }
-            },
-        )
-    }
 }
 
 @ScreenPreview
@@ -269,8 +234,7 @@ private fun RouteMapScreenPreview() = DesignPreview {
         onReverse = {}, onInspect = {}, onDownloadGpx = {}, onPreview = {},
         canFrameGpx = false, onFrameGpx = {}, gpxAvailable = false, gpxExpanded = false,
         onShowGpx = {}, onCollapseGpx = {}, onRemoveGpx = {}, readingRoute = false,
-        message = null, mapError = false, regionIds = emptyList(), downloading = false, downloadProgress = null, onOpenGpx = {},
+        message = null, mapError = false, downloads = OfflineMapsState(), covered = null, overlay = false, progressCard = {}, onOpenGpx = {},
         onMemories = {}, preset = MapPreset.entries.first(), onSelectPreset = {}, focus = MapFocus.FREE,
-        searching = false, onLocate = {}, onDownload = {}, onRetryMap = {}, onViewRegion = {},
-        onDeleteRegion = {}, planner = sampleItinerary(), frameRequest = 0, onFrameItinerary = {}, onVisitPlace = {})
+        searching = false, onLocate = {}, onDownload = {}, onRetryMap = {}, onLibrary = {}, planner = sampleItinerary(), frameRequest = 0, onFrameItinerary = {}, onVisitPlace = {})
 }

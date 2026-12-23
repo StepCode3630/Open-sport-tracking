@@ -24,7 +24,7 @@ import org.maplibre.android.maps.Style
 import org.maplibre.android.snapshotter.MapSnapshotter
 import org.ssmap.design.screens.profile.RouteTrace
 
-internal class LibraryMaps {
+internal class LibraryMaps(private val timeoutMillis: Long = 6_000) {
     private val renderer = Mutex()
     val images = LruCache<PreviewCamera, Bitmap>(8)
 
@@ -41,7 +41,7 @@ internal class LibraryMaps {
             val result = CompletableDeferred<Bitmap?>()
             try {
                 snapshotter.start({ result.complete(it.bitmap) }, { result.complete(null) })
-                withTimeoutOrNull(6_000) { result.await() }?.also { images.put(camera, it) }
+                withTimeoutOrNull(timeoutMillis) { result.await() }?.also { images.put(camera, it) }
             } finally {
                 if (!result.isCompleted) snapshotter.cancel()
             }
@@ -59,8 +59,8 @@ internal fun LibraryMap(preview: LibraryPreview?, maps: LibraryMaps) {
     if (camera != null && bitmap == null) {
         val offline by (context.applicationContext as TrackingApp).offlineMaps.state.collectAsStateWithLifecycle()
         val online = mapNetworkAvailable(context.getSystemService(ConnectivityManager::class.java))
-        LaunchedEffect(camera, online, offline.regions, offline.downloading) {
-            val covered = offline.regions.any { it.definition.bounds?.contains(LatLng(camera.latitude, camera.longitude)) == true }
+        LaunchedEffect(camera, online, offline.areas, offline.downloading) {
+            val covered = offline.areas.any { it.bounds.contains(LatLng(camera.latitude, camera.longitude)) }
             failed = offline.downloading || (!online && !covered)
             if (!failed) {
                 bitmap = try {

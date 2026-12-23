@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import org.ssmap.*
 import org.ssmap.design.components.ActionLabel
 import org.ssmap.design.components.MapIconButton
+import org.ssmap.design.components.compassPosition
 import org.ssmap.design.preview.ComponentPreview
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.Samples
@@ -52,7 +53,7 @@ internal fun WorkoutMapContent(
                 else -> null
             }
             Box(Modifier.matchParentSize().padding(mapInsets).padding(bottom = bottomOverlay)) {
-                compass(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp))
+                compass(compassPosition())
                 if (overlay != null && !trackReadFailed && track.segments.isNotEmpty()) {
                     TrackMenu(overlay, Modifier.align(Alignment.TopEnd).padding(6.dp))
                 }

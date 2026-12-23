@@ -2,6 +2,10 @@
 
 Read the [execution plan](docs/replay-plan.md), [product decisions](docs/product-context.md#video-and-memories-beyond-the-prototype) and [export checks](docs/replay-video.md) on resume. Check `git status --short --branch`, recent history, staged and unstaged diffs, new files and test evidence before restarting work. The lead maintains this log on assignment, decisions, interruptions, verification and checkpoints. Use stable task IDs and resume the first unmet dependency.
 
+## Interactive compass · 2026-12-23
+
+Replay uses the shared Android compass at the right center of the visible map. The WebView reports rotation and releases camera follow when resetting north. Debug build, unit tests, lint, JavaScript syntax and simulated replay checks passed. The emulator showed the native compass turning from 90° to north with unloaded tiles. Interactive 3D replay was checked by simulation only.
+
 ## Compose design workspace · 2026-12-20
 
 The [design index](app/src/main/java/org/ssmap/design/README.md) links to replay controls, video editing, export progress and playback. `ReplayActivity.kt`, `VideoEditorRoute.kt` and `VideoPreview.kt` retain the WebView, storage, export and native player integration. The shared Android palette and replay assets are unchanged.

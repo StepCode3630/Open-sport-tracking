@@ -53,6 +53,8 @@ internal fun BoxScope.MapSystemBarBackgrounds() {
     Box(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars).align(Alignment.BottomCenter).background(color))
 }
 
+internal fun BoxScope.compassPosition() = Modifier.align(Alignment.CenterEnd).padding(end = Spacing.panel)
+
 @Composable
 internal fun CompassButton(bearing: Float, enabled: Boolean, modifier: Modifier, reset: () -> Unit) {
     MapIconButton(R.drawable.ic_map_compass, R.string.map_reset_north, reset, modifier,

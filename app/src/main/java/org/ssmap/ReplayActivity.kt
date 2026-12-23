@@ -18,6 +18,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -29,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -64,7 +66,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.maplibre.geojson.MultiLineString
+import org.ssmap.design.components.CompassButton
 import org.ssmap.design.components.MapSystemBarBackgrounds
+import org.ssmap.design.components.compassPosition
 import org.ssmap.design.screens.replay.PlaybackButtons
 import org.ssmap.design.screens.replay.ReplayCamera
 import org.ssmap.design.screens.replay.ReplayControls
@@ -248,6 +252,7 @@ class ReplayActivity : ComponentActivity() {
         LaunchedEffect(pageLoaded, webView, darkAppearance) {
             if (pageLoaded) webView?.evaluateJavascript("window.setReplayAppearance($darkAppearance)", null)
         }
+        val bearing = remember(reload) { mutableFloatStateOf(0f) }
         var mapReady by remember { mutableStateOf(false) }
         var camera by rememberSaveable { mutableStateOf(ReplayCamera.CINEMATIC) }
         var controlsVisible by remember { mutableStateOf(true) }
@@ -399,6 +404,11 @@ class ReplayActivity : ComponentActivity() {
                                 }
                                 "free" -> camera = ReplayCamera.FREE
                                 "toggle" -> controlsVisible = !controlsVisible
+                                else -> if (event.startsWith("bearing:")) {
+                                    event.substringAfter(':').toFloatOrNull()?.takeIf { it.isFinite() }?.let {
+                                        bearing.floatValue = it
+                                    }
+                                }
                             }
                         }.also { webView = it }
                     },
@@ -406,6 +416,15 @@ class ReplayActivity : ComponentActivity() {
                     onRelease = { it.destroy() },
                     update = {},
                 )
+            }
+            if (!direct && !editor && videoJob == null && mapReady) {
+                Box(Modifier.matchParentSize().padding(
+                    start = mapLeft.dp, top = mapTop.dp, end = mapRight.dp, bottom = mapBottom.dp,
+                )) {
+                    CompassButton(bearing.floatValue, true, compassPosition()) {
+                        webView?.evaluateJavascript("window.resetReplayNorth?.()", null)
+                    }
+                }
             }
             if (!editor && controlsVisible && videoJob == null) {
                 ReplayControls(Modifier.matchParentSize().padding(insets), loaded.workout.sport, replay, finished,

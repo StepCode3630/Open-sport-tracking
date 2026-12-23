@@ -225,7 +225,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                 FrameMapViewport(view, insets, topControls = top, bottomControls = bottom)
                 AndroidView(factory = { view }, modifier = Modifier.matchParentSize())
             },
-            compass = { MapCompass(map) },
+            compass = { MapCompass(map, it) },
             insets = insets,
             mapReady = mapReady,
             canFrameGpx = mapReady && planner.gpx != null,

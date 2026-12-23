@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.ssmap.*
 import org.ssmap.design.components.CompassButton
+import org.ssmap.design.components.compassPosition
 import org.ssmap.design.components.MapIconButton
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.PreviewBackdrop
@@ -66,7 +67,7 @@ import org.ssmap.design.theme.Spacing
 @Composable
 internal fun RouteMapScreen(
     background: @Composable androidx.compose.foundation.layout.BoxScope.(Dp, Dp) -> Unit,
-    compass: @Composable () -> Unit,
+    compass: @Composable (Modifier) -> Unit,
     insets: PaddingValues,
     mapReady: Boolean,
     canFrameGpx: Boolean,
@@ -129,7 +130,11 @@ internal fun RouteMapScreen(
     }
     Box(Modifier.fillMaxSize()) {
         background(toolbarOffset, panelOffset + 8.dp)
-        BoxWithConstraints(Modifier.matchParentSize().padding(insets).consumeWindowInsets(insets).imePadding().padding(Spacing.panel)) {
+        val viewport = Modifier.matchParentSize().padding(insets).consumeWindowInsets(insets).imePadding()
+        Box(viewport.padding(bottom = panelOffset)) {
+            compass(compassPosition())
+        }
+        BoxWithConstraints(viewport.padding(Spacing.panel)) {
             val panelMaxHeight = maxHeight * 0.56f
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = 500.dp).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
@@ -189,7 +194,6 @@ internal fun RouteMapScreen(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(Spacing.gap),
             ) {
-                compass()
                 if (canFrameGpx) {
                     MapIconButton(R.drawable.ic_fit_route, R.string.gpx_frame, onFrameGpx, floating = true)
                 }
@@ -271,7 +275,7 @@ internal fun RouteMapScreen(
 @Composable
 private fun RouteMapScreenPreview() = DesignPreview {
     RouteMapScreen(background = { _, _ -> PreviewBackdrop() },
-        compass = { CompassButton(0f, false, Modifier) {} }, insets = PaddingValues(0.dp), mapReady = true,
+        compass = { CompassButton(0f, false, it) {} }, insets = PaddingValues(0.dp), mapReady = true,
         canFrameGpx = false, onFrameGpx = {}, gpxAvailable = false, gpxExpanded = false,
         onShowGpx = {}, onCollapseGpx = {}, onRemoveGpx = {}, readingRoute = false,
         message = null, mapError = false, regionIds = emptyList(), downloading = false, downloadProgress = null, onOpenGpx = {},

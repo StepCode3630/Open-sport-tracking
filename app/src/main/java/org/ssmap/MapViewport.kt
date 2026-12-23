@@ -1,5 +1,6 @@
 package org.ssmap
 
+import android.animation.ValueAnimator
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -51,5 +52,9 @@ internal fun MapCompass(map: MapLibreMap?, modifier: Modifier = Modifier) {
         map.addOnCameraMoveListener(listener)
         onDispose { map.removeOnCameraMoveListener(listener) }
     }
-    CompassButton(bearing, map != null, modifier) { map?.moveCamera(CameraUpdateFactory.bearingTo(0.0)) }
+    CompassButton(bearing, map != null, modifier) {
+        val north = CameraUpdateFactory.bearingTo(0.0)
+        if (ValueAnimator.areAnimatorsEnabled()) map?.easeCamera(north, 500)
+        else map?.moveCamera(north)
+    }
 }

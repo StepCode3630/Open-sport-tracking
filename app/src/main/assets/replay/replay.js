@@ -50,6 +50,7 @@ window.addEventListener('message', event => {
   if (event.data !== 'replay') return;
   events = event.ports[0];
   if (ready) events.postMessage('ready');
+  if (map && !exporting) reportBearing();
 });
 window.replayMotionEnabled = new URLSearchParams(window.location.search).get('motion') !== '0';
 let viewportInsets = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -166,6 +167,16 @@ function releaseCamera() {
   following = false;
   events?.postMessage('free');
 }
+
+function reportBearing() {
+  events?.postMessage('bearing:' + map.getBearing());
+}
+
+window.resetReplayNorth = () => {
+  if (!ready || exporting) return;
+  releaseCamera();
+  map.easeTo({ bearing: 0, duration: window.replayMotionEnabled ? 500 : 0 });
+};
 
 window.setReplayCamera = mode => {
   const follow = mode !== 'FREE';
@@ -409,7 +420,6 @@ async function loadReplayMap() {
   pitch = online ? 62 : 0;
   map = new maplibregl.Map({
     container: 'map', style, attributionControl: { compact: true }, center: current, zoom: window.replayMotionEnabled ? 12.5 : 14.5,
-    locale: { 'NavigationControl.ResetBearing': 'Remettre le nord en haut' },
     reduceMotion: window.replayMotionEnabled ? undefined : true,
     pitch: window.replayMotionEnabled ? 0 : (online ? 62 : 0),
     bearing: -20,
@@ -417,7 +427,8 @@ async function loadReplayMap() {
   // Keep the route below map attribution and above the terrain.
   if (!exporting) {
     map.getCanvas().after(trace);
-    map.addControl(new maplibregl.NavigationControl({ showZoom: false }), 'top-right');
+    map.on('rotate', reportBearing);
+    reportBearing();
   }
   applyPadding();
   // Yield before the next animation frame can interrupt MapLibre's drag handler.

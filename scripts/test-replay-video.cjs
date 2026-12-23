@@ -193,5 +193,18 @@ async function check() {
     point, point, east, 1, 0, 0, 720, 1280, 30, { memory: { photo: true, id: 2 } });
   context.window.finishVideo();
   await pending;
+
+  const messages = [];
+  context.messages = messages;
+  vm.runInContext('events = { postMessage: value => messages.push(value) }; following = true', context);
+  context.testMap.getBearing = () => -35;
+  context.testMap.easeTo = options => { camera = options; };
+  vm.runInContext('reportBearing()', context);
+  context.window.resetReplayNorth();
+  assert.deepEqual(messages, ['bearing:-35', 'free']);
+  assert.deepEqual({ ...camera }, { bearing: 0, duration: 500 });
+  context.window.replayMotionEnabled = false;
+  context.window.resetReplayNorth();
+  assert.equal(camera.duration, 0);
 }
 check().catch(error => { console.error(error); process.exitCode = 1; });

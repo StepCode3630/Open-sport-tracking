@@ -26,17 +26,17 @@
 - License the app under the [GNU General Public License version 3](../LICENSE) (`GPL-3.0-only`).
 - Load maps on demand when connected. Let users download a region before or after a ride for offline viewing. This supersedes the earlier trace-only map and no-network assumptions. Recorded activities stay on the device.
 - Provide a compass on every interactive map, including route planning and following, live recording, workout details, full-screen analysis, and 3D replay. Label north with N and south with S. Tapping the compass puts north at the top of the map.
-- Show distance, average speed, elevation gain, and other standard metrics by week, month, or custom date range. The release for the period dashboard is open.
+- Show distance, average speed, elevation gain, and other standard metrics by week, month, or custom date range.
 - Export finished workouts as GPX 1.1 tracks from Profile using the Android document picker. Preserve track breaks and omit placeholder timestamps for untimed imports.
 - Extend prepared-route following after the first personal trial. Changing destinations can trigger a recalculation during recording. Calculate routes on the phone after downloading regional routing data, with offline destination search and recalculation within coverage where feasible.
 
 ## Profile redesign
 
-The [Profile specification](profile-spec.md) records confirmed decisions for identity, navigation, libraries, statistics, records, goals and deletion. The [delivery plan](profile-plan.md) tracks dependencies, estimates and verification. The dashboard scope is confirmed. Release timing remains open.
+The [Profile specification](profile-spec.md) records the confirmed rules through P12 and lists [deferred features](profile-spec.md#deferred). See the [delivery plan](profile-plan.md) for completed work and outstanding release checks. The statistics dashboard is implemented. Its release date remains open.
 
-### Profile decisions still open
+## Map and GPX usage
 
-The decisions through P12 are recorded in the [Profile specification](profile-spec.md). No decisions remain open for these lots. Release timing and the [deferred features](profile-spec.md#deferred) remain separate.
+See the [map styles](../README.md#choose-a-map-style) and [GPX guide](../README.md#follow-a-gpx-route-offline) for current controls and online services. Opening a GPX in Carte displays a route. Saving it in Itinéraires keeps it for following. Importing it in Sorties creates a completed workout.
 
 ## Planned local activity migration
 
@@ -45,19 +45,17 @@ The decisions through P12 are recorded in the [Profile specification](profile-sp
 - The proposed flow lets users skip onboarding import and return to it from Profile. Before saving, it previews the activities and reports duplicates or entries that cannot be imported. Activities without GPS appear in the history with their available statistics.
 - Consider file-based imports from other providers later. The next provider, additional archive languages, and duplicate handling are open decisions.
 
-## Animation proposals
+## Implemented animations
 
-These ideas are saved for later consideration. The priorities are suggestions.
+- **GPS banner:** reveal the banner smoothly, transition from dark blue to gold with a checkmark when a fix arrives, then collapse it after the existing four-second confirmation.
+- **recording controls:** briefly transition the controls and statistics between start, pause, and resume states. After finishing, close the panel before opening the workout. Keep actions responsive during transitions.
+- **completed workout:** frame the route on the map and reveal its gold line from start to finish when the workout opens. Keep the statistics immediately accessible.
+- **map search and location:** move the camera smoothly to a selected place or GPS position and briefly mark the destination. A map gesture interrupts the movement.
+- **navigation:** move the gold selection indicator to the selected tab and briefly transition the content while keeping navigation in place.
+- **3D replay:** move and tilt the camera towards the track when playback opens, and move smoothly to the current position on recenter. Keep the recorded-speed or constant-speed label visible.
+- **favorites and import:** give the favorite star a brief scale change and show import progress followed by a short confirmation.
 
-- **High — GPS banner (implemented):** reveal the banner smoothly, transition from dark blue to gold with a checkmark when a fix arrives, then collapse it after the existing four-second confirmation.
-- **High — recording controls (implemented):** briefly transition the controls and statistics between start, pause, and resume states. After finishing, close the panel before opening the workout. Keep actions responsive during transitions.
-- **Medium — completed workout (implemented):** frame the route on the map and reveal its gold line from start to finish when the workout opens. Keep the statistics immediately accessible.
-- **Medium — map search and location (implemented):** move the camera smoothly to a selected place or GPS position and briefly mark the destination. A map gesture interrupts the movement.
-- **Medium — navigation (implemented):** move the gold selection indicator to the selected tab and briefly transition the content while keeping navigation in place.
-- **Medium — 3D replay (implemented):** move and tilt the camera towards the track when playback opens, and move smoothly to the current position on recenter. Keep the recorded-speed or constant-speed label visible.
-- **Low — favorites and import (implemented):** give the favorite star a brief scale change and show import progress followed by a short confirmation.
-
-The suggested starting point is the GPS banner, recording controls, and map framing. Respect Android's reduced-animation setting and verify map and 3D performance on a physical phone.
+Respect Android's reduced-animation setting and verify map and 3D performance on a physical phone.
 
 ## 3D replay development order
 
@@ -95,5 +93,5 @@ Prioritizing offline route following for a broader release is a hypothesis from 
 ## Open decisions before implementation
 
 - Decide whether to add terrain downloads for offline 3D playback in a later release.
-- Confirm when to add the period dashboard and offline route calculation.
+- Confirm when to add offline route calculation.
 - Evaluate local routing and place search. BRouter is a candidate for cycling routes.

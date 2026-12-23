@@ -1,6 +1,6 @@
 # Profile delivery plan and handoff
 
-Read the [confirmed scope](profile-spec.md) and [open decisions](product-context.md#profile-decisions-still-open) first. This sequence and the estimates are engineering recommendations. They do not set release dates.
+Read the [confirmed scope](profile-spec.md) and [deferred features](profile-spec.md#deferred) first. This sequence and the estimates are engineering recommendations. They do not set release dates.
 
 ## Resume here
 

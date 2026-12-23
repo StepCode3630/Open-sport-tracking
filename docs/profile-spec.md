@@ -1,6 +1,6 @@
 # Profile redesign
 
-This is the agreed product scope for the Android Profile redesign. See the [delivery plan and handoff](profile-plan.md) for proposed sequencing and the [product context](product-context.md#profile-decisions-still-open) for unresolved rules. These are target behaviors. The plan tracks what actually ships.
+This is the agreed product scope for the Android Profile redesign. See the [delivery plan and handoff](profile-plan.md) for implementation and verification status and the [product context](product-context.md#profile-redesign) for release decisions.
 
 ## Identity and navigation
 

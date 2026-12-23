@@ -2,7 +2,7 @@
 
 Open sport tracking is a local GPS activity recorder for Android 10 and later. Choose cycling, running, or walking, record with the screen locked, and review saved sessions on the device. The app uses Kotlin, Jetpack Compose, and Room.
 
-The [Profile redesign specification](docs/profile-spec.md) and [delivery plan](docs/profile-plan.md) describe planned work and verification status.
+See the [Profile specification](docs/profile-spec.md) for agreed behavior and the [delivery plan](docs/profile-plan.md) for completed work and remaining release checks.
 
 ## Development
 
@@ -82,6 +82,10 @@ Use the display icon next to **+**. Both lists start in **Dépliable**. Tap a ch
 In **Sorties**, open the same menu and select **Statistiques par sport**. Choose two or three values for each sport and tap **Enregistrer**. If three are already checked, uncheck one to choose another. Missing measurements are omitted. When none of your choices are available, the row shows distance. Open previews include the other available values and keep the track visible when the basemap cannot load.
 
 The **+** button in **Itinéraires** saves a GPX for following. Tap the saved route to open it in **Carte** and select **Suivre le parcours**. Only **+** in **Sorties** imports the file as a completed workout.
+
+### Choose a map style
+
+In **Carte**, open **Style de carte** to choose Standard, Sport, Vélo, Randonnée or Minimaliste. The previews work offline. Randonnée uses [Mapterhorn](https://mapterhorn.com/attribution) elevation tiles for hillshading. An offline preview does not guarantee terrain coverage for your route.
 
 ### Follow a GPX route offline
 

@@ -25,6 +25,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -70,6 +72,13 @@ internal fun RouteMapScreen(
     onShowGpx: () -> Unit,
     onCollapseGpx: () -> Unit,
     onRemoveGpx: () -> Unit,
+    snackbar: SnackbarHostState,
+    gpxProgress: Double?,
+    reversed: Boolean,
+    onReverse: () -> Unit,
+    onInspect: (ReplayFrame?) -> Unit,
+    onDownloadGpx: () -> Unit,
+    onPreview: () -> Unit,
     readingRoute: Boolean,
     message: Int?,
     mapError: Boolean,
@@ -93,6 +102,7 @@ internal fun RouteMapScreen(
     var showRegions by rememberSaveable { mutableStateOf(false) }
     var showTools by rememberSaveable { mutableStateOf(false) }
     var showStyles by rememberSaveable { mutableStateOf(false) }
+    var screenHeight by remember { mutableIntStateOf(0) }
     var toolbarHeight by remember { mutableIntStateOf(0) }
     var panelHeight by remember { mutableIntStateOf(0) }
     val endpointSearch = planner.picker?.second == EndpointPicker.SEARCH
@@ -108,20 +118,30 @@ internal fun RouteMapScreen(
     }
     val direction = LocalLayoutDirection.current
     val density = LocalDensity.current
+    var framed by remember(mapReady, panelVisible) { mutableIntStateOf(-1) }
     LaunchedEffect(mapReady, frameRequest, panelHeight, toolbarHeight, insets, panelVisible) {
         if (mapReady && panelVisible && panelHeight > 0 && planner.preview != null && !planner.following) {
+            if (planner.gpx != null && framed == frameRequest) return@LaunchedEffect
             withFrameNanos { }
+            framed = frameRequest
+            // Leave room for the two GPX flags, right-hand controls and map attribution.
+            val available = (with(density) { screenHeight.toDp() } - insets.calculateTopPadding() -
+                insets.calculateBottomPadding() - toolbarOffset - panelOffset).coerceAtLeast(0.dp)
+            val roomy = planner.gpx != null && available >= 260.dp
+            val topMargin = if (roomy) 48.dp else minOf(24.dp, available * 0.15f)
+            val rightMargin = if (planner.gpx != null) 72.dp else 24.dp
+            val bottomMargin = if (roomy) 112.dp else minOf(64.dp, available * 0.3f)
             onFrameItinerary(with(density) {
                 intArrayOf(
                     (insets.calculateLeftPadding(direction) + 24.dp).roundToPx(),
-                    (insets.calculateTopPadding() + toolbarOffset + 24.dp).roundToPx(),
-                    (insets.calculateRightPadding(direction) + 24.dp).roundToPx(),
-                    (insets.calculateBottomPadding() + panelOffset + 64.dp).roundToPx(),
+                    (insets.calculateTopPadding() + toolbarOffset + topMargin).roundToPx(),
+                    (insets.calculateRightPadding(direction) + rightMargin).roundToPx(),
+                    (insets.calculateBottomPadding() + panelOffset + bottomMargin).roundToPx(),
                 )
             })
         }
     }
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().onSizeChanged { screenHeight = it.height }) {
         background(toolbarOffset, panelOffset + 8.dp)
         val viewport = Modifier.matchParentSize().padding(insets).consumeWindowInsets(insets).imePadding()
         Box(viewport.padding(bottom = panelOffset)) {
@@ -195,17 +215,16 @@ internal fun RouteMapScreen(
                 if (panelVisible) {
                     val modifier = Modifier.fillMaxWidth().heightIn(max = panelMaxHeight)
                         .onSizeChanged { panelHeight = it.height }
-                    if (planner.gpx != null && !gpxExpanded) {
-                        Surface(onClick = onShowGpx, modifier = modifier, shape = MaterialTheme.shapes.large,
-                            shadowElevation = 4.dp) {
-                            Text(stringResource(R.string.gpx_details), Modifier.padding(Spacing.page))
-                        }
+                    if (planner.gpx != null) {
+                        GpxPanel(planner, modifier, gpxExpanded, onShowGpx, onCollapseGpx, onRemoveGpx,
+                            readingRoute, reversed, onReverse, gpxProgress, onInspect, downloading, onDownloadGpx, onPreview)
                     } else {
-                        ItineraryPanel(planner, modifier, onCollapseGpx, onRemoveGpx, readingRoute)
+                        ItineraryPanel(planner, modifier)
                     }
                 }
             }
         }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(insets))
     }
 
     if (showStyles) {
@@ -246,6 +265,8 @@ internal fun RouteMapScreen(
 private fun RouteMapScreenPreview() = DesignPreview {
     RouteMapScreen(background = { _, _ -> PreviewBackdrop() },
         compass = { CompassButton(0f, false, it) {} }, insets = PaddingValues(0.dp), mapReady = true,
+        snackbar = remember { SnackbarHostState() }, gpxProgress = null, reversed = false,
+        onReverse = {}, onInspect = {}, onDownloadGpx = {}, onPreview = {},
         canFrameGpx = false, onFrameGpx = {}, gpxAvailable = false, gpxExpanded = false,
         onShowGpx = {}, onCollapseGpx = {}, onRemoveGpx = {}, readingRoute = false,
         message = null, mapError = false, regionIds = emptyList(), downloading = false, downloadProgress = null, onOpenGpx = {},

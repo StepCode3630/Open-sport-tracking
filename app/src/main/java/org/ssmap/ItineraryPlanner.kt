@@ -62,6 +62,9 @@ internal class ItineraryPlanner(
         private set
     var gpx by mutableStateOf<PreparedGpx?>(null)
         private set
+    var originalGpx by mutableStateOf<PreparedGpx?>(null)
+        private set
+    private var originalPreview: SavedItinerary? = null
     private var request: Job? = null
 
     val isOpen get() = selected != null || draft != null || preview != null || loading || message != null
@@ -230,6 +233,41 @@ internal class ItineraryPlanner(
         showGpx(route)
     }
 
+    fun gpxRestorer(): () -> Unit {
+        val shown = checkNotNull(gpx)
+        val saved = preview
+        val original = originalGpx
+        val savedOriginal = originalPreview
+        return {
+            openGpx(shown)
+            preview = saved
+            originalGpx = original
+            originalPreview = savedOriginal
+        }
+    }
+
+    fun reverseGpx() {
+        val current = gpx ?: return
+        if (loading || saving) return
+        loading = true
+        request = scope.launch {
+            try {
+                val original = originalGpx
+                val next = original ?: withContext(Dispatchers.Default) { current.reversed() }
+                val restored = originalPreview
+                originalGpx = if (original == null) current else null
+                originalPreview = if (original == null) preview else null
+                gpx = next
+                preview = restored ?: next.itinerary
+                segments = next.segments
+                message = null
+                onMapChanged()
+            } finally {
+                if (currentCoroutineContext().isActive) loading = false
+            }
+        }
+    }
+
     private fun showGpx(route: PreparedGpx) {
         gpx = route
         segments = route.segments
@@ -260,6 +298,8 @@ internal class ItineraryPlanner(
         picker = null
         segments = emptyList()
         gpx = null
+        originalGpx = null
+        originalPreview = null
         stopFollowing()
         loading = false
         message = null

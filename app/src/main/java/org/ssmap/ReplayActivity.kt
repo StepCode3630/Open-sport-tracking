@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Xml
 import android.webkit.WebMessage
 import android.webkit.WebMessagePort
 import android.webkit.WebResourceRequest
@@ -55,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import java.io.File
+import java.io.IOException
 import kotlin.math.roundToLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -79,6 +81,7 @@ import org.ssmap.design.screens.replay.ReplayTimeline
 import org.ssmap.design.screens.replay.ResetButton
 import org.ssmap.design.screens.replay.ShareButton
 import org.ssmap.design.screens.video.RenderProgress
+import org.xmlpull.v1.XmlPullParserException
 
 class ReplayActivity : ComponentActivity() {
     private var videoJob by mutableStateOf<Job?>(null)
@@ -196,6 +199,19 @@ class ReplayActivity : ComponentActivity() {
         super.onSaveInstanceState(outState)
     }
 
+    private suspend fun previewGpx(): GpxWorkout = withContext(Dispatchers.IO) {
+        val id = intent.getLongExtra(GPX_ID, 0L)
+        val track = if (id == 0L) {
+            preparedRouteFile().openRead().use { parseGpx(it, Xml.newPullParser()) }
+        } else {
+            val route = (application as TrackingApp).database.itineraries().find(id) ?: throw IOException()
+            MultiLineString.fromJson(route.geometry).coordinates().routePoints()
+        }
+        val reversed = intent.getBooleanExtra(GPX_REVERSED, false)
+        val segments = if (reversed) track.asReversed().map { it.asReversed() } else track
+        gpxWorkout(segments, Sport.CYCLING, 0L)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setBackgroundDrawableResource(
@@ -209,11 +225,12 @@ class ReplayActivity : ComponentActivity() {
             val state by produceState<ReplayLoad>(ReplayLoad.Loading, workoutId) {
                 value = try {
                     val dao = (application as TrackingApp).database.workouts()
-                    val workout = dao.finishedWorkout(workoutId)
-                    val points = dao.finishedTrackPoints(workoutId)
+                    val preview = if (intent.hasExtra(GPX_ID)) previewGpx() else null
+                    val workout = preview?.workout ?: dao.finishedWorkout(workoutId)
+                    val points = preview?.points ?: dao.finishedTrackPoints(workoutId)
                     withContext(Dispatchers.Default) {
                         val replay = WorkoutReplay(points, imported = workout?.imported == true,
-                            constantSpeed = workout?.usesConstantSpeedReplay == true)
+                            constantSpeed = preview != null || workout?.usesConstantSpeedReplay == true)
                         if (workout == null || replay.track.segments.isEmpty()) {
                             ReplayLoad.Unavailable
                         } else {
@@ -226,6 +243,10 @@ class ReplayActivity : ComponentActivity() {
                     }
                 } catch (error: CancellationException) {
                     throw error
+                } catch (_: IOException) {
+                    ReplayLoad.Unavailable
+                } catch (_: XmlPullParserException) {
+                    ReplayLoad.Unavailable
                 } catch (_: RuntimeException) {
                     ReplayLoad.Unavailable
                 }
@@ -241,6 +262,7 @@ class ReplayActivity : ComponentActivity() {
 
     @Composable
     private fun ReplayPlayer(loaded: ReplayLoad.Ready) {
+        val previewing = intent.hasExtra(GPX_ID)
         val replay = loaded.replay
         var time by rememberSaveable { mutableLongStateOf(0L) }
         var seek by remember { mutableIntStateOf(0) }
@@ -427,7 +449,7 @@ class ReplayActivity : ComponentActivity() {
                 }
             }
             if (!editor && controlsVisible && videoJob == null) {
-                ReplayControls(Modifier.matchParentSize().padding(insets), loaded.workout.sport, replay, finished,
+                ReplayControls(Modifier.matchParentSize().padding(insets), loaded.workout.sport.takeUnless { previewing }, replay, finished,
                     panelLimit, panelHeight, { headerHeight = it }, { panelHeight = it }, ::finish,
                     { optionsOpen = true }, { playing = false; editor = true }, mapReady,
                     recenter = {
@@ -445,7 +467,7 @@ class ReplayActivity : ComponentActivity() {
                             val scope = rememberCoroutineScope()
                             var sharing by remember { mutableStateOf(false) }
                             val details = listOfNotNull(
-                                stringResource(loaded.workout.sport.label), distance(frame.distanceMeters),
+                                stringResource(if (previewing) R.string.gpx_route else loaded.workout.sport.label), distance(frame.distanceMeters),
                                 if (!replay.constantSpeed) duration(duration) else null,
                                 if (!replay.constantSpeed) speed(frame.distanceMeters * 1000 / duration) else null,
                                 if (showElevation) getString(R.string.replay_share_gain, elevation(frame)) else null,
@@ -575,6 +597,8 @@ class ReplayActivity : ComponentActivity() {
 
     companion object {
         internal const val OPEN_VIDEO = "openVideo"
+        internal const val GPX_ID = "gpxId"
+        internal const val GPX_REVERSED = "gpxReversed"
         internal const val WORKOUT_ID = "workoutId"
         private const val REPLAY_URL = "https://appassets.androidplatform.net/replay/index.html"
         private val MAP_HOSTS = setOf("tiles.openfreemap.org", "tiles.mapterhorn.com")

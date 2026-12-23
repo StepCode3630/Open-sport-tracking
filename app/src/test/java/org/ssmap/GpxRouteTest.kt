@@ -3,6 +3,7 @@ package org.ssmap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import org.maplibre.geojson.Point
 import org.kxml2.io.KXmlParser
 
 class GpxRouteTest {
@@ -45,6 +46,25 @@ class GpxRouteTest {
         assertEquals(20.0, saved.replay.samples.last().frame.elevationGainMeters!!, 0.0)
         assertEquals(null, saved.replay.samples.last().frame.altitudeMeters)
         assertEquals(listOf(false, true, false, true), saved.replay.samples.map { it.connected })
+    }
+
+    @Test
+    fun reverseAndProgressRespectGapsAndLoops() {
+        val start = RoutePoint(46.0, 7.0, 500.0)
+        val turn = RoutePoint(46.01, 7.0, 600.0)
+        val route = PreparedGpx.fromTrack("Loop", listOf(
+            listOf(start, turn, start), listOf(start.copy(latitude = 47.0), turn.copy(latitude = 47.01)),
+        ))
+        val reversed = route.reversed()
+        assertEquals(47.01, reversed.segments.first().first().latitude(), 0.0)
+        assertEquals(route.segments, reversed.reversed().segments)
+        assertEquals(100.0, reversed.replay.elevationLossMeters!!, 0.01)
+        val fix = Point.fromLngLat(7.0, 46.005)
+        assertEquals(556.0, route.replay.progressAt(fix, null)!!, 1.0)
+        assertEquals(1668.0, route.replay.progressAt(fix, 1650.0)!!, 1.0)
+        val afterTurn = Point.fromLngLat(7.0, 46.0099)
+        assertEquals(1123.0, route.replay.progressAt(afterTurn, 1110.0)!!, 1.0)
+        assertEquals(null, route.replay.progressAt(Point.fromLngLat(7.0, 46.5), null))
     }
 
     private fun parse(xml: String) = parseGpx(xml.byteInputStream(), KXmlParser())

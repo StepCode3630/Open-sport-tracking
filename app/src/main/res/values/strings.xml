@@ -198,6 +198,17 @@
     <string name="gpx_details">Afficher la fiche GPX</string>
     <string name="gpx_collapse">Réduire</string>
     <string name="gpx_remove">Retirer de la carte</string>
+    <string name="gpx_removed">Parcours retiré</string>
+    <string name="gpx_restore_error">Impossible de restaurer le parcours. Rouvre le fichier GPX.</string>
+    <string name="gpx_reverse">Inverser</string>
+    <string name="gpx_reversed">Sens inverse</string>
+    <string name="gpx_download">Hors ligne</string>
+    <string name="gpx_preview">Aperçu 3D</string>
+    <string name="gpx_start_distance">Départ à %1$s à vol d’oiseau</string>
+    <string name="gpx_progress">%1$s parcourus · %2$s restants</string>
+    <string name="gpx_off_route">Hors du parcours</string>
+    <string name="gpx_inspection">%1$s · %2$s</string>
+    <string name="gpx_area_too_large">Parcours trop étendu. Télécharge plusieurs zones depuis les options de la carte.</string>
     <string name="gpx_remove_error">Impossible de retirer le tracé. Réessaie.</string>
     <string name="gpx_elevation_totals">D+ %1$s · D− %2$s</string>
     <string name="gpx_frame">Voir tout le parcours GPX</string>

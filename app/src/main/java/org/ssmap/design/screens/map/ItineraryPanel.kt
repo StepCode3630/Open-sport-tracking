@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -30,13 +29,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import org.ssmap.*
 import org.ssmap.design.preview.ComponentPreview
 import org.ssmap.design.preview.DesignPreview
-import org.ssmap.design.screens.replay.profilePaths
 import org.ssmap.design.theme.Spacing
 
 internal class ItineraryPanelState(
@@ -62,12 +57,8 @@ internal class ItineraryPanelState(
 internal fun ItineraryPanel(
     state: ItineraryPanelState,
     modifier: Modifier,
-    onCollapseGpx: () -> Unit,
-    onRemoveGpx: () -> Unit,
-    readingGpx: Boolean,
 ) {
     val preview = state.preview
-    val gpx = state.gpx
     val draft = state.draft
     val place = state.selected
     val choosingOnMap = state.picker?.second == EndpointPicker.MAP
@@ -79,7 +70,6 @@ internal fun ItineraryPanel(
                 Text(
                     when {
                         choosingOnMap -> stringResource(R.string.itinerary_tap_map)
-                        gpx != null -> gpx.itinerary.name.ifBlank { gpx.itinerary.departure }
                         state.following -> stringResource(R.string.itinerary_following)
                         preview != null && preview.name.isNotBlank() -> preview.name
                         preview != null || draft != null || place == null -> stringResource(R.string.itinerary)
@@ -92,12 +82,10 @@ internal fun ItineraryPanel(
                 )
                 TextButton(onClick = when {
                     choosingOnMap -> state.cancelPicking
-                    gpx != null -> onCollapseGpx
                     else -> state.close
                 }) {
                     Text(stringResource(when {
                         choosingOnMap -> R.string.cancel
-                        gpx != null -> R.string.gpx_collapse
                         else -> R.string.itinerary_close
                     }))
                 }
@@ -111,41 +99,13 @@ internal fun ItineraryPanel(
                 choosingOnMap -> Unit
                 preview != null -> {
                     if (preview.description.isNotBlank()) Text(preview.description, style = MaterialTheme.typography.bodyMedium)
-                    if (gpx == null) Text(stringResource(R.string.itinerary_between, preview.departure, preview.arrival),
+                    Text(stringResource(R.string.itinerary_between, preview.departure, preview.arrival),
                         style = MaterialTheme.typography.bodyMedium)
                     Text(stringResource(R.string.itinerary_route_distance, distance(preview.distanceMeters)),
                         style = MaterialTheme.typography.titleMedium)
-                    if (gpx == null) Text(stringResource(preview.profile.label), style = MaterialTheme.typography.bodyMedium)
-                    else GpxElevation(gpx.replay, preview.distanceMeters)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-                        if (state.following) {
-                            Button(onClick = state.stopFollowing) {
-                                Text(stringResource(R.string.itinerary_stop_follow))
-                            }
-                        } else Button(onClick = state.follow) {
-                            Text(stringResource(R.string.itinerary_follow))
-                        }
-                        if (preview.id == 0L) {
-                            OutlinedButton(onClick = state.save, enabled = !state.saving) {
-                                Text(stringResource(R.string.itinerary_save))
-                            }
-                        } else {
-                            Text(stringResource(R.string.itinerary_saved), Modifier.align(Alignment.CenterVertically),
-                                style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
-                    if (draft != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-                        TextButton(onClick = state.edit, enabled = !state.saving) {
-                            Text(stringResource(R.string.itinerary_edit))
-                        }
-                        TextButton(onClick = state.swap, enabled = !state.saving) {
-                            Text(stringResource(R.string.itinerary_swap))
-                        }
-                    }
-                    if (gpx == null) ItineraryAttribution()
-                    else TextButton(onClick = onRemoveGpx, enabled = !readingGpx && !state.saving) {
-                        Text(stringResource(R.string.gpx_remove))
-                    }
+                    Text(stringResource(preview.profile.label), style = MaterialTheme.typography.bodyMedium)
+                    ItineraryActions(state, preview)
+                    ItineraryAttribution()
                 }
                 draft != null -> {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
@@ -182,27 +142,35 @@ internal fun ItineraryPanel(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GpxElevation(replay: WorkoutReplay, distanceMeters: Double) {
-    val gain = replay.samples.lastOrNull()?.frame?.elevationGainMeters ?: return
-    val loss = replay.elevationLossMeters
-    Text(stringResource(R.string.gpx_elevation_totals, elevation(gain), elevation(loss)),
-        style = MaterialTheme.typography.bodyMedium)
-    if (distanceMeters <= 0) return
-    val low = remember(replay) { replay.samples.minOf { it.frame.altitudeMeters ?: Double.POSITIVE_INFINITY } }
-    val high = remember(replay) { replay.samples.maxOf { it.frame.altitudeMeters ?: Double.NEGATIVE_INFINITY } }
-    val range = (high - low).coerceAtLeast(1.0)
-    val ink = MaterialTheme.colorScheme.primary
-    val label = stringResource(R.string.elevation_profile)
-    Box(Modifier.fillMaxWidth().height(48.dp).semantics { contentDescription = label }.drawWithCache {
-        val (line, area) = replay.profilePaths(size.height,
-            { size.width * (it.frame.distanceMeters / distanceMeters).toFloat() },
-            { sample -> sample.frame.altitudeMeters?.let { size.height * (0.9 - (it - low) / range * 0.8).toFloat() } })
-        onDrawBehind {
-            drawPath(area, ink.copy(alpha = 0.15f))
-            drawPath(line, ink, style = Stroke(2.dp.toPx()))
+internal fun ItineraryActions(state: ItineraryPanelState, preview: SavedItinerary) {
+    val draft = state.draft
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+        if (state.following) {
+            Button(onClick = state.stopFollowing) {
+                Text(stringResource(R.string.itinerary_stop_follow))
+            }
+        } else Button(onClick = state.follow) {
+            Text(stringResource(R.string.itinerary_follow))
         }
-    })
+        if (preview.id == 0L) {
+            OutlinedButton(onClick = state.save, enabled = !state.saving && !state.loading) {
+                Text(stringResource(R.string.itinerary_save))
+            }
+        } else {
+            Text(stringResource(R.string.itinerary_saved), Modifier.align(Alignment.CenterVertically),
+                style = MaterialTheme.typography.labelMedium)
+        }
+    }
+    if (draft != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+        TextButton(onClick = state.edit, enabled = !state.saving && !state.loading) {
+            Text(stringResource(R.string.itinerary_edit))
+        }
+        TextButton(onClick = state.swap, enabled = !state.saving && !state.loading) {
+            Text(stringResource(R.string.itinerary_swap))
+        }
+    }
 }
 
 @Composable
@@ -253,8 +221,8 @@ private fun ItineraryAttribution() {
     }
 }
 
-internal fun sampleItinerary(draft: ItineraryDraft? = null) = ItineraryPanelState(
-    null, null, draft, null, null, false, false, false, null, draft != null, null,
+internal fun sampleItinerary(draft: ItineraryDraft? = null, gpx: PreparedGpx? = null) = ItineraryPanelState(
+    gpx?.itinerary, gpx, draft, null, null, false, false, false, null, draft != null, null,
     {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, { _, _ -> },
 )
 
@@ -262,5 +230,5 @@ internal fun sampleItinerary(draft: ItineraryDraft? = null) = ItineraryPanelStat
 @Composable
 private fun ItineraryPanelPreview() = DesignPreview {
     val draft = ItineraryDraft(null, MapPlace("Lausanne", 46.52, 6.63, 13.0))
-    ItineraryPanel(sampleItinerary(draft), Modifier, {}, {}, false)
+    ItineraryPanel(sampleItinerary(draft), Modifier)
 }

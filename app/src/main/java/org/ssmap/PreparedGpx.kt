@@ -3,14 +3,24 @@ package org.ssmap
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.util.AtomicFile
+import java.io.File
 import org.maplibre.geojson.MultiLineString
 import org.maplibre.geojson.Point
+
+internal fun Context.preparedRouteFile() = AtomicFile(File(noBackupFilesDir, "prepared-route.gpx"))
 
 internal class PreparedGpx private constructor(
     val itinerary: SavedItinerary,
     val segments: List<List<Point>>,
     val replay: WorkoutReplay,
 ) {
+    fun reversed(): PreparedGpx {
+        val reversed = segments.asReversed().map { it.asReversed() }
+        val copy = itinerary.copy(id = 0, geometry = MultiLineString.fromLngLats(reversed).toJson())
+        return PreparedGpx(copy, reversed, replay(reversed.routePoints()))
+    }
+
     companion object {
         fun fromTrack(name: String, track: List<List<RoutePoint>>): PreparedGpx {
             val segments = track.map { segment ->
@@ -33,16 +43,17 @@ internal class PreparedGpx private constructor(
 
         fun fromSaved(itinerary: SavedItinerary): PreparedGpx {
             val segments = MultiLineString.fromJson(itinerary.geometry).coordinates()
-            val track = segments.map { segment ->
-                segment.map { point ->
-                    RoutePoint(point.latitude(), point.longitude(), point.altitude().takeIf { it.isFinite() })
-                }
-            }
-            return PreparedGpx(itinerary, segments, replay(track))
+            return PreparedGpx(itinerary, segments, replay(segments.routePoints()))
         }
 
         private fun replay(track: List<List<RoutePoint>>) =
             WorkoutReplay(gpxWorkout(track, Sport.CYCLING, 0L).points, imported = true, constantSpeed = true)
+    }
+}
+
+internal fun List<List<Point>>.routePoints() = map { segment ->
+    segment.map { point ->
+        RoutePoint(point.latitude(), point.longitude(), point.altitude().takeIf { it.isFinite() })
     }
 }
 

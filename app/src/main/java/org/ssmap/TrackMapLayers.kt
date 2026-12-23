@@ -1,11 +1,20 @@
 package org.ssmap
 
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Typeface
+import androidx.core.graphics.createBitmap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
+import org.maplibre.android.style.layers.PropertyFactory.iconAnchor
+import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
+import org.maplibre.android.style.layers.PropertyFactory.iconImage
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory.circleColor
 import org.maplibre.android.style.layers.PropertyFactory.circleRadius
@@ -51,8 +60,42 @@ internal fun Style.drawPosition(position: Point?) {
     else source.setGeoJson(position)
 }
 
+private fun Style.addGpxFlag(context: Context, id: String, departure: Boolean) {
+    val density = context.resources.displayMetrics.density
+    val bitmap = createBitmap((28 * density).toInt(), (38 * density).toInt())
+    bitmap.density = context.resources.displayMetrics.densityDpi
+    val canvas = Canvas(bitmap)
+    canvas.scale(density, density)
+    val y = if (departure) 14f else 24f
+    val navy = context.getColor(R.color.prussian_blue)
+    val gold = context.getColor(R.color.sunflower_gold)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = navy
+        strokeWidth = 3f
+    }
+    canvas.drawLine(14f, y, 14f, if (departure) 38f else 0f, paint)
+    paint.color = if (departure) gold else navy
+    canvas.drawCircle(14f, y, 13f, paint)
+    paint.color = if (departure) navy else gold
+    canvas.drawCircle(14f, y, 11f, paint)
+    paint.color = if (departure) gold else navy
+    paint.textAlign = Paint.Align.CENTER
+    paint.typeface = Typeface.DEFAULT_BOLD
+    paint.textSize = 14f
+    canvas.drawText(if (departure) "D" else "A", 14f, y + 5f, paint)
+    addImage(id, bitmap)
+    addSource(GeoJsonSource(id))
+    addLayerBelow(SymbolLayer(id, id).withProperties(
+        iconImage(id), iconAllowOverlap(true), iconIgnorePlacement(true),
+        iconAnchor(if (departure) Property.ICON_ANCHOR_BOTTOM else Property.ICON_ANCHOR_TOP),
+    ), "current-position")
+}
+
 internal fun Style.addItineraryPins(context: Context) {
-    listOf("itinerary-departure" to R.color.prussian_blue, "itinerary-arrival" to R.color.sunflower_gold)
+    addGpxFlag(context, "gpx-start", true)
+    addGpxFlag(context, "gpx-end", false)
+    listOf("itinerary-departure" to R.color.prussian_blue, "itinerary-arrival" to R.color.sunflower_gold,
+        "gpx-inspection" to R.color.strawberry_red)
         .forEach { (id, color) ->
             addSource(GeoJsonSource(id))
             addLayerBelow(CircleLayer(id, id).withProperties(
@@ -62,9 +105,16 @@ internal fun Style.addItineraryPins(context: Context) {
         }
 }
 
-internal fun Style.drawItineraryPins(departure: Point?, arrival: Point?) {
+internal fun Style.drawInspection(point: Point?) {
+    val source = getSourceAs<GeoJsonSource>("gpx-inspection") ?: return
+    if (point == null) source.setGeoJson(FeatureCollection.fromFeatures(emptyArray()))
+    else source.setGeoJson(point)
+}
+
+internal fun Style.drawItineraryPins(departure: Point?, arrival: Point?, gpx: Boolean) {
     val empty = FeatureCollection.fromFeatures(emptyArray())
-    listOf("itinerary-departure" to departure, "itinerary-arrival" to arrival).forEach { (id, point) ->
+    listOf("itinerary-departure" to departure.takeUnless { gpx }, "itinerary-arrival" to arrival.takeUnless { gpx },
+        "gpx-start" to departure.takeIf { gpx }, "gpx-end" to arrival.takeIf { gpx }).forEach { (id, point) ->
         val source = getSourceAs<GeoJsonSource>(id)
         if (point == null) source?.setGeoJson(empty) else source?.setGeoJson(point)
     }

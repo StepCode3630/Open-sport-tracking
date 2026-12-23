@@ -75,7 +75,7 @@ internal fun ReplayStatus(loading: Boolean, back: () -> Unit) {
 
 @Composable
 internal fun ReplayControls(
-    modifier: Modifier, sport: Sport, replay: WorkoutReplay, finished: Boolean,
+    modifier: Modifier, sport: Sport?, replay: WorkoutReplay, finished: Boolean,
     panelLimit: Dp, panelHeight: Int, onHeader: (Int) -> Unit, onPanel: (Int) -> Unit,
     back: () -> Unit, options: () -> Unit, edit: () -> Unit, mapReady: Boolean, recenter: () -> Unit,
     memory: WorkoutMemory?, highlight: ReplayHighlight?, details: @Composable () -> Unit,
@@ -127,7 +127,7 @@ internal fun BoxScope.ResetButton(enabled: Boolean, reset: () -> Unit) {
 }
 
 @Composable
-private fun ReplayHeader(modifier: Modifier, sport: Sport, replay: WorkoutReplay, finished: Boolean,
+private fun ReplayHeader(modifier: Modifier, sport: Sport?, replay: WorkoutReplay, finished: Boolean,
     edge: BorderStroke, iconEdge: Modifier, onHeight: (Int) -> Unit, back: () -> Unit,
     options: () -> Unit, edit: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
@@ -137,7 +137,7 @@ private fun ReplayHeader(modifier: Modifier, sport: Sport, replay: WorkoutReplay
         MapIconButton(R.drawable.ic_arrow_back, R.string.replay_back, back, iconEdge)
         Surface(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.large, border = edge, shadowElevation = 3.dp) {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                Text(stringResource(R.string.replay_summary, stringResource(if (finished) R.string.replay_finished else sport.label),
+                Text(stringResource(R.string.replay_summary, stringResource(if (finished) R.string.replay_finished else sport?.label ?: R.string.gpx_route),
                     distance(replay.at(replay.durationMillis).distanceMeters)),
                     style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(if (replay.constantSpeed) R.string.replay_speed_constant else R.string.replay_speed_recorded),
@@ -150,7 +150,7 @@ private fun ReplayHeader(modifier: Modifier, sport: Sport, replay: WorkoutReplay
                 DropdownMenuItem(text = { Text(stringResource(R.string.replay_options)) },
                     leadingIcon = { Icon(painterResource(R.drawable.ic_settings), null) },
                     onClick = { menu = false; options() })
-                DropdownMenuItem(text = { Text(stringResource(R.string.video_edit)) },
+                if (sport != null) DropdownMenuItem(text = { Text(stringResource(R.string.video_edit)) },
                     leadingIcon = { Icon(painterResource(R.drawable.ic_video), null) },
                     onClick = { menu = false; edit() })
             }

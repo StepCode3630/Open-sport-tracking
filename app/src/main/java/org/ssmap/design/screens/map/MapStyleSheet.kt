@@ -45,10 +45,7 @@ import org.ssmap.useDarkAppearance
 @Composable
 internal fun MapStyleSheet(preset: MapPreset, onSelect: (MapPreset) -> Unit, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        MapStyleOptions(preset) {
-            onSelect(it)
-            onDismiss()
-        }
+        MapStyleOptions(preset, onSelect)
     }
 }
 

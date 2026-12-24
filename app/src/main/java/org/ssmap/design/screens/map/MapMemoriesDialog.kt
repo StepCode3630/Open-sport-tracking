@@ -7,9 +7,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,11 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.dismiss
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
@@ -374,21 +368,6 @@ internal fun FilterDate(@StringRes label: Int, value: LocalDate?, modifier: Modi
 @Composable
 private fun workoutLabel(workout: Workout): String =
     stringResource(R.string.map_memories_choice, stringResource(workout.sport.label), workoutDateLabel(workout))
-
-@Composable
-internal fun MapMemoryPhoto(id: Long, onDismiss: () -> Unit) {
-    MemoryPhoto(id, Modifier.fillMaxSize().background(Color.Black)
-        .semantics { dismiss { onDismiss(); true } }
-        .pointerInput(id) {
-            detectDragGestures(onDragEnd = onDismiss) { change, _ -> change.consume() }
-        }, maxEdge = 1280)
-}
-
-@ScreenPreview
-@Composable
-private fun MapMemoryPhotoPreview() = DesignPreview {
-    MapMemoryPhoto(Samples.memory.id) {}
-}
 
 @Composable
 internal fun MapMemoryDetails(memories: List<WorkoutMemory>, workouts: Map<Long, Workout>, onDismiss: () -> Unit) {

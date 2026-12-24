@@ -37,6 +37,7 @@ internal fun MemoryEditor(
     existing: WorkoutMemory?,
     loadPhoto: suspend (Long) -> ByteArray?,
     busy: Boolean,
+    onChanged: (Boolean) -> Unit,
     onSave: (WorkoutMemory, ByteArray?) -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -53,6 +54,11 @@ internal fun MemoryEditor(
     var photo by remember(original, selected) { mutableStateOf<EditorPhoto?>(null) }
     var failed by remember(original, selected) { mutableStateOf(false) }
     val hasPhoto = original || selected != null
+
+    val changed = text != existing?.text.orEmpty() || category != existing?.category.orEmpty() ||
+        selected != null || original != (existing?.hasPhoto == true) ||
+        pointIndex?.let { points.getOrNull(it)?.id } != existing?.pointId
+    androidx.compose.runtime.SideEffect { onChanged(changed) }
 
     fun choose(uri: Uri?, takenAt: Long?) {
         if (uri != null && uri == selected) return

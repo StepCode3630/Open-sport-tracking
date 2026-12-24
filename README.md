@@ -150,13 +150,17 @@ The route stays on the device. An internet connection loads the basemap and terr
 
 Open a finished workout under **Profil → Sorties**. In **⋮ → Souvenirs**, add a note, choose a photo or tap **Suggérer des photos** to search accessible images taken during the workout. Suggestions require permission. You can still choose a single photo or write a note if you decline. Check the suggested position or select a point on the trace, then confirm. Use manual placement for GPX files without reliable timestamps.
 
+In the gallery, tap a thumbnail to view the photo or the rest of the row to edit the memory. Leaving an edited draft asks for confirmation before discarding changes.
+
 The app keeps an optimized private copy. Deleting the memory or workout removes that copy and leaves the original photo intact.
 On **Carte**, open **⋮ → Souvenirs**. Expand **Filtres** to narrow the list by workout, sport, dates, category or media type. The count and **Voir la liste** reflect the filters. Choose either or both options, then tap **Appliquer** to save the settings and filters without moving the map.
 
 - **Afficher sur la carte** shows tappable markers. Tap a marker to preview it on the map, even without GPS. If several markers overlap, swipe horizontally in the bubble to browse them. **Afficher et cadrer les souvenirs** also turns on markers and fits all matches in view.
 - **Aperçu à proximité** uses precise GPS while Carte is open. Choose photos, notes or both and an entry distance of 50, 100, 150 or 250 m. Only memories with the selected content can appear. The photo or note appears in a bubble pointing to its saved location. The bubble follows the map as you pan, zoom or rotate. A small directional indicator replaces it when the location is outside the visible area or space is too tight. Tap the pin-in-target button next to the close button or tap the off-screen indicator to return to the selected memory. The map zooms in to street level (zoom 16) or keeps a closer zoom. It keeps the selected carousel page, pauses camera following and leaves space for the bubble above the marker. Close the bubble to hide it for this visit.
 
-In either bubble, tap the photo or its caption to see only the photo full screen. Swipe in any direction or use Back to return to the same bubble and carousel page. Tapping a note without a photo does nothing.
+In either bubble, tap the photo or its caption to see only the photo full screen. Tapping a note without a photo does nothing.
+
+In the full-screen viewer, pinch or double-tap to zoom. Drag a magnified photo to pan. At the original size, swipe in any direction to close. Back closes the viewer at any zoom and returns to the gallery or the same map bubble and carousel page.
 
 Both options start off. By default the nearest matching memory appears within 100 m and stays selected until you move beyond 150 m. The exit distance is always 1.5 times the entry distance to avoid flicker. A lost GPS fix hides the preview.
 

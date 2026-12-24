@@ -32,4 +32,8 @@
     <string name="memory_previous">Précédent</string>
     <string name="memory_first">Départ</string>
     <string name="memory_next">Suivant</string>
+    <string name="memory_view">Agrandir la photo</string>
+    <string name="memory_discard_question">Abandonner les modifications non enregistrées ?</string>
+    <string name="memory_discard">Abandonner</string>
+    <string name="memory_continue">Continuer à modifier</string>
 </resources>

@@ -23,7 +23,7 @@ Edit the composable called by the preview to change the app. Functions ending in
 | Goals and records | [Goals](screens/profile/Goals.kt) · [Editor](screens/profile/GoalEditor.kt) · [Progress](screens/profile/Progress.kt) · [Records](screens/profile/Records.kt) |
 | Statistics | [Dashboard](screens/statistics/StatisticsDashboard.kt) · [Charts](screens/statistics/DashboardCharts.kt) · [Analysis](screens/statistics/DashboardAnalysis.kt) · [Editor](screens/statistics/DashboardEditor.kt) · [Calendar](screens/statistics/ActivityCalendar.kt) |
 | Workout | [Details](screens/workout/WorkoutDetails.kt) · [Statistics](screens/workout/WorkoutStatistics.kt) · [Breakdown](screens/workout/WorkoutBreakdown.kt) · [Explorer](screens/workout/WorkoutExplorer.kt) · [Map](screens/workout/WorkoutMapControls.kt) · [Track](screens/workout/TrackControls.kt) |
-| Memories | [Gallery](screens/memories/MemoryGallery.kt) · [Editor](screens/memories/MemoryEditor.kt) · [Track](screens/memories/MemoryTrack.kt) |
+| Memories | [Gallery](screens/memories/MemoryGallery.kt) · [Photo viewer](screens/memories/PhotoViewer.kt) · [Editor](screens/memories/MemoryEditor.kt) · [Track](screens/memories/MemoryTrack.kt) |
 | Replay | [Player](screens/replay/ReplayPlayer.kt) · [Options](screens/replay/ReplayOptions.kt) · [Timeline](screens/replay/ReplayTimeline.kt) |
 | Video | [Editor](screens/video/VideoEditor.kt) · [Render progress](screens/video/RenderProgress.kt) · [Player](screens/video/VideoPlayer.kt) |
 

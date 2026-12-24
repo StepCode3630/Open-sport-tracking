@@ -17,13 +17,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.content.edit
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.Serializable
 import java.time.LocalDate
@@ -44,7 +38,6 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
-import org.ssmap.design.screens.map.MapMemoryPhoto
 import org.ssmap.design.screens.map.MapMemoryDialog
 import org.ssmap.design.screens.map.NearbyMemoryCard
 
@@ -251,15 +244,7 @@ internal fun mapMemories(
     BackHandler(selected.isNotEmpty() && photoId == null && !showFilters) { closePreview() }
     photoId?.let { id ->
         if (id !in photoIds) LaunchedEffect(id) { photoId = null }
-        else Dialog(onDismissRequest = { photoId = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-            val view = LocalView.current
-            LaunchedEffect(view) {
-                val window = (view.parent as DialogWindowProvider).window
-                WindowCompat.getInsetsController(window, view).hide(WindowInsetsCompat.Type.systemBars())
-            }
-            MapMemoryPhoto(id) { photoId = null }
-        }
+        else MemoryPhotoDialog(id) { photoId = null }
     }
     return { bounds ->
         val showing = !showFilters && pages.isNotEmpty()

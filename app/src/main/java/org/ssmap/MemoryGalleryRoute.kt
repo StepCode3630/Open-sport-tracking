@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +19,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import org.ssmap.design.screens.memories.PhotoViewer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -29,7 +37,7 @@ import org.ssmap.design.preview.PreviewBackdrop
 import org.ssmap.design.screens.memories.GalleryDialog
 
 @Composable
-internal fun MemoryPhoto(id: Long, modifier: Modifier, maxEdge: Int = 640) {
+internal fun MemoryPhoto(id: Long, modifier: Modifier, maxEdge: Int = 640, onRatio: ((Float) -> Unit)? = null) {
     if (LocalInspectionMode.current) {
         Box(modifier) { PreviewBackdrop(stringResource(R.string.memory_photo)) }
         return
@@ -49,8 +57,24 @@ internal fun MemoryPhoto(id: Long, modifier: Modifier, maxEdge: Int = 640) {
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)?.asImageBitmap()
                 }.flowOn(Dispatchers.Default).catch { emit(null) }
             }.collectAsStateWithLifecycle(initialValue = null)
-            photo?.let { Image(it, stringResource(R.string.memory_photo), Modifier.fillMaxSize()) }
+            photo?.let {
+                androidx.compose.runtime.SideEffect { onRatio?.invoke(it.width.toFloat() / it.height) }
+                Image(it, stringResource(R.string.memory_photo), Modifier.fillMaxSize())
+            }
         }
+    }
+}
+
+@Composable
+internal fun MemoryPhotoDialog(id: Long, dismiss: () -> Unit) {
+    Dialog(onDismissRequest = dismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val view = LocalView.current
+        LaunchedEffect(view) {
+            val window = (view.parent as DialogWindowProvider).window
+            WindowCompat.getInsetsController(window, view).hide(WindowInsetsCompat.Type.systemBars())
+        }
+        PhotoViewer(id, dismiss)
     }
 }
 
@@ -65,9 +89,15 @@ internal fun MemoryGallery(workout: Workout, points: List<TrackPoint>, onDismiss
     var deleting by rememberSaveable(workout.id) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
+    var viewing by remember { mutableStateOf<Long?>(null) }
+    var changed by remember(editing) { mutableStateOf(false) }
+    var discarding by remember(editing) { mutableStateOf(false) }
+    viewing?.let { MemoryPhotoDialog(it) { viewing = null } }
     fun back() {
         if (busy) return
-        if (editing == null) onDismiss() else editing = null
+        if (editing == null) onDismiss()
+        else if (changed) discarding = true
+        else editing = null
         failed = false
     }
     fun submit(action: suspend () -> Unit) {
@@ -88,9 +118,12 @@ internal fun MemoryGallery(workout: Workout, points: List<TrackPoint>, onDismiss
         }
     }
     GalleryDialog(memories, points.isNotEmpty(), editing, busy, failed, deleting, ::back,
+        onView = { viewing = it }, discarding = discarding,
+        onDiscard = { if (it) editing = null else discarding = false },
         onEdit = { editing = it }, dismissDelete = { deleting = false },
         delete = { id -> deleting = false; submit { dao.delete(id) } }) { existing ->
         MemoryEditor(workout, points, existing, dao::photo, busy,
+            onChanged = { changed = it },
             onSave = { memory, photo -> submit { dao.save(memory, photo) } },
             onDelete = { deleting = true })
     }

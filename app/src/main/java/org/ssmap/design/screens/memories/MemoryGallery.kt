@@ -36,7 +36,8 @@ import org.ssmap.design.theme.Spacing
 internal fun GalleryDialog(
     memories: List<WorkoutMemory>?, hasTrack: Boolean, editing: Long?, busy: Boolean, failed: Boolean,
     deleting: Boolean, back: () -> Unit, onEdit: (Long) -> Unit, dismissDelete: () -> Unit,
-    delete: (Long) -> Unit, editor: @Composable (WorkoutMemory?) -> Unit,
+    delete: (Long) -> Unit, onView: (Long) -> Unit, discarding: Boolean, onDiscard: (Boolean) -> Unit,
+    editor: @Composable (WorkoutMemory?) -> Unit,
 ) {
     Dialog(onDismissRequest = back) {
         Surface(shape = MaterialTheme.shapes.large) {
@@ -59,11 +60,23 @@ internal fun GalleryDialog(
                 if (!hasTrack) {
                     Text(stringResource(R.string.memory_no_track))
                 } else if (id == null) {
-                    MemoryList(entries, { onEdit(0L) }, onEdit)
+                    MemoryList(entries, { onEdit(0L) }, onEdit, onView)
                 } else {
                     val existing = entries.firstOrNull { it.id == id }
                     if (id != 0L && existing == null) return@Column
                     editor(existing)
+                    if (discarding) {
+                        AlertDialog(
+                            onDismissRequest = { onDiscard(false) },
+                            title = { Text(stringResource(R.string.memory_discard_question)) },
+                            confirmButton = {
+                                TextButton(onClick = { onDiscard(true) }) { Text(stringResource(R.string.memory_discard)) }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { onDiscard(false) }) { Text(stringResource(R.string.memory_continue)) }
+                            },
+                        )
+                    }
                     if (deleting) {
                         AlertDialog(
                             onDismissRequest = dismissDelete,
@@ -86,7 +99,7 @@ internal fun GalleryDialog(
 }
 
 @Composable
-private fun MemoryList(entries: List<WorkoutMemory>, add: () -> Unit, edit: (Long) -> Unit) {
+private fun MemoryList(entries: List<WorkoutMemory>, add: () -> Unit, edit: (Long) -> Unit, view: (Long) -> Unit) {
     Button(onClick = add, Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.memory_add))
     }
@@ -102,7 +115,8 @@ private fun MemoryList(entries: List<WorkoutMemory>, add: () -> Unit, edit: (Lon
                     if (memory.category.isNotEmpty()) Text(memory.category, maxLines = 1)
                 },
                 leadingContent = {
-                    if (memory.hasPhoto) MemoryPhoto(memory.id, Modifier.size(72.dp))
+                    if (memory.hasPhoto) MemoryPhoto(memory.id, Modifier.size(72.dp)
+                        .clickable(role = Role.Button, onClickLabel = stringResource(R.string.memory_view)) { view(memory.id) })
                 },
                 modifier = Modifier.clickable(role = Role.Button,
                     onClickLabel = stringResource(R.string.memory_edit)) { edit(memory.id) },
@@ -114,5 +128,5 @@ private fun MemoryList(entries: List<WorkoutMemory>, add: () -> Unit, edit: (Lon
 @ScreenPreview
 @Composable
 private fun MemoryGalleryPreview() = DesignPreview {
-    GalleryDialog(listOf(Samples.memory.copy(hasPhoto = true)), true, null, false, false, false, {}, {}, {}, {}) {}
+    GalleryDialog(listOf(Samples.memory.copy(hasPhoto = true)), true, null, false, false, false, {}, {}, {}, {}, {}, false, {}) {}
 }

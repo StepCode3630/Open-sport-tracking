@@ -1,5 +1,8 @@
 package org.ssmap
 
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import org.ssmap.design.screens.map.memoryBubbleArea
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -68,6 +71,19 @@ class MapMemoriesTest {
             assertEquals(Point.fromLngLat(6.0, 46.0), it.geometry())
         }
         assertTrue(memoryPins(emptyList()).features()!!.isEmpty())
+    }
+
+    @Test
+    fun bubbleFollowsThePinAndLeavesRoomForGpsAndControls() {
+        val bounds = IntRect(10, 90, 310, 690)
+        val pin = IntOffset(160, 390)
+        fun area(at: IntOffset, gps: IntOffset) = memoryBubbleArea(at, gps, bounds, 200, 24, 236)
+
+        assertEquals(IntRect(60, 90, 260, 366), area(pin, pin))
+        assertEquals(IntRect(60, 414, 260, 690), area(pin, IntOffset(160, 320)))
+        assertEquals(IntRect(10, 134, 210, 690), area(IntOffset(15, 110), IntOffset(280, 400)))
+        assertEquals(IntRect(110, 90, 310, 636), area(IntOffset(350, 660), pin.copy(x = 30)))
+        assertEquals(IntRect(60, 90, 260, 176), area(IntOffset(160, 200), IntOffset(160, 275)))
     }
 
     @Test

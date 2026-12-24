@@ -22,7 +22,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
@@ -31,11 +38,12 @@ import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.atan2
 import kotlin.math.roundToInt
 import org.ssmap.*
 import org.ssmap.R
 import org.ssmap.design.screens.statistics.CheckRow
-import org.ssmap.design.preview.ComponentPreview
+import org.ssmap.design.preview.PreviewBackdrop
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.Samples
 import org.ssmap.design.preview.ScreenPreview
@@ -158,24 +166,112 @@ private fun MemoryOptions(
     }
 }
 
+internal fun memoryBubbleArea(
+    pin: IntOffset, gps: IntOffset, bounds: IntRect, width: Int, gap: Int, preferredHeight: Int,
+): IntRect {
+    val left = (pin.x - width / 2).coerceIn(bounds.left, bounds.right - width)
+    val right = left + width
+    val inColumn = gps.x in (left - gap)..(right + gap)
+    val top = if (inColumn && gps.y < pin.y) maxOf(bounds.top, gps.y + gap) else bounds.top
+    val bottom = if (inColumn && gps.y > pin.y) minOf(bounds.bottom, gps.y - gap) else bounds.bottom
+    val above = IntRect(left, top, right, pin.y - gap)
+    val below = IntRect(left, pin.y + gap, right, bottom)
+    return if (above.height >= preferredHeight || above.height >= below.height) above else below
+}
+
 @Composable
-internal fun NearbyMemoryCard(nearby: NearbyMemory?, onOpen: (Long) -> Unit, onDismiss: (Long) -> Unit) {
-    AnimatedContent(nearby, contentKey = { it?.memory?.id }, transitionSpec = { fadeIn() togetherWith fadeOut() }) { item ->
-        if (item != null) {
-            val memory = item.memory
-            Surface(onClick = { onOpen(memory.id) }, shape = MaterialTheme.shapes.large, shadowElevation = 4.dp) {
-                Row(Modifier.fillMaxWidth().padding(start = Spacing.gap, top = Spacing.gap, bottom = Spacing.gap),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    if (memory.hasPhoto) MemoryPhoto(memory.id, Modifier.size(68.dp))
-                    Column(Modifier.weight(1f).padding(start = Spacing.gap)) {
-                        Text(stringResource(R.string.map_memories_distance, item.distance.roundToInt()),
-                            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                        if (memory.text.isNotBlank()) Text(memory.text, style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+internal fun NearbyMemoryCard(
+    preview: MemoryPreview?, bounds: IntRect,
+    onOpen: (Long) -> Unit, onDismiss: (Long) -> Unit,
+) {
+    val density = LocalDensity.current
+    // Keep the compass, GPS and route buttons accessible.
+    val safe = bounds.copy(right = bounds.right - with(density) { 56.dp.roundToPx() })
+    if (safe.width < with(density) { 128.dp.roundToPx() } || safe.height < with(density) { 48.dp.roundToPx() }) return
+    AnimatedContent(preview, contentKey = { it?.item?.memory?.id },
+        transitionSpec = { (fadeIn() togetherWith fadeOut()).using(null) }) { frame ->
+        if (frame == null) return@AnimatedContent
+        val (item, workout, pin, gps) = frame
+        val memory = item.memory
+        val distance = stringResource(R.string.map_memories_distance, item.distance.roundToInt())
+        val area = with(density) {
+            memoryBubbleArea(pin, gps, safe, minOf(212.dp.roundToPx(), safe.width), 24.dp.roundToPx(),
+                (if (memory.hasPhoto) 236.dp else 120.dp).roundToPx())
+        }
+        val height = with(density) { area.height.toDp() }
+        val dismissButton: @Composable () -> Unit = {
+            IconButton(onClick = { onDismiss(memory.id) }) {
+                Icon(painterResource(R.drawable.ic_add), stringResource(R.string.dismiss), Modifier.rotate(45f))
+            }
+        }
+        Box(Modifier.fillMaxSize()) {
+            if (bounds.contains(pin) && height >= 48.dp) {
+                val above = area.bottom < pin.y
+                val color = MaterialTheme.colorScheme.surface
+                Box(Modifier.absoluteOffset { area.topLeft }.size(with(density) { area.width.toDp() }, height),
+                    contentAlignment = if (above) Alignment.BottomCenter else Alignment.TopCenter) {
+                    Surface(
+                        onClick = { onOpen(memory.id) }, color = color, shape = MaterialTheme.shapes.large, shadowElevation = 5.dp,
+                        modifier = Modifier.fillMaxWidth().drawBehind {
+                            val y = if (above) size.height else 0f
+                            val x = (pin.x - area.left).toFloat()
+                            val base = x.coerceIn(24.dp.toPx(), size.width - 24.dp.toPx())
+                            drawPath(Path().apply {
+                                moveTo(base - 10.dp.toPx(), y)
+                                lineTo(x, y + (if (above) 1 else -1) * 15.dp.toPx())
+                                lineTo(base + 10.dp.toPx(), y)
+                                close()
+                            }, color)
+                        },
+                    ) {
+                        MemoryBubbleContent(memory, workout, distance, height < 176.dp * density.fontScale, dismissButton)
                     }
-                    IconButton(onClick = { onDismiss(memory.id) }) {
-                        Icon(painterResource(R.drawable.ic_add), stringResource(R.string.dismiss), Modifier.rotate(45f))
+                }
+            } else {
+                var chip by remember { mutableStateOf(IntSize.Zero) }
+                val left = (pin.x - chip.width / 2).coerceIn(safe.left, maxOf(safe.left, safe.right - chip.width))
+                val top = if (pin.y in safe.top..safe.bottom && pin.x in bounds.left..bounds.right) {
+                    if (gps.y > safe.center.y) safe.top else safe.bottom - chip.height
+                } else (pin.y - chip.height / 2).coerceIn(safe.top, maxOf(safe.top, safe.bottom - chip.height))
+                val angle = atan2((pin.y - top - chip.height / 2).toDouble(), (pin.x - left - chip.width / 2).toDouble())
+                Surface(onClick = { onOpen(memory.id) }, shape = MaterialTheme.shapes.large, shadowElevation = 3.dp,
+                    modifier = Modifier.absoluteOffset { IntOffset(left, top) }.onSizeChanged { chip = it }
+                        .widthIn(max = with(density) { safe.width.toDp() })) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(R.drawable.ic_chevron_right), null,
+                            Modifier.padding(start = Spacing.gap).rotate(Math.toDegrees(angle).toFloat()))
+                        Text(distance, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge)
+                        dismissButton()
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MemoryBubbleContent(
+    memory: WorkoutMemory, workout: Workout?, distance: String, compact: Boolean, dismissButton: @Composable () -> Unit,
+) {
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (compact && memory.hasPhoto) MemoryPhoto(memory.id, Modifier.size(64.dp))
+            Column(Modifier.weight(1f).padding(start = Spacing.panel)) {
+                Text(distance, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                if (compact && memory.text.isNotBlank()) Text(memory.text,
+                    style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            dismissButton()
+        }
+        if (!compact) {
+            if (memory.hasPhoto) MemoryPhoto(memory.id, Modifier.fillMaxWidth().weight(1f, fill = false).height(112.dp))
+            Column(Modifier.padding(horizontal = Spacing.panel).padding(bottom = Spacing.panel),
+                verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                if (memory.text.isNotBlank()) Text(memory.text, style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis)
+                workout?.let {
+                    Text(workoutDateLabel(it), style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -266,8 +362,13 @@ private fun MemoryFiltersPreview() = DesignPreview {
     MemoryOptions(data, MapMemorySettings(pins = true, nearby = true), true, {}) { _, _ -> }
 }
 
-@ComponentPreview
+@ScreenPreview
 @Composable
 private fun NearbyMemoryPreview() = DesignPreview {
-    NearbyMemoryCard(NearbyMemory(Samples.memory.copy(hasPhoto = true), 78.0), {}, {})
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        PreviewBackdrop()
+        val center = IntOffset(constraints.maxWidth / 2, constraints.maxHeight / 2)
+        NearbyMemoryCard(MemoryPreview(NearbyMemory(Samples.memory.copy(hasPhoto = true), 78.0),
+            Samples.workout, center, center), IntRect(0, 0, constraints.maxWidth, constraints.maxHeight), {}, {})
+    }
 }

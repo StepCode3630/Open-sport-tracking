@@ -12,7 +12,7 @@ The [map style picker](../app/src/main/java/org/ssmap/design/screens/map/MapStyl
 
 For downloaded areas, open [OfflineCards](../app/src/main/java/org/ssmap/design/screens/map/OfflineCards.kt) and [OfflineOverlay](../app/src/main/java/org/ssmap/design/screens/map/OfflineOverlay.kt). The preview uses a stand-in for the map. Check the projected frame, route alignment and saved images on Android.
 
-For map memories, [MapMemoriesDialog](../app/src/main/java/org/ssmap/design/screens/map/MapMemoriesDialog.kt) previews the settings sheet content, nearby card and detail dialog. Check the GPS transitions and clearance around the map controls on Android.
+For map memories, [MapMemoriesDialog](../app/src/main/java/org/ssmap/design/screens/map/MapMemoriesDialog.kt) previews the settings sheet content, anchored bubble and detail dialog. Check the bubble above and below the pin, the compact layout and the off-screen direction indicator while moving the map on Android.
 
 Change a single modifier for a local adjustment. To change repeated spacing, use **Find Usages** on a Spacing value first. Directional insets, custom shapes, chart geometry and touch targets can have their own dimensions. The palette also supplies colors outside Compose. Check both themes on the phone after a shared change.
 

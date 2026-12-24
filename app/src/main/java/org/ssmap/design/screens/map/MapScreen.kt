@@ -41,6 +41,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.ssmap.*
@@ -81,7 +83,7 @@ internal fun RouteMapScreen(
     progressCard: @Composable () -> Unit,
     onOpenGpx: () -> Unit,
     onMemories: () -> Unit,
-    memoryCard: @Composable () -> Unit,
+    memoryCard: @Composable (IntRect) -> Unit,
     preset: MapPreset,
     onSelectPreset: (MapPreset) -> Unit,
     focus: MapFocus,
@@ -98,7 +100,8 @@ internal fun RouteMapScreen(
     val downloading = downloads.downloading
     var showTools by rememberSaveable { mutableStateOf(false) }
     var showStyles by rememberSaveable { mutableStateOf(false) }
-    var screenHeight by remember { mutableIntStateOf(0) }
+    var screen by remember { mutableStateOf(IntSize.Zero) }
+    var topHeight by remember { mutableIntStateOf(0) }
     var toolbarHeight by remember { mutableIntStateOf(0) }
     var panelHeight by remember { mutableIntStateOf(0) }
     val endpointSearch = planner.picker?.second == EndpointPicker.SEARCH
@@ -121,7 +124,7 @@ internal fun RouteMapScreen(
             withFrameNanos { }
             framed = frameRequest
             // Leave room for the two GPX flags, right-hand controls and map attribution.
-            val available = (with(density) { screenHeight.toDp() } - insets.calculateTopPadding() -
+            val available = (with(density) { screen.height.toDp() } - insets.calculateTopPadding() -
                 insets.calculateBottomPadding() - toolbarOffset - panelOffset).coerceAtLeast(0.dp)
             val roomy = planner.gpx != null && available >= 260.dp
             val topMargin = if (roomy) 48.dp else minOf(24.dp, available * 0.15f)
@@ -137,11 +140,21 @@ internal fun RouteMapScreen(
             })
         }
     }
-    Box(Modifier.fillMaxSize().onSizeChanged { screenHeight = it.height }) {
+    Box(Modifier.fillMaxSize().onSizeChanged { screen = it }) {
         background(toolbarOffset, panelOffset + 8.dp)
         if (overlay) {
             Box(Modifier.matchParentSize().padding(insets).padding(top = 84.dp)) { compass(compassPosition()) }
             return@Box
+        }
+        if (planner.picker == null && topHeight > 0 && (!panelVisible || panelHeight > 0)) {
+            memoryCard(with(density) {
+                IntRect(
+                    (insets.calculateLeftPadding(direction) + Spacing.panel).roundToPx(),
+                    (insets.calculateTopPadding() + Spacing.panel + Spacing.gap).roundToPx() + topHeight,
+                    screen.width - (insets.calculateRightPadding(direction) + Spacing.panel).roundToPx(),
+                    screen.height - (insets.calculateBottomPadding() + panelOffset + 48.dp).roundToPx(),
+                )
+            })
         }
         val viewport = Modifier.matchParentSize().padding(insets).consumeWindowInsets(insets).imePadding()
         Box(viewport.padding(bottom = panelOffset)) {
@@ -149,7 +162,7 @@ internal fun RouteMapScreen(
         }
         BoxWithConstraints(viewport.padding(Spacing.panel)) {
             val panelMaxHeight = maxHeight * 0.56f
-            Column(Modifier.align(Alignment.TopCenter).widthIn(max = 500.dp).fillMaxWidth(),
+            Column(Modifier.align(Alignment.TopCenter).widthIn(max = 500.dp).fillMaxWidth().onSizeChanged { topHeight = it.height },
                 verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                 PlaceSearchBar(
                     onSelect = onVisitPlace, onToolbarHeight = { toolbarHeight = it }, openForEndpoint = endpointSearch,
@@ -195,12 +208,6 @@ internal fun RouteMapScreen(
                         }
                     }
                 }
-            }
-            if (!endpointSearch && planner.picker == null && (!panelVisible || panelHeight > 0)) {
-                Box(Modifier.align(Alignment.BottomCenter).widthIn(max = 500.dp).fillMaxWidth()
-                    .padding(end = 56.dp, bottom = panelOffset + 36.dp)
-                    .heightIn(max = (maxHeight - toolbarOffset - panelOffset - 36.dp).coerceAtLeast(0.dp)),
-                    contentAlignment = Alignment.BottomStart) { memoryCard() }
             }
             Column(
                 Modifier.align(Alignment.BottomCenter).widthIn(max = 500.dp).fillMaxWidth(),

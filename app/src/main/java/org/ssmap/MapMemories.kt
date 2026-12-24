@@ -7,19 +7,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.Serializable
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
@@ -129,6 +134,8 @@ internal fun SharedPreferences.memorySettings() = MapMemorySettings(
 
 internal data class NearbyMemory(val memory: WorkoutMemory, val distance: Double)
 
+internal data class MemoryPreview(val item: NearbyMemory, val workout: Workout?, val pin: IntOffset, val gps: IntOffset)
+
 internal fun nearbyMemory(
     position: Point, candidates: List<WorkoutMemory>, meters: Int, currentId: Long?,
 ): NearbyMemory? {
@@ -153,7 +160,7 @@ internal fun mapMemories(
     onLocation: (Boolean) -> Unit,
     onRequestPermission: () -> Unit,
     onFrame: (LatLngBounds) -> Unit,
-): @Composable () -> Unit {
+): @Composable (IntRect) -> Unit {
     var settings by remember { mutableStateOf(preferences.memorySettings()) }
     if (!showFilters && !settings.pins && !settings.nearby) return {}
     val data by remember(database) {
@@ -217,8 +224,32 @@ internal fun mapMemories(
     }
     val details = if (selected.isEmpty()) emptyList() else matches.filter { it.id in selected }
     if (details.isNotEmpty()) MapMemoryDetails(details, data?.workouts.orEmpty()) { selected = emptySet() }
-    return {
-        NearbyMemoryCard(nearby?.takeUnless { it.memory.id == dismissed || showFilters || details.isNotEmpty() },
-            onOpen = { selected = setOf(it) }, onDismiss = { dismissed = it })
+    return { bounds ->
+        val item = nearby?.takeUnless { it.memory.id == dismissed || showFilters || details.isNotEmpty() }
+        if (map != null) {
+            var update by remember { mutableIntStateOf(0) }
+            if (item != null) DisposableEffect(map) {
+                val move = MapLibreMap.OnCameraMoveListener { update++ }
+                val idle = MapLibreMap.OnCameraIdleListener { update++ }
+                map.addOnCameraMoveListener(move)
+                map.addOnCameraIdleListener(idle)
+                onDispose {
+                    map.removeOnCameraMoveListener(move)
+                    map.removeOnCameraIdleListener(idle)
+                }
+            }
+            fun project(latitude: Double, longitude: Double): IntOffset {
+                val point = map.projection.toScreenLocation(LatLng(latitude, longitude))
+                return IntOffset(point.x.roundToInt(), point.y.roundToInt())
+            }
+            val preview = remember(item, fix, data, map, bounds, update) {
+                if (item == null || fix == null) null else MemoryPreview(
+                    item, data?.workouts?.get(item.memory.workoutId),
+                    project(item.memory.latitude, item.memory.longitude), project(fix.latitude(), fix.longitude()),
+                )
+            }
+            NearbyMemoryCard(preview, bounds,
+                onOpen = { selected = setOf(it) }, onDismiss = { dismissed = it })
+        }
     }
 }

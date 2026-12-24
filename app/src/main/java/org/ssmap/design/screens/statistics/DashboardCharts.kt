@@ -45,6 +45,8 @@ import kotlin.math.roundToLong
 import org.ssmap.*
 import org.ssmap.DashboardValue.*
 import org.ssmap.design.components.Metric
+import org.ssmap.design.components.SportIcon
+import org.ssmap.design.components.SportLabel
 import org.ssmap.design.preview.ComponentPreview
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.Samples
@@ -103,7 +105,7 @@ internal fun DashboardSection(block: DashboardBlock, stats: PeriodStatistics, op
             block.distribution -> Distribution(block, stats, null, open)
             family == BlockFamily.PERFORMANCE -> for (sport in Sport.entries) {
                 if (sport !in stats.bySport) continue
-                Text(stringResource(sport.label), style = MaterialTheme.typography.titleMedium)
+                SportLabel(sport) { Text(stringResource(sport.label), style = MaterialTheme.typography.titleMedium) }
                 Figures(block, stats, sport, open)
                 Timeline(block, stats, sport, null, open)
             }
@@ -344,6 +346,7 @@ internal fun Distribution(block: DashboardBlock, stats: PeriodStatistics, focus:
                         val tint = if ((amounts[index] ?: 0.0) > 0) color(position) else MaterialTheme.colorScheme.outlineVariant
                         Box(Modifier.size(12.dp).background(tint, CircleShape))
                     }
+                    if (block.group == DistributionGroup.SPORT) SportIcon(Sport.entries[keys[index]])
                     Text(labels[index], Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     if (compact) {
                         val text = if (single != null) single.format(buckets[index].measure(single), block.family)

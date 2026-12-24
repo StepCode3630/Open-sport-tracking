@@ -38,6 +38,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import org.ssmap.*
 import org.ssmap.RecordEvent.*
+import org.ssmap.design.components.SportIcon
+import org.ssmap.design.components.SportLabel
 import org.ssmap.design.preview.ComponentPreview
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.Samples
@@ -80,7 +82,7 @@ internal fun RecordList(selected: Sport, records: RecordHistory, all: Set<Record
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (sport in Sport.entries) FilterChip(sport == selected, { select(sport) },
-                        { Text(stringResource(sport.label)) })
+                        { Text(stringResource(sport.label)) }, leadingIcon = { SportIcon(sport) })
                 }
                 FilledTonalIconButton(onClick = add) {
                     Icon(painterResource(R.drawable.ic_add), stringResource(R.string.record_add))
@@ -128,7 +130,7 @@ internal fun RecordDetail(records: List<PersonalRecord>, workouts: List<Workout>
     ProfileDetail(R.string.record_progression, dismiss) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
             item {
-                Caption(stringResource(R.string.dashboard_series, stringResource(best.sport.label), event.title()))
+                SportLabel(best.sport) { Caption(stringResource(R.string.dashboard_series, stringResource(best.sport.label), event.title())) }
                 Text(event.format(best.value), style = MaterialTheme.typography.headlineMedium)
                 if (records.size > 1) {
                     fun select(i: Int) { selected = records[i].value }
@@ -145,7 +147,7 @@ internal fun RecordDetail(records: List<PersonalRecord>, workouts: List<Workout>
                 val label = if (record.workoutId == null) stringResource(R.string.record_kept)
                     else source?.name.orEmpty().ifBlank { stringResource(record.sport.label) }
                 ProgressRow(label, workoutDate(record.startedAt), event.format(record.value),
-                    if (source == null) null else ({ open(source.id) }))
+                    if (source == null) null else ({ open(source.id) }), record.sport)
             }
         }
     }
@@ -157,7 +159,7 @@ internal fun AddEvent(sport: Sport, events: Set<RecordEvent>, dismiss: () -> Uni
     ProfileDetail(R.string.record_add, dismiss) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(Spacing.page),
             verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-            Text(stringResource(sport.label), style = MaterialTheme.typography.titleMedium)
+            SportLabel(sport) { Text(stringResource(sport.label), style = MaterialTheme.typography.titleMedium) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                 for (option in listOf(GoalMetric.DISTANCE, GoalMetric.ACTIVE_TIME)) {
                     FilterChip(metric == option, { metric = option }, { Text(stringResource(option.label)) })
@@ -195,7 +197,7 @@ internal fun RecordsSummary(results: Map<Sport, RecordHistory>, open: (PersonalR
     Caption(stringResource(R.string.dashboard_all_time))
     if (results.values.all { it.isEmpty() }) Caption(stringResource(R.string.records_empty))
     for ((sport, historyByEvent) in results) if (historyByEvent.isNotEmpty()) {
-        ProgressHeading(stringResource(sport.label))
+        ProgressHeading(stringResource(sport.label), sport)
         for (record in historyByEvent.recent()) RecordRow(record.event, record, open)
     }
 }

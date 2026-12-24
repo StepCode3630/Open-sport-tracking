@@ -55,6 +55,7 @@ import androidx.core.content.edit
 import org.ssmap.*
 import org.ssmap.design.components.ActionLabel
 import org.ssmap.design.components.MapIconButton
+import org.ssmap.design.components.SportLabel
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.PreviewBackdrop
 import org.ssmap.design.preview.Samples
@@ -137,9 +138,11 @@ private fun ReplayHeader(modifier: Modifier, sport: Sport?, replay: WorkoutRepla
         MapIconButton(R.drawable.ic_arrow_back, R.string.replay_back, back, iconEdge)
         Surface(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.large, border = edge, shadowElevation = 3.dp) {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                Text(stringResource(R.string.replay_summary, stringResource(if (finished) R.string.replay_finished else sport?.label ?: R.string.gpx_route),
-                    distance(replay.at(replay.durationMillis).distanceMeters)),
-                    style = MaterialTheme.typography.titleMedium)
+                SportLabel(sport) {
+                    val title = if (finished) R.string.replay_finished else sport?.label ?: R.string.gpx_route
+                    Text(stringResource(R.string.replay_summary, stringResource(title),
+                        distance(replay.at(replay.durationMillis).distanceMeters)), style = MaterialTheme.typography.titleMedium)
+                }
                 Text(stringResource(if (replay.constantSpeed) R.string.replay_speed_constant else R.string.replay_speed_recorded),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }

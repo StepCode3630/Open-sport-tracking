@@ -36,6 +36,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.floor
 import org.ssmap.*
+import org.ssmap.design.components.SportLabel
 import org.ssmap.design.preview.ComponentPreview
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.Samples
@@ -133,8 +134,10 @@ internal fun GoalRow(row: GoalProgress, open: ((GoalProgress) -> Unit)? = null, 
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (month) Caption(goal.month.label())
-            Text(stringResource(R.string.dashboard_series, stringResource(target.metric.label),
-                stringResource(target.sport?.label ?: R.string.dashboard_sports)), style = MaterialTheme.typography.titleMedium)
+            SportLabel(target.sport) {
+                Text(stringResource(R.string.dashboard_series, stringResource(target.metric.label),
+                    stringResource(target.sport?.label ?: R.string.dashboard_sports)), style = MaterialTheme.typography.titleMedium)
+            }
             val amount = target.metric.format(target.amount)
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 itemVerticalAlignment = Alignment.CenterVertically) {
@@ -196,7 +199,7 @@ internal fun GoalDetail(row: GoalProgress, goals: List<GoalProgress>, current: Y
                         val label = if (contribution.workoutId == null) stringResource(R.string.goal_kept)
                             else source?.name.orEmpty().ifBlank { sport }
                         ProgressRow(label, sport.takeUnless { label == sport }, value,
-                            if (source == null) null else ({ open(source.id) }))
+                            if (source == null) null else ({ open(source.id) }), contribution.sport)
                     }
                 }
             }

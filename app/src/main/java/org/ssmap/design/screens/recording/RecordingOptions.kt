@@ -27,6 +27,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.ssmap.*
+import org.ssmap.design.components.SportLabel
+import org.ssmap.design.components.sport
 import org.ssmap.design.preview.ComponentPreview
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.theme.Spacing
@@ -39,7 +41,7 @@ internal fun RecordingMetricPicker(
     var openSlot by rememberSaveable { mutableStateOf<Int?>(null) }
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text(stringResource(R.string.recording_metrics_title, stringResource(sport.label))) },
+        title = { SportLabel(sport) { Text(stringResource(R.string.recording_metrics_title, stringResource(sport.label))) } },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                 draft.forEachIndexed { slot, metric ->
@@ -88,8 +90,10 @@ internal fun RecordingItineraryPicker(
                         DropdownMenuItem(text = {
                             Column {
                                 Text(route.title(context))
-                                Text(stringResource(R.string.recording_itinerary_summary,
-                                    stringResource(route.profile.label), distance(route.distanceMeters)))
+                                SportLabel(route.profile.sport) {
+                                    Text(stringResource(R.string.recording_itinerary_summary,
+                                        stringResource(route.profile.label), distance(route.distanceMeters)))
+                                }
                             }
                         }, trailingIcon = if (route.id == selected) {
                             { Icon(painterResource(R.drawable.ic_check), stringResource(R.string.recording_selected_itinerary)) }

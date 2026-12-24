@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.ssmap.*
 import org.ssmap.design.components.Heading
+import org.ssmap.design.components.SportLabel
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.Samples
 import org.ssmap.design.preview.ScreenPreview
@@ -48,8 +49,12 @@ internal fun WorkoutDetailContent(
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
                     }
                     Column(Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 12.dp)) {
-                        Heading(workout.name.ifBlank { stringResource(workout.sport.label) })
-                        if (workout.name.isNotBlank()) Text(stringResource(workout.sport.label))
+                        if (workout.name.isBlank()) {
+                            SportLabel(workout.sport) { Heading(stringResource(workout.sport.label)) }
+                        } else {
+                            Heading(workout.name)
+                            SportLabel(workout.sport) { Text(stringResource(workout.sport.label)) }
+                        }
                         Text(workoutDateLabel(workout), style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }

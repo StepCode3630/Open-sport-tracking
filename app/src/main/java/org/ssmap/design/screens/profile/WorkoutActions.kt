@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.ssmap.*
+import org.ssmap.design.components.SportLabel
 import org.ssmap.design.preview.ComponentPreview
 import org.ssmap.design.preview.DesignPreview
 
@@ -90,7 +91,7 @@ internal fun WorkoutActionDialog(
                             .selectable(newSport == sport, enabled = !busy, role = Role.RadioButton) { select(sport) },
                             verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(selected = newSport == sport, onClick = null, enabled = !busy)
-                            Text(stringResource(sport.label), Modifier.padding(start = 10.dp))
+                            SportLabel(sport, Modifier.padding(start = 10.dp)) { Text(stringResource(sport.label)) }
                         }
                     }
                 } else if (selected != null) {

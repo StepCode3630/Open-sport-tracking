@@ -58,6 +58,7 @@ import androidx.compose.ui.zIndex
 import kotlin.math.abs
 import kotlinx.coroutines.isActive
 import org.ssmap.*
+import org.ssmap.design.components.SportLabel
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.ScreenPreview
 import org.ssmap.design.theme.Spacing
@@ -83,8 +84,9 @@ internal fun DashboardEditor(layout: Sport?, blocks: List<DashboardBlock>, loadL
                     IconButton(onClick = dismiss) {
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.profile_back))
                     }
-                    Text(stringResource(R.string.dashboard_layout, name), Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleLarge)
+                    SportLabel(layout, Modifier.weight(1f)) {
+                        Text(stringResource(R.string.dashboard_layout, name), style = MaterialTheme.typography.titleLarge)
+                    }
                     IconButton(onClick = { action = EditorAction.COPY }) {
                         Icon(painterResource(R.drawable.ic_copy), stringResource(R.string.dashboard_copy))
                     }
@@ -117,7 +119,7 @@ internal fun DashboardEditor(layout: Sport?, blocks: List<DashboardBlock>, loadL
                 for (sport in listOf(null) + Sport.entries) if (sport != layout) TextButton(onClick = {
                     source = sport
                     action = EditorAction.REPLACE
-                }, Modifier.fillMaxWidth()) { Text(layoutName(sport)) }
+                }, Modifier.fillMaxWidth()) { SportLabel(sport) { Text(layoutName(sport)) } }
             }
             EditorAction.REPLACE, EditorAction.RESET -> AlertDialog(onDismissRequest = cancel,
                 title = { Text(stringResource(R.string.dashboard_replace, name)) },

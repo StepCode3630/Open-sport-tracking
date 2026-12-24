@@ -8,6 +8,8 @@ For layout work use the [design index](../app/src/main/java/org/ssmap/design/REA
 
 **P01–P12 complete.** See the [usage guide](../README.md#review-records-and-monthly-goals) and [confirmed rules](profile-spec.md#records). The next release check is the end-to-end device pass below. Notifications, celebrations and the other deferred features remain out of scope.
 
+Profile uses the [shared sport pictograms](../app/src/main/java/org/ssmap/design/components/SportIcon.kt) in the library, sport choices, records, goals and statistics. The debug APK builds, all 159 unit tests pass and Android Lint reports no errors.
+
 - `ProfileNavigation.kt` connects section preferences to the pager in `design/screens/profile/ProfileScreen.kt`, the header in `ProfileHeader.kt` and settings in `ProfileSettings.kt`. `ProfileRoute.kt` hosts the dashboard and lists and opens detail above navigation. Local profile preferences store section names, including the last section reached through Plus. Statistiques, Sorties and Itinéraires are pinned initially. Favoris starts in Plus. Keep explicit user choices when expanding the defaults.
 - `ProfileIdentity.kt` stores optional identity fields in local preferences. Birth date uses ISO format and age is derived on display. The collapsible header shows only name, nickname, biography and avatar.
 - `ProfilePhoto.kt` stores the normalized source JPEG and crop together in a private atomic file. The viewer exports a separate cropped JPEG through MediaStore. The system picker supplies one selected image without new permissions. No Room schema changes.

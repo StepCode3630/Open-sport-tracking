@@ -45,6 +45,8 @@ import kotlin.math.atan2
 import kotlin.math.roundToInt
 import org.ssmap.*
 import org.ssmap.R
+import org.ssmap.design.components.SportIcon
+import org.ssmap.design.components.SportLabel
 import org.ssmap.design.screens.statistics.CheckRow
 import org.ssmap.design.preview.PreviewBackdrop
 import org.ssmap.design.preview.DesignPreview
@@ -138,8 +140,8 @@ private fun MemoryOptions(
                 if (expanded) {
                     FilterChoice(R.string.map_memories_workout, filter.workoutId, data.workouts.keys, { id ->
                         data.workouts[id]?.let { workoutLabel(it) } ?: stringResource(R.string.no_speed)
-                    }) { filter = filter.copy(workoutId = it) }
-                    FilterChoice(R.string.sport_label, filter.sport, Sport.entries, { stringResource(it.label) }) {
+                    }, sportFor = { data.workouts[it]?.sport }) { filter = filter.copy(workoutId = it) }
+                    FilterChoice(R.string.sport_label, filter.sport, Sport.entries, { stringResource(it.label) }, sportFor = { it }) {
                         filter = filter.copy(sport = it)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -325,18 +327,22 @@ internal fun <T : Any> FilterChoice(
     value: T?,
     options: Collection<T>,
     display: @Composable (T) -> String,
+    sportFor: (T) -> Sport? = { null },
     onChange: (T?) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val all = stringResource(R.string.map_memories_all)
     Box {
         OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.map_memories_choice, stringResource(label), value?.let { display(it) } ?: all))
+            SportLabel(value?.let(sportFor)) {
+                Text(stringResource(R.string.map_memories_choice, stringResource(label), value?.let { display(it) } ?: all))
+            }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(text = { Text(all) }, onClick = { expanded = false; onChange(null) })
             options.forEach { option ->
-                DropdownMenuItem(text = { Text(display(option)) }, onClick = { expanded = false; onChange(option) })
+                DropdownMenuItem(text = { Text(display(option)) }, leadingIcon = sportFor(option)?.let { { SportIcon(it) } },
+                    onClick = { expanded = false; onChange(option) })
             }
         }
     }
@@ -378,7 +384,9 @@ internal fun MapMemoryDetails(memories: List<WorkoutMemory>, workouts: Map<Long,
             LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(Spacing.panel)) {
                 items(memories, key = { it.id }) { memory ->
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                        workouts[memory.workoutId]?.let { Text(workoutLabel(it), style = MaterialTheme.typography.titleSmall) }
+                        workouts[memory.workoutId]?.let {
+                            SportLabel(it.sport) { Text(workoutLabel(it), style = MaterialTheme.typography.titleSmall) }
+                        }
                         if (memory.category.isNotBlank()) Text(memory.category, style = MaterialTheme.typography.labelMedium)
                         if (memory.hasPhoto) MemoryPhoto(memory.id, Modifier.fillMaxWidth().height(200.dp))
                         if (memory.text.isNotBlank()) Text(memory.text)

@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import java.time.YearMonth
 import org.ssmap.*
+import org.ssmap.design.components.SportIcon
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.Samples
 import org.ssmap.design.preview.ScreenPreview
@@ -53,7 +54,7 @@ internal fun GoalEditor(goal: MonthlyGoal?, current: YearMonth, busy: Boolean, f
             Text(stringResource(R.string.sport_label), style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                 for (item in listOf(null) + Sport.entries) FilterChip(sport == item, { sport = item },
-                    { Text(stringResource(item?.label ?: R.string.dashboard_sports)) })
+                    { Text(stringResource(item?.label ?: R.string.dashboard_sports)) }, leadingIcon = item?.let { { SportIcon(it) } })
             }
             Text(stringResource(R.string.dashboard_measure), style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {

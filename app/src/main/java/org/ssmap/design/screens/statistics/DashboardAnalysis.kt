@@ -40,6 +40,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import org.ssmap.*
 import org.ssmap.design.components.Metric
+import org.ssmap.design.components.SportLabel
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.Samples
 import org.ssmap.design.preview.ScreenPreview
@@ -104,8 +105,10 @@ internal fun DashboardAnalysis(block: DashboardBlock, stats: PeriodStatistics, s
                     item {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-                            Caption(stringResource(R.string.dashboard_series, period,
-                                if (sport == null) sports else stringResource(sport.label)))
+                            SportLabel(sport) {
+                                Caption(stringResource(R.string.dashboard_series, period,
+                                    if (sport == null) sports else stringResource(sport.label)))
+                            }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Metric(value.caption(sport), value.format(summary, block.family, sport), Modifier.weight(1f))
                                 if (focus.key != null) IconButton(onClick = { change(focus.copy(key = null)) }) {
@@ -127,8 +130,10 @@ internal fun DashboardAnalysis(block: DashboardBlock, stats: PeriodStatistics, s
                         Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { openWorkout(workout.id) }
                             .padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(workout.name.ifBlank { stringResource(workout.sport.label) },
-                                    style = MaterialTheme.typography.titleMedium)
+                                SportLabel(workout.sport) {
+                                    Text(workout.name.ifBlank { stringResource(workout.sport.label) },
+                                        style = MaterialTheme.typography.titleMedium)
+                                }
                                 Caption(workoutDateLabel(workout))
                                 Caption(listOfNotNull(if (workout.name.isBlank()) null else stringResource(workout.sport.label),
                                     distance(workout.distanceMeters), workout.measuredActiveMillis?.let(::duration)).joinToString(" · "))

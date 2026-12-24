@@ -2,7 +2,8 @@ package org.ssmap.design.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.painterResource
@@ -65,16 +67,16 @@ internal fun SportPicker(
                     animationSpec = keyframes { durationMillis = 220; 1.22f at 100 }, label = "favorite")
                 ListItem(
                     headlineContent = { Text(label) },
-                    leadingContent = {
-                        Box(Modifier.size(24.dp)) {
-                            if (sport == selected) Icon(painterResource(R.drawable.ic_check), contentDescription = null)
-                        }
-                    },
+                    leadingContent = { SportIcon(sport, Modifier.size(24.dp)) },
                     trailingContent = {
-                        IconToggleButton(checked = favorite, onCheckedChange = { onToggleFavorite(sport) }) {
-                            Icon(painterResource(if (favorite) R.drawable.ic_star else R.drawable.ic_star_outline),
-                                stringResource(if (favorite) R.string.remove_favorite_sport else R.string.add_favorite_sport, label),
-                                modifier = Modifier.scale(scale))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (sport == selected) Icon(painterResource(R.drawable.ic_check), contentDescription = null,
+                                modifier = Modifier.size(16.dp))
+                            IconToggleButton(checked = favorite, onCheckedChange = { onToggleFavorite(sport) }) {
+                                Icon(painterResource(if (favorite) R.drawable.ic_star else R.drawable.ic_star_outline),
+                                    stringResource(if (favorite) R.string.remove_favorite_sport else R.string.add_favorite_sport, label),
+                                    modifier = Modifier.scale(scale))
+                            }
                         }
                     },
                     modifier = Modifier.selectable(selected = sport == selected, role = Role.RadioButton,

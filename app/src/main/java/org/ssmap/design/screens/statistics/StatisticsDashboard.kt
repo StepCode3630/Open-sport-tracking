@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import org.ssmap.*
+import org.ssmap.design.components.SportLabel
 import org.ssmap.design.preview.ComponentPreview
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.Samples
@@ -73,7 +74,7 @@ internal fun DashboardContent(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                     if (regular.isNotEmpty() || blocks.isEmpty()) FilterButton(periodLabel(period)) { show(DashboardDialog.PERIOD) }
-                    FilterButton(sportLabel) { show(DashboardDialog.SPORTS) }
+                    FilterButton(sportLabel, sports.singleOrNull()) { show(DashboardDialog.SPORTS) }
                 }
                 FilledTonalIconButton(onClick = { show(DashboardDialog.EDIT) }) {
                     Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.dashboard_edit))
@@ -110,9 +111,9 @@ internal fun DashboardContent(
 }
 
 @Composable
-private fun FilterButton(label: String, action: () -> Unit) {
+private fun FilterButton(label: String, sport: Sport? = null, action: () -> Unit) {
     TextButton(onClick = action) {
-        Text(label, Modifier.weight(1f, fill = false))
+        SportLabel(sport, Modifier.weight(1f, fill = false)) { Text(label) }
         Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.rotate(90f))
     }
 }
@@ -127,7 +128,7 @@ internal fun SportSelection(sports: Set<Sport>, dismiss: () -> Unit, apply: (Set
                     selected = if (it) allSports.toList() else emptyList()
                 }
                 HorizontalDivider()
-                for (sport in allSports) CheckRow(stringResource(sport.label), sport in selected) {
+                for (sport in allSports) CheckRow(stringResource(sport.label), sport in selected, sport = sport) {
                     selected = if (it) selected + sport else selected - sport
                 }
             }
@@ -139,11 +140,11 @@ internal fun SportSelection(sports: Set<Sport>, dismiss: () -> Unit, apply: (Set
 }
 
 @Composable
-internal fun CheckRow(label: String, checked: Boolean, enabled: Boolean = true, change: (Boolean) -> Unit) {
+internal fun CheckRow(label: String, checked: Boolean, enabled: Boolean = true, sport: Sport? = null, change: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, enabled, Role.Checkbox, onValueChange = change),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.panel)) {
         Checkbox(checked, onCheckedChange = null, enabled = enabled)
-        Text(label)
+        SportLabel(sport) { Text(label) }
     }
 }
 

@@ -65,6 +65,8 @@ import org.ssmap.*
 import org.ssmap.design.components.AppLayout
 import org.ssmap.design.components.AppTab
 import org.ssmap.design.components.Metric
+import org.ssmap.design.components.SportIcon
+import org.ssmap.design.components.SportLabel
 import org.ssmap.design.preview.ComponentPreview
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.PreviewBackdrop
@@ -140,10 +142,11 @@ internal fun RecordingGpsStatus(gps: RecordingGps?, requestLocation: () -> Unit,
 internal fun StartControls(sport: Sport, onOpenPicker: () -> Unit, onStart: (Sport) -> Unit, enabled: Boolean) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.gap), verticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(onClick = onOpenPicker, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
-            Text(stringResource(sport.label), modifier = Modifier.weight(1f))
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
+            SportLabel(sport, Modifier.weight(1f)) { Text(stringResource(sport.label)) }
             Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.choose_sport),
-                Modifier.size(20.dp).rotate(90f))
+                Modifier.size(16.dp).rotate(90f))
         }
         PrimaryRecordingButton(R.string.start_recording, onClick = { onStart(sport) },
             modifier = Modifier.weight(1f), enabled = enabled)
@@ -174,7 +177,8 @@ internal fun FavoriteSports(sport: Sport, favorites: Set<Sport>, onSelect: (Spor
                 label = { Text(stringResource(choice.label)) }, modifier = Modifier.heightIn(min = 48.dp),
                 border = FilterChipDefaults.filterChipBorder(enabled, sport == choice,
                     borderColor = MaterialTheme.colorScheme.outline),
-                leadingIcon = if (sport == choice) {
+                leadingIcon = { SportIcon(choice) },
+                trailingIcon = if (sport == choice) {
                     { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp)) }
                 } else null)
         }
@@ -261,8 +265,10 @@ private fun RecordingPanelHeader(sport: Sport, state: Int, size: RecordingPanelS
     }, verticalAlignment = Alignment.CenterVertically) {
         AnimatedContent(targetState = state, label = "recording status",
             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }) { currentState ->
-            Text(stringResource(R.string.recording_status, stringResource(sport.label), stringResource(currentState)),
-                style = MaterialTheme.typography.bodyMedium)
+            SportLabel(sport) {
+                Text(stringResource(R.string.recording_status, stringResource(sport.label), stringResource(currentState)),
+                    style = MaterialTheme.typography.bodyMedium)
+            }
         }
         IconButton(onClick = lock) {
             Icon(painterResource(R.drawable.ic_touch_lock), stringResource(R.string.touch_lock))

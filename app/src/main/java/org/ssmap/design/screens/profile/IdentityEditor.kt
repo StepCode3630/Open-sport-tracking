@@ -35,6 +35,8 @@ import java.time.format.FormatStyle
 import java.util.Locale
 import org.ssmap.*
 import org.ssmap.design.components.Heading
+import org.ssmap.design.components.SportIcon
+import org.ssmap.design.components.SportLabel
 import org.ssmap.design.preview.ComponentPreview
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.Samples
@@ -100,11 +102,12 @@ internal fun ProfileIdentityEditor(identity: ProfileIdentity, save: (ProfileIden
         Heading(stringResource(R.string.profile_favorite_sport), compact = true)
         Column {
             OutlinedButton(onClick = { sportsOpen = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(sport?.label ?: R.string.profile_no_sport))
+                SportLabel(sport) { Text(stringResource(sport?.label ?: R.string.profile_no_sport)) }
             }
             DropdownMenu(expanded = sportsOpen, onDismissRequest = { sportsOpen = false }) {
                 (listOf(null) + Sport.entries).forEach { choice ->
                     DropdownMenuItem(text = { Text(stringResource(choice?.label ?: R.string.profile_no_sport)) },
+                        leadingIcon = choice?.let { { SportIcon(it) } },
                         onClick = { sport = choice; sportsOpen = false })
                 }
             }

@@ -38,6 +38,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.ssmap.*
+import org.ssmap.design.components.SportLabel
+import org.ssmap.design.components.sport
 import org.ssmap.design.preview.ComponentPreview
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.Samples
@@ -53,8 +55,14 @@ internal fun LibraryCard(item: LibraryItem, mode: LibraryMode, showMap: Boolean,
         .clickable(role = Role.Button, onClick = onOpen)) {
         Row(Modifier.padding(start = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(top = 10.dp, bottom = 4.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium,
-                    maxLines = if (showMap) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
+                val sport = when (item) {
+                    is Workout -> item.sport
+                    is ItinerarySummary -> item.profile.sport
+                }
+                SportLabel(sport) {
+                    Text(title, style = MaterialTheme.typography.titleMedium,
+                        maxLines = if (showMap) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
+                }
                 val detail = when (item) {
                     is Workout -> {
                         val date = when {

@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import org.ssmap.*
+import org.ssmap.design.components.SportIcon
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.ScreenPreview
 
@@ -87,7 +88,8 @@ private fun SummaryEditor(display: LibraryOptions, dismiss: () -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Sport.entries.forEach {
-                        FilterChip(selected = it == sport, onClick = { sport = it }, label = { Text(stringResource(it.label)) })
+                        FilterChip(selected = it == sport, onClick = { sport = it },
+                            label = { Text(stringResource(it.label)) }, leadingIcon = { SportIcon(it) })
                     }
                 }
                 Text(stringResource(R.string.library_metric_count, selected.size), Modifier.padding(vertical = 8.dp),

@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import org.ssmap.*
+import org.ssmap.design.components.SportIcon
+import org.ssmap.design.components.SportLabel
 import org.ssmap.design.preview.ComponentPreview
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.screens.statistics.Caption
@@ -89,18 +91,21 @@ internal fun ProfileDetail(title: Int, dismiss: () -> Unit, content: @Composable
 }
 
 @Composable
-internal fun ProgressHeading(title: String, action: @Composable () -> Unit = {}) {
+internal fun ProgressHeading(title: String, sport: Sport? = null, action: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+        SportLabel(sport, Modifier.weight(1f)) {
+            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+        }
         action()
     }
 }
 
 @Composable
-internal fun ProgressRow(label: String, caption: String?, value: String, open: (() -> Unit)?) {
+internal fun ProgressRow(label: String, caption: String?, value: String, open: (() -> Unit)?, sport: Sport? = null) {
     val link = if (open == null) Modifier else Modifier.clickable(role = Role.Button, onClick = open)
     Row(Modifier.fillMaxWidth().then(link).heightIn(min = 56.dp).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+        if (sport != null) SportIcon(sport)
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
             if (caption != null) Caption(caption)
@@ -115,7 +120,7 @@ internal fun ProgressRow(label: String, caption: String?, value: String, open: (
 private fun ProfileTargetsPreview() = DesignPreview {
     Column {
         ProgressHeading("Objectifs")
-        ProgressRow("Distance", "Juin", "54 km") {}
+        ProgressRow("Distance", "Juin", "54 km", {})
     }
 }
 

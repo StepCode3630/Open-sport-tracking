@@ -38,6 +38,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.ssmap.*
+import org.ssmap.design.components.SportIcon
+import org.ssmap.design.components.SportLabel
+import org.ssmap.design.components.sport
 import org.ssmap.design.preview.ComponentPreview
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.theme.Spacing
@@ -103,7 +106,7 @@ internal fun ItineraryPanel(
                         style = MaterialTheme.typography.bodyMedium)
                     Text(stringResource(R.string.itinerary_route_distance, distance(preview.distanceMeters)),
                         style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(preview.profile.label), style = MaterialTheme.typography.bodyMedium)
+                    SportLabel(preview.profile.sport) { Text(stringResource(preview.profile.label), style = MaterialTheme.typography.bodyMedium) }
                     ItineraryActions(state, preview)
                     ItineraryAttribution()
                 }
@@ -121,7 +124,8 @@ internal fun ItineraryPanel(
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                         ItineraryProfile.entries.filter { it.serverPath != null }.forEach { profile ->
                             FilterChip(selected = draft.profile == profile, enabled = !state.loading,
-                                onClick = { state.selectProfile(profile) }, label = { Text(stringResource(profile.label)) })
+                                onClick = { state.selectProfile(profile) }, label = { Text(stringResource(profile.label)) },
+                                leadingIcon = profile.sport?.let { { SportIcon(it) } })
                         }
                     }
                     Button(onClick = state.calculate, enabled = !state.loading) {

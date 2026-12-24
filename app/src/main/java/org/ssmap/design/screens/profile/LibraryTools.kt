@@ -35,6 +35,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import org.ssmap.*
+import org.ssmap.design.components.sport
 import org.ssmap.design.preview.ComponentPreview
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.ScreenPreview
@@ -126,7 +127,7 @@ private fun LibraryFilters(workouts: Boolean, query: LibraryQuery, dismiss: () -
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                 if (workouts) {
-                    FilterChoice(R.string.sport_label, draft.sport, Sport.entries, { stringResource(it.label) }) {
+                    FilterChoice(R.string.sport_label, draft.sport, Sport.entries, { stringResource(it.label) }, sportFor = { it }) {
                         draft = draft.copy(sport = it)
                     }
                     FilterChoice(R.string.library_source, draft.imported, listOf(false, true), {
@@ -138,7 +139,8 @@ private fun LibraryFilters(workouts: Boolean, query: LibraryQuery, dismiss: () -
                     }
                     if (invalidDates) Text(stringResource(R.string.map_memories_dates_invalid), color = MaterialTheme.colorScheme.error)
                 } else {
-                    FilterChoice(R.string.library_type, draft.profile, ItineraryProfile.entries, { stringResource(it.label) }) {
+                    FilterChoice(R.string.library_type, draft.profile, ItineraryProfile.entries, { stringResource(it.label) },
+                        sportFor = { it.sport }) {
                         draft = draft.copy(profile = it)
                     }
                 }

@@ -4,6 +4,7 @@
 
 - Build an open-source Android app in French, compatible with Android 10 and later. Store recorded activities and history on the device. Use an original interface.
 - Record cycling, running, and walking without a destination or an internet connection. Support manual pause, resume, and finish. Keep recording when the screen is locked and exclude paused time. Show current speed, distance traveled, and active time by default, with configurable metrics.
+- Use consistent pictograms alongside the labels for cycling, running and walking across the app. Reuse the cycling and walking pictograms for their routing profiles.
 - Show GPS readiness and estimated accuracy before departure. Allow starting while the app is searching for a fix. Emphasize current speed during recording and keep distance and active time visible below it. Offer finish when paused or after an interruption, and confirm with distance and active time before saving.
 - Provide haptic feedback on recording transitions, a touch lock with long-press release and opt-in automatic pause and resume. Manual pauses override motion detection. Start a new track segment after each pause.
 - Offer compact, standard and expanded recording panels. Keep controls available at each height. Save three ordered metrics per sport and show other metrics in the expanded panel. Use pace for running and distance as the primary default for walking.

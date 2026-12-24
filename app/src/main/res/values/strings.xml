@@ -170,6 +170,13 @@
     <string name="pause_recording">Mettre en pause</string>
     <string name="resume_recording">Reprendre</string>
     <string name="finish_recording">Terminer</string>
+    <string name="recording_finish_title">Terminer la sortie ?</string>
+    <string name="recording_finish_summary">Distance : %1$s\nTemps actif : %2$s</string>
+    <string name="recording_gps_ready">GPS prêt</string>
+    <string name="recording_gps_accuracy">± %1$d m</string>
+    <string name="recording_gps_permission">Localisation précise requise</string>
+    <string name="recording_gps_disabled">GPS désactivé</string>
+    <string name="recording_allow_location">Autoriser</string>
     <string name="active_time">Temps actif</string>
     <string name="distance">Distance</string>
     <string name="current_speed">Vitesse</string>

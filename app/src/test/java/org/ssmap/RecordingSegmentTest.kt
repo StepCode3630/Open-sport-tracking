@@ -6,6 +6,14 @@ import org.junit.Test
 
 class RecordingSegmentTest {
     @Test
+    fun gpsReadinessExpiresFromTheFixTimestamp() {
+        assertEquals(15_000L, recordingFixValidityMillis(20_000L, 20_000L))
+        assertEquals(1L, recordingFixValidityMillis(20_000L, 34_999L))
+        assertEquals(0L, recordingFixValidityMillis(20_000L, 35_000L))
+        assertEquals(0L, recordingFixValidityMillis(20_000L, 19_999L))
+    }
+
+    @Test
     fun resumeDoesNotBridgeThePauseOrCountItsTime() {
         val outbound = RecordingSegment(10_000, 0, 0.0)
         outbound.accept(fix(10_000, 0.0))

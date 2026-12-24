@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
                 onStart = { sport ->
                     requestRecording(serviceIntent(RecordingService.START).putExtra(RecordingService.SPORT, sport.name))
                 },
+                onRequestLocation = ::requestLocation,
                 onResume = { requestRecording(serviceIntent(RecordingService.RESUME)) },
                 onPause = { sendCommand(RecordingService.PAUSE) },
                 onFinish = { sendCommand(RecordingService.FINISH) },
@@ -148,11 +149,16 @@ class MainActivity : ComponentActivity() {
         if (hasPreciseLocation()) {
             askForNotificationsOrStart()
         } else {
-            locationPermission.launch(arrayOf(
-                Manifest.permission.ACCESS_FINE_LOCATION,
-                Manifest.permission.ACCESS_COARSE_LOCATION,
-            ))
+            requestLocation()
         }
+    }
+
+    private fun requestLocation() {
+        app.recordingError.value = null
+        locationPermission.launch(arrayOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+        ))
     }
 
     private fun hasPreciseLocation(): Boolean =

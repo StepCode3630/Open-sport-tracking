@@ -4,6 +4,7 @@
 
 - Build an open-source Android app in French, compatible with Android 10 and later. Store recorded activities and history on the device. Use an original interface.
 - Record cycling, running, and walking without a destination or an internet connection. Support manual pause, resume, and finish. Keep recording when the screen is locked and exclude paused time. Show current speed, distance traveled, and active time by default, with configurable metrics.
+- Show GPS readiness and estimated accuracy before departure. Allow starting while the app is searching for a fix. Emphasize current speed during recording and keep distance and active time visible below it. Offer finish when paused or after an interruption, and confirm with distance and active time before saving.
 - During recording, show the current GPS position and draw the recorded track on a map alongside the live metrics. Display the track and metrics when the basemap is unavailable.
 - After recording, show the route on a real map and provide activity statistics and charts, including average speed, elevation gain, and where speed and elevation changed. Replay the route on a 3D map with terrain, place names, and changing metrics. Share an image of the route with optional statistics.
 - Place the play button at the bottom right of the saved track preview. Move video creation into the workout overflow menu.
@@ -47,7 +48,7 @@ See the [map styles](../README.md#choose-a-map-style) and [GPX guide](../README.
 
 ## Implemented animations
 
-- **GPS banner:** reveal the banner smoothly, transition from dark blue to gold with a checkmark when a fix arrives, then collapse it after the existing four-second confirmation.
+- **GPS banner:** on the map and during recording, reveal the banner smoothly, transition from dark blue to gold with a checkmark when a fix arrives, then collapse it after the existing four-second confirmation. The departure panel keeps its own GPS status visible.
 - **recording controls:** briefly transition the controls and statistics between start, pause, and resume states. After finishing, close the panel before opening the workout. Keep actions responsive during transitions.
 - **completed workout:** frame the route on the map and reveal its gold line from start to finish when the workout opens. Keep the statistics immediately accessible.
 - **map search and location:** move the camera smoothly to a selected place or GPS position and briefly mark the destination. A map gesture interrupts the movement.

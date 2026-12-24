@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -14,13 +13,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -34,7 +33,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +49,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.flow.map
 import org.ssmap.*
 import org.ssmap.design.components.AppLayout
 import org.ssmap.design.components.AppTab
@@ -82,13 +82,40 @@ internal fun RecordingMap(
         ) {
             Column(Modifier.padding(Spacing.panel), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                 if (details != null) {
-                    Column(Modifier.fillMaxWidth().heightIn(max = availableHeight * 0.32f)
+                    Column(Modifier.fillMaxWidth().heightIn(max = availableHeight * 0.40f)
                         .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                         details()
                     }
                 }
                 controls()
             }
+        }
+    }
+}
+
+@Composable
+internal fun RecordingGpsStatus(gps: RecordingGps?, requestLocation: () -> Unit, openLocationSettings: () -> Unit) {
+    if (gps == null) return
+    val label = when (gps) {
+        RecordingGps.Searching -> R.string.waiting_for_gps
+        RecordingGps.PermissionNeeded -> R.string.recording_gps_permission
+        RecordingGps.Disabled -> R.string.recording_gps_disabled
+        is RecordingGps.Ready -> R.string.recording_gps_ready
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        Text(stringResource(label), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.labelLarge)
+        when (gps) {
+            RecordingGps.PermissionNeeded -> TextButton(onClick = requestLocation) {
+                Text(stringResource(R.string.recording_allow_location))
+            }
+            RecordingGps.Disabled -> TextButton(onClick = openLocationSettings) {
+                Text(stringResource(R.string.settings))
+            }
+            is RecordingGps.Ready -> Text(stringResource(R.string.recording_gps_accuracy, gps.accuracyMeters),
+                style = MaterialTheme.typography.bodyMedium)
+            RecordingGps.Searching -> Unit
         }
     }
 }
@@ -149,7 +176,7 @@ internal fun CurrentWorkoutContent(
     insets: PaddingValues, sport: Sport, state: Int, interrupted: Boolean, paused: Boolean,
     elapsed: String, distance: String, speed: String,
     onPause: () -> Unit, onResume: () -> Unit, onFinish: () -> Unit,
-    warning: @Composable () -> Unit, map: @Composable (Dp) -> Unit,
+    warning: @Composable () -> Unit, finishing: Boolean = false, map: @Composable (Dp) -> Unit,
 ) {
     RecordingMap(insets, map, details = {
         warning()
@@ -159,25 +186,40 @@ internal fun CurrentWorkoutContent(
                 style = MaterialTheme.typography.bodyMedium)
         }
         if (interrupted) Text(stringResource(R.string.recovery_message))
+        if (!paused) Metric(R.string.current_speed, speed, valueStyle = MaterialTheme.typography.headlineLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.page),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Metric(R.string.active_time, elapsed)
             Metric(R.string.distance, distance)
-            Metric(R.string.current_speed, speed)
+            Metric(R.string.active_time, elapsed)
         }
     }) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-            PrimaryRecordingButton(
-                label = if (paused) R.string.resume_recording else R.string.pause_recording,
-                onClick = if (paused) onResume else onPause,
-                modifier = Modifier.weight(1f),
-            )
-            OutlinedButton(onClick = onFinish, modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+        PrimaryRecordingButton(
+            label = if (paused) R.string.resume_recording else R.string.pause_recording,
+            onClick = if (paused) onResume else onPause,
+            enabled = !finishing,
+        )
+        if (paused && !finishing) {
+            var confirming by rememberSaveable { mutableStateOf(false) }
+            TextButton(onClick = { confirming = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.finish_recording))
+            }
+            if (confirming) FinishRecordingDialog(distance, elapsed, dismiss = { confirming = false }) {
+                confirming = false
+                onFinish()
             }
         }
     }
+}
+
+@Composable
+private fun FinishRecordingDialog(distance: String, elapsed: String, dismiss: () -> Unit, finish: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text(stringResource(R.string.recording_finish_title)) },
+        text = { Text(stringResource(R.string.recording_finish_summary, distance, elapsed)) },
+        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = { TextButton(onClick = finish) { Text(stringResource(R.string.finish_recording)) } },
+    )
 }
 
 @Composable
@@ -202,7 +244,10 @@ private fun StartRecordingPreview() = DesignPreview {
     AppLayout(AppTab.RECORD, null, { 1f }, {}) { insets ->
         RecordingMap(insets, { PreviewBackdrop() }, details = {
             FavoriteSports(Sport.CYCLING, Sport.entries.toSet(), {}, true)
-        }) { StartControls(Sport.CYCLING, {}, {}, true) }
+        }) {
+            RecordingGpsStatus(RecordingGps.Ready(5), {}, {})
+            StartControls(Sport.CYCLING, {}, {}, true)
+        }
     }
 }
 
@@ -215,12 +260,27 @@ private fun RecordingPreview() = DesignPreview {
     }
 }
 
+@ScreenPreview
+@Composable
+private fun PausedRecordingPreview() = DesignPreview {
+    AppLayout(AppTab.RECORD, null, { 1f }, {}) { insets ->
+        CurrentWorkoutContent(insets, Sport.CYCLING, R.string.paused, false, true,
+            "00:15:00", "5,40 km", "—", {}, {}, {}, {}) { PreviewBackdrop() }
+    }
+}
+
 @ComponentPreview
 @Composable
 private fun RecordingControlsPreview() = DesignPreview {
     Column {
         StartControls(Sport.CYCLING, {}, {}, true)
-        Metric(R.string.distance, "5,4 km")
+        RecordingGpsStatus(RecordingGps.PermissionNeeded, {}, {})
         RecordingWarning(R.string.recording_error, {}, {})
     }
+}
+
+@ComponentPreview
+@Composable
+private fun FinishRecordingDialogPreview() = DesignPreview {
+    FinishRecordingDialog("5,40 km", "00:15:00", {}, {})
 }

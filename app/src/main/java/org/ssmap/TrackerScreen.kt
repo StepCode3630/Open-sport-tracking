@@ -9,12 +9,12 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -48,6 +48,7 @@ import org.ssmap.design.components.AppTab
 import org.ssmap.design.components.SportPicker
 import org.ssmap.design.screens.recording.CurrentWorkoutContent
 import org.ssmap.design.screens.recording.FavoriteSports
+import org.ssmap.design.screens.recording.RecordingGpsStatus
 import org.ssmap.design.screens.recording.RecordingMap
 import org.ssmap.design.screens.recording.RecordingWarning
 import org.ssmap.design.screens.recording.StartControls
@@ -64,6 +65,7 @@ internal fun TrackerScreen(
     initialFavorites: Set<Sport>,
     onFavoritesChanged: (Set<Sport>) -> Unit,
     onStart: (Sport) -> Unit,
+    onRequestLocation: () -> Unit,
     onResume: () -> Unit,
     onPause: () -> Unit,
     onFinish: () -> Unit,
@@ -107,7 +109,7 @@ internal fun TrackerScreen(
     }
     val lastFix = activeRecording?.lastFixAt
     val freshFix by remember(lastFix, now) {
-        derivedStateOf { lastFix != null && now.value - lastFix < 15_000L }
+        derivedStateOf { lastFix != null && now.value - lastFix < RECORDING_FIX_VALIDITY_MILLIS }
     }
     val recordBanner = visibleGpsSignal(freshFix.takeIf { activeRecording != null })
     val mapBanner = visibleGpsSignal(mapGpsSignalFound)
@@ -154,6 +156,7 @@ internal fun TrackerScreen(
                         enter = fadeIn(tween(160)), exit = fadeOut(tween(180))) {
                         if (open == null) {
                             val canStart = saved != null && saved?.readFailed != true
+                            val gps by rememberRecordingGps()
                             RecordingMap(insets, map = { offset ->
                                 LiveWorkoutMap(null, observeTrack, false, insets, offset)
                             }, details = if (warning != null || favorites.isNotEmpty()) {
@@ -162,13 +165,20 @@ internal fun TrackerScreen(
                                     FavoriteSports(sport, favorites, { sport = it }, canStart)
                                 }
                             } else null) {
+                                if (warning != R.string.location_required && warning != R.string.location_disabled) {
+                                    RecordingGpsStatus(gps, onRequestLocation) { onOpenSettings(R.string.location_disabled) }
+                                }
                                 StartControls(sport, { showSportPicker = true }, onStart, canStart)
                             }
                         } else {
-                            CurrentWorkout(open, activeRecording, now.value, freshFix, observeTrack, insets, onPause, onResume,
-                                warning = showWarning) {
-                                finishingId = open.id
-                                onFinish()
+                            key(open.id) {
+                                CurrentWorkout(open, activeRecording, now.value, freshFix, observeTrack, insets,
+                                    finishing = finishingId == open.id, onPause, onResume, warning = showWarning) {
+                                    if (finishingId == null) {
+                                        finishingId = open.id
+                                        onFinish()
+                                    }
+                                }
                             }
                         }
                     }
@@ -215,7 +225,6 @@ private fun visibleGpsSignal(found: Boolean?): Boolean? {
 }
 
 @Composable
-@OptIn(ExperimentalLayoutApi::class)
 private fun CurrentWorkout(
     workout: Workout,
     live: LiveRecording?,
@@ -223,6 +232,7 @@ private fun CurrentWorkout(
     freshFix: Boolean,
     observeTrack: (Long) -> Flow<List<TrackPoint>>,
     insets: PaddingValues,
+    finishing: Boolean,
     onPause: () -> Unit,
     onResume: () -> Unit,
     warning: @Composable () -> Unit,
@@ -239,7 +249,7 @@ private fun CurrentWorkout(
 
     CurrentWorkoutContent(insets, workout.sport, state, interrupted, live == null,
         duration(activeMillis), distance(workout.distanceMeters), speed(live?.speedMetersPerSecond?.takeIf { freshFix }),
-        onPause, onResume, onFinish, warning) { offset ->
+        onPause, onResume, onFinish, warning, finishing = finishing) { offset ->
         LiveWorkoutMap(workout.id, observeTrack, freshFix, insets, offset)
     }
 }

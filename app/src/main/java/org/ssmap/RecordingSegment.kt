@@ -6,6 +6,13 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 internal const val MAX_GPS_GAP_MILLIS = 30_000L
+internal const val MAX_RECORDING_ACCURACY_METERS = 50f
+internal const val RECORDING_FIX_VALIDITY_MILLIS = 15_000L
+
+internal fun recordingFixValidityMillis(fixAt: Long, now: Long): Long {
+    val age = now - fixAt
+    return if (age >= 0L) (RECORDING_FIX_VALIDITY_MILLIS - age).coerceAtLeast(0L) else 0L
+}
 
 internal data class GpsFix(
     val latitude: Double,
@@ -34,7 +41,7 @@ internal class RecordingSegment(
     fun activeMillis(now: Long): Long = initialActiveMillis + (now - startedAtElapsedMillis).coerceAtLeast(0)
 
     fun accept(fix: GpsFix): SegmentPoint? {
-        if (fix.elapsedMillis < startedAtElapsedMillis || fix.accuracyMeters !in 0f..50f) return null
+        if (fix.elapsedMillis < startedAtElapsedMillis || fix.accuracyMeters !in 0f..MAX_RECORDING_ACCURACY_METERS) return null
         if (fix.latitude !in -90.0..90.0 || fix.longitude !in -180.0..180.0) return null
         val previous = lastFix
         val gap = previous?.let { fix.elapsedMillis - it.elapsedMillis }

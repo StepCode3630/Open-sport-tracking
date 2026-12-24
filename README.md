@@ -12,7 +12,7 @@ Open the [design folder and screen index](app/src/main/java/org/ssmap/design/REA
 - Run `./gradlew :app:assembleDebug` to build the debug APK in `app/build/outputs/apk/debug/`.
 - Run `./gradlew :app:testDebugUnitTest :app:lintDebug` to check GPS segment accounting and run Android Lint.
 
-For a GPS smoke test, grant precise location access and start a ride with the network disabled. Lock the screen and move, then unlock and pause. Move while paused and resume. After finishing, reopen the app and check that the activity is in the history and that its distance and active time exclude the pause.
+For a GPS smoke test, open **Enregistrer**, grant precise location access, and check that the status changes from searching to **GPS prêt** with an estimated accuracy. Start a ride with the network disabled. Lock the screen and move, then unlock and pause. Move while paused and resume. Pause again, tap **Terminer**, and verify that dismissing the confirmation keeps the ride paused. Confirm to save, then reopen the app and check that the activity is in the history and that its distance and active time exclude the pauses.
 
 ## Preview on Android
 

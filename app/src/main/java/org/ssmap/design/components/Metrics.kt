@@ -13,6 +13,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.ssmap.*
@@ -34,11 +35,12 @@ internal fun ActionLabel(icon: Int, label: Int) {
 }
 
 @Composable
-internal fun Metric(label: Int, value: String, modifier: Modifier = Modifier) {
+internal fun Metric(label: Int, value: String, modifier: Modifier = Modifier,
+                    valueStyle: TextStyle = MaterialTheme.typography.titleLarge) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
         Text(stringResource(label), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.SemiBold)
+        Text(value, style = valueStyle.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.SemiBold)
     }
 }
 

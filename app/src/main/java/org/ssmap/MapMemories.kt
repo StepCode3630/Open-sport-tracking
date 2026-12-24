@@ -17,7 +17,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.content.edit
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.Serializable
 import java.time.LocalDate
@@ -38,7 +44,7 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
-import org.ssmap.design.screens.map.MapMemoryDetails
+import org.ssmap.design.screens.map.MapMemoryPhoto
 import org.ssmap.design.screens.map.MapMemoryDialog
 import org.ssmap.design.screens.map.NearbyMemoryCard
 
@@ -135,7 +141,9 @@ internal fun SharedPreferences.memorySettings() = MapMemorySettings(
 
 internal data class NearbyMemory(val memory: WorkoutMemory, val distance: Double)
 
-internal data class MemoryPage(val memory: WorkoutMemory, val workout: Workout?, val pin: IntOffset)
+internal fun List<WorkoutMemory>.mapPhotoIds() = filter { it.hasPhoto }.mapTo(mutableSetOf()) { it.id }
+
+internal data class MemoryPage(val memory: WorkoutMemory, val workout: Workout?, val pin: IntOffset, val canOpenPhoto: Boolean)
 internal data class MemoryPreview(val pages: List<MemoryPage>, val gps: IntOffset?, val distance: Double?)
 
 internal fun previewMemories(
@@ -232,18 +240,26 @@ internal fun mapMemories(
         map.addOnMapClickListener(listener)
         onDispose { map.removeOnMapClickListener(listener) }
     }
-    var detailId by remember(settings) { mutableStateOf<Long?>(null) }
+    val photoIds = remember(matches) { matches.mapPhotoIds() }
+    var photoId by remember(settings) { mutableStateOf<Long?>(null) }
     val automatic = nearby?.takeUnless { it.memory.id == dismissed }
     val pages = remember(visible, selected, automatic?.memory) { previewMemories(visible, selected, automatic) }
     fun closePreview() {
         if (pages.any { it.id == nearby?.memory?.id }) dismissed = nearby?.memory?.id
         selected = emptySet()
     }
-    BackHandler(selected.isNotEmpty() && detailId == null && !showFilters) { closePreview() }
-    detailId?.let { id ->
-        val details = matches.filter { it.id == id }
-        if (details.isNotEmpty()) MapMemoryDetails(details, data?.workouts.orEmpty()) { detailId = null }
-        else LaunchedEffect(id) { detailId = null }
+    BackHandler(selected.isNotEmpty() && photoId == null && !showFilters) { closePreview() }
+    photoId?.let { id ->
+        if (id !in photoIds) LaunchedEffect(id) { photoId = null }
+        else Dialog(onDismissRequest = { photoId = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            val view = LocalView.current
+            LaunchedEffect(view) {
+                val window = (view.parent as DialogWindowProvider).window
+                WindowCompat.getInsetsController(window, view).hide(WindowInsetsCompat.Type.systemBars())
+            }
+            MapMemoryPhoto(id) { photoId = null }
+        }
     }
     return { bounds ->
         val showing = !showFilters && pages.isNotEmpty()
@@ -265,12 +281,14 @@ internal fun mapMemories(
             }
             val preview = remember(showing, pages, fix, data, map, bounds, update, selected) {
                 if (!showing) null else MemoryPreview(
-                    pages.map { MemoryPage(it, data?.workouts?.get(it.workoutId), project(it.latitude, it.longitude)) },
+                    pages.map {
+                        MemoryPage(it, data?.workouts?.get(it.workoutId), project(it.latitude, it.longitude), it.id in photoIds)
+                    },
                     fix?.let { project(it.latitude(), it.longitude()) },
                     automatic?.distance?.takeIf { selected.isEmpty() },
                 )
             }
-            NearbyMemoryCard(preview, bounds, onOpen = { detailId = it },
+            NearbyMemoryCard(preview, bounds, onOpen = { photoId = it },
                 onRecenter = { onRecenter(it, bounds.height) }, onDismiss = ::closePreview)
         }
     }

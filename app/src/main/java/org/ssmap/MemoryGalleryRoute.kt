@@ -29,14 +29,14 @@ import org.ssmap.design.preview.PreviewBackdrop
 import org.ssmap.design.screens.memories.GalleryDialog
 
 @Composable
-internal fun MemoryPhoto(id: Long, modifier: Modifier) {
+internal fun MemoryPhoto(id: Long, modifier: Modifier, maxEdge: Int = 640) {
     if (LocalInspectionMode.current) {
         Box(modifier) { PreviewBackdrop(stringResource(R.string.memory_photo)) }
         return
     }
     val dao = (LocalContext.current.applicationContext as TrackingApp).database.memories()
     BoxWithConstraints(modifier) {
-        val edge = maxOf(constraints.maxWidth, constraints.maxHeight).coerceIn(1, 640)
+        val edge = maxOf(constraints.maxWidth, constraints.maxHeight).coerceIn(1, maxEdge)
         key(id, edge) {
             val photo by remember(dao) {
                 dao.observePhoto(id).map { bytes ->

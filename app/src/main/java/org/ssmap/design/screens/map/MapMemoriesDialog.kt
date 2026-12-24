@@ -7,6 +7,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -26,7 +29,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
@@ -196,7 +203,7 @@ internal fun NearbyMemoryCard(
         val pages = frame.pages
         val pager = rememberPagerState { pages.size }
         val page = pager.settledPage.coerceIn(pages.indices)
-        val (memory, workout, pin) = pages[page]
+        val (memory, workout, pin, canOpenPhoto) = pages[page]
         val gps = frame.gps ?: pin
         @Composable fun title(index: Int): String = when {
             pages.size > 1 -> stringResource(R.string.map_memories_page, index + 1, pages.size)
@@ -229,7 +236,7 @@ internal fun NearbyMemoryCard(
                 Box(Modifier.absoluteOffset { area.topLeft }.size(with(density) { area.width.toDp() }, height),
                     contentAlignment = if (above) Alignment.BottomCenter else Alignment.TopCenter) {
                     Surface(
-                        onClick = { onOpen(memory.id) }, color = color, shape = MaterialTheme.shapes.large, shadowElevation = 5.dp,
+                        color = color, shape = MaterialTheme.shapes.large, shadowElevation = 5.dp,
                         modifier = Modifier.fillMaxWidth().drawBehind {
                             val y = if (above) size.height else 0f
                             val x = (pin.x - area.left).toFloat()
@@ -240,7 +247,7 @@ internal fun NearbyMemoryCard(
                                 lineTo(base + 10.dp.toPx(), y)
                                 close()
                             }, color)
-                        },
+                        }.then(if (canOpenPhoto) Modifier.clickable { onOpen(memory.id) } else Modifier),
                     ) {
                         val compact = height < 176.dp * density.fontScale
                         if (pages.size == 1) {
@@ -369,6 +376,21 @@ private fun workoutLabel(workout: Workout): String =
     stringResource(R.string.map_memories_choice, stringResource(workout.sport.label), workoutDateLabel(workout))
 
 @Composable
+internal fun MapMemoryPhoto(id: Long, onDismiss: () -> Unit) {
+    MemoryPhoto(id, Modifier.fillMaxSize().background(Color.Black)
+        .semantics { dismiss { onDismiss(); true } }
+        .pointerInput(id) {
+            detectDragGestures(onDragEnd = onDismiss) { change, _ -> change.consume() }
+        }, maxEdge = 1280)
+}
+
+@ScreenPreview
+@Composable
+private fun MapMemoryPhotoPreview() = DesignPreview {
+    MapMemoryPhoto(Samples.memory.id) {}
+}
+
+@Composable
 internal fun MapMemoryDetails(memories: List<WorkoutMemory>, workouts: Map<Long, Workout>, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -408,8 +430,8 @@ private fun NearbyMemoryPreview() = DesignPreview {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         PreviewBackdrop()
         val center = IntOffset(constraints.maxWidth / 2, constraints.maxHeight / 2)
-        val pages = listOf(MemoryPage(Samples.memory.copy(hasPhoto = true), Samples.workout, center),
-            MemoryPage(Samples.memory.copy(id = 2), Samples.workout, center))
+        val pages = listOf(MemoryPage(Samples.memory.copy(hasPhoto = true), Samples.workout, center, true),
+            MemoryPage(Samples.memory.copy(id = 2), Samples.workout, center, false))
         NearbyMemoryCard(MemoryPreview(pages, null, null), IntRect(0, 0, constraints.maxWidth, constraints.maxHeight), {}, {}, {})
     }
 }

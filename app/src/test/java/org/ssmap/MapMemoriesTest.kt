@@ -112,6 +112,15 @@ class MapMemoriesTest {
     }
 
     @Test
+    fun onlyPhotosWithOrWithoutCaptionsCanOpenFromTheMap() {
+        val photoOnly = photo.copy(id = 12, text = "")
+        val ids = listOf(note, photo, photoOnly).mapPhotoIds()
+        assertEquals(setOf(photo.id, photoOnly.id), ids)
+        val caption = MapMemorySettings(photos = false).preview(photo)!!
+        assertTrue(caption.id in ids)
+    }
+
+    @Test
     fun previewRespectsMediaChoicesWithoutChangingTheOriginal() {
         val settings = MapMemorySettings()
         assertTrue(!settings.nearby && !settings.pins)

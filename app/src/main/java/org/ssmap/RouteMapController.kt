@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import java.io.FileNotFoundException
 import java.io.IOException
+import kotlin.math.pow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -289,9 +290,12 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                     releaseCamera()
                     val projection = ready.projection
                     val point = projection.toScreenLocation(LatLng(memory.latitude, memory.longitude))
-                    // Leave room above the pin without changing zoom or bearing.
-                    point.offset(0f, -minOf(height * 0.1f, 56f * activity.resources.displayMetrics.density))
-                    val target = CameraUpdateFactory.newLatLng(projection.fromScreenLocation(point))
+                    val zoom = ready.cameraPosition.zoom
+                    val targetZoom = maxOf(16.0, zoom)
+                    // Convert the final bubble clearance to pixels at the current zoom.
+                    val offset = minOf(height * 0.1f, 56f * activity.resources.displayMetrics.density)
+                    point.offset(0f, -offset * 2.0.pow(zoom - targetZoom).toFloat())
+                    val target = CameraUpdateFactory.newLatLngZoom(projection.fromScreenLocation(point), targetZoom)
                     if (ValueAnimator.areAnimatorsEnabled()) ready.easeCamera(target, 700) else ready.moveCamera(target)
                 }
             })

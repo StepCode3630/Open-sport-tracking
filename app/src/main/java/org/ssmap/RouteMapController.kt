@@ -284,10 +284,16 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
         val memoryCard = mapMemories(database, mapPreferences, map.takeIf { mapReady }, planner, showMemories,
             onDismiss = { showMemories = false }, onLocation = ::setMemoryLocation,
             onRequestPermission = { if (!hasLocationPermission()) requestLocationPermission() }, onFrame = ::showBounds,
-            onRecenter = { memory ->
-                releaseCamera()
-                val target = CameraUpdateFactory.newLatLng(LatLng(memory.latitude, memory.longitude))
-                if (ValueAnimator.areAnimatorsEnabled()) map?.easeCamera(target, 500) else map?.moveCamera(target)
+            onRecenter = { memory, height ->
+                map?.let { ready ->
+                    releaseCamera()
+                    val projection = ready.projection
+                    val point = projection.toScreenLocation(LatLng(memory.latitude, memory.longitude))
+                    // Leave room above the pin without changing zoom or bearing.
+                    point.offset(0f, -minOf(height * 0.1f, 56f * activity.resources.displayMetrics.density))
+                    val target = CameraUpdateFactory.newLatLng(projection.fromScreenLocation(point))
+                    if (ValueAnimator.areAnimatorsEnabled()) ready.easeCamera(target, 700) else ready.moveCamera(target)
+                }
             })
         RouteMapScreen(
             memoryCard = memoryCard,

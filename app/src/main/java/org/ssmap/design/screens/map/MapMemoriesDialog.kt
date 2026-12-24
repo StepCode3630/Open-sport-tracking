@@ -205,13 +205,21 @@ internal fun NearbyMemoryCard(
         }
         val preferred = if (pages.any { it.memory.hasPhoto }) 236.dp else 140.dp
         val area = with(density) {
-            memoryBubbleArea(pin, gps, safe, minOf(212.dp.roundToPx(), safe.width), 24.dp.roundToPx(),
+            memoryBubbleArea(pin, gps, safe, minOf(252.dp.roundToPx(), safe.width), 24.dp.roundToPx(),
                 preferred.roundToPx())
         }
         val height = with(density) { area.height.toDp() }
-        val dismissButton: @Composable () -> Unit = {
+        val closeButton: @Composable () -> Unit = {
             IconButton(onClick = onDismiss) {
                 Icon(painterResource(R.drawable.ic_add), stringResource(R.string.dismiss), Modifier.rotate(45f))
+            }
+        }
+        val actions: @Composable () -> Unit = {
+            Row {
+                IconButton(onClick = { onRecenter(memory) }) {
+                    Icon(painterResource(R.drawable.ic_memory_recenter), stringResource(R.string.map_memories_recenter))
+                }
+                closeButton()
             }
         }
         Box(Modifier.fillMaxSize()) {
@@ -236,7 +244,7 @@ internal fun NearbyMemoryCard(
                     ) {
                         val compact = height < 176.dp * density.fontScale
                         if (pages.size == 1) {
-                            MemoryBubbleContent(memory, workout, title(0), compact, dismissButton)
+                            MemoryBubbleContent(memory, workout, title(0), compact, actions)
                         } else {
                             val carouselHeight = minOf(height, if (compact) 88.dp * density.fontScale else preferred)
                             Box(Modifier.height(carouselHeight)) {
@@ -245,7 +253,7 @@ internal fun NearbyMemoryCard(
                                     val entry = pages[index]
                                     MemoryBubbleContent(entry.memory, entry.workout, title(index), compact, null)
                                 }
-                                Box(Modifier.align(Alignment.TopEnd)) { dismissButton() }
+                                Box(Modifier.align(Alignment.TopEnd)) { actions() }
                             }
                         }
                     }
@@ -261,10 +269,12 @@ internal fun NearbyMemoryCard(
                     modifier = Modifier.absoluteOffset { IntOffset(left, top) }.onSizeChanged { chip = it }
                         .widthIn(max = with(density) { safe.width.toDp() })) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.map_memories_recenter),
+                        Icon(painterResource(R.drawable.ic_chevron_right), null,
                             Modifier.padding(start = Spacing.gap).rotate(Math.toDegrees(angle).toFloat()))
                         Text(title(page), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge)
-                        dismissButton()
+                        Icon(painterResource(R.drawable.ic_memory_recenter), stringResource(R.string.map_memories_recenter),
+                            Modifier.padding(start = Spacing.panel))
+                        closeButton()
                     }
                 }
             }
@@ -274,19 +284,19 @@ internal fun NearbyMemoryCard(
 
 @Composable
 private fun MemoryBubbleContent(
-    memory: WorkoutMemory, workout: Workout?, title: String, compact: Boolean, dismissButton: (@Composable () -> Unit)?,
+    memory: WorkoutMemory, workout: Workout?, title: String, compact: Boolean, actions: (@Composable () -> Unit)?,
 ) {
-    val carousel = dismissButton == null
+    val carousel = actions == null
     Column(if (carousel) Modifier.fillMaxSize() else Modifier) {
         Row(if (compact && carousel) Modifier.fillMaxHeight() else Modifier,
             verticalAlignment = Alignment.CenterVertically) {
-            if (compact && memory.hasPhoto) MemoryPhoto(memory.id, Modifier.size(64.dp))
+            if (compact && memory.hasPhoto) MemoryPhoto(memory.id, Modifier.size(48.dp))
             Column(Modifier.weight(1f).padding(start = Spacing.panel)) {
                 Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 if (compact && memory.text.isNotBlank()) Text(memory.text,
                     style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            if (dismissButton == null) Spacer(Modifier.size(48.dp)) else dismissButton()
+            if (actions == null) Spacer(Modifier.width(96.dp).height(48.dp)) else actions()
         }
         if (!compact) {
             if (memory.hasPhoto) MemoryPhoto(memory.id, Modifier.fillMaxWidth().weight(1f, fill = false).height(112.dp))

@@ -50,6 +50,32 @@ class RecordingSegmentTest {
         assertNull(next.speedMetersPerSecond)
     }
 
+    @Test
+    fun autoPauseNeedsSustainedStopsAndMotion() {
+        val detector = AutoPause(1_000)
+        fun sample(second: Int, speed: Double) = detector.update(
+            fix(second * 1000L, 0.0).copy(speedMetersPerSecond = speed))
+        for (second in 0..10) assertEquals(false, sample(second, 0.3))
+        assertEquals(true, sample(11, 0.3))
+        assertEquals(true, sample(12, 1.5))
+        assertEquals(true, sample(13, 0.5))
+        for (second in 14..16) assertEquals(true, sample(second, 0.8))
+        assertEquals(false, sample(17, 0.8))
+    }
+
+    @Test
+    fun poorFixesAndGapsResetTheStopTimer() {
+        for (bad in listOf(fix(10_000, 0.0), fix(10_000, 0.0).copy(speedMetersPerSecond = 0.0, accuracyMeters = 30f))) {
+            val detector = AutoPause(0)
+            fun stopped(second: Int) = detector.update(fix(second * 1000L, 0.0).copy(speedMetersPerSecond = 0.0))
+            for (second in 0..9) assertEquals(false, stopped(second))
+            assertEquals(false, detector.update(bad))
+            for (second in 11..19) assertEquals(false, stopped(second))
+            for (second in 25..34) assertEquals(false, stopped(second))
+            assertEquals(true, stopped(35))
+        }
+    }
+
     private fun fix(elapsedMillis: Long, longitude: Double) = GpsFix(
         latitude = 0.0,
         longitude = longitude,

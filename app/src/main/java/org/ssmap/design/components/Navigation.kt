@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -60,10 +61,12 @@ internal enum class AppTab(val label: Int, val icon: Int) {
 @Composable
 internal fun AppLayout(
     tab: AppTab, signal: Boolean?, opacity: () -> Float, select: (AppTab) -> Unit,
+    locked: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val mapTab = tab != AppTab.PROFILE
     Scaffold(
+        modifier = if (locked) Modifier.clearAndSetSemantics {} else Modifier,
         contentWindowInsets = WindowInsets.safeDrawing,
         containerColor = MaterialTheme.colorScheme.surface,
         bottomBar = { AppNavigation(tab, signal, select) },

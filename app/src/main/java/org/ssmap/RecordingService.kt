@@ -35,6 +35,7 @@ internal data class LiveRecording(
     val segmentStartedAt: Long,
     val lastFixAt: Long? = null,
     val speedMetersPerSecond: Double? = null,
+    val autoPaused: Boolean = false,
 )
 
 class RecordingService : Service(), LocationListener {
@@ -47,6 +48,7 @@ class RecordingService : Service(), LocationListener {
 
     private var activeWorkout: Workout? = null
     private var segment: RecordingSegment? = null
+    private var autoPause: AutoPause? = null
     private var checkpointJob: Job? = null
 
     override fun onCreate() {
@@ -135,9 +137,12 @@ class RecordingService : Service(), LocationListener {
 
         val startedAt = SystemClock.elapsedRealtime()
         activeWorkout = workout
+        autoPause = if (getSharedPreferences(RECORDING_OPTIONS, MODE_PRIVATE).getBoolean(AUTO_PAUSE, false))
+            AutoPause(startedAt) else null
         segment = RecordingSegment(startedAt, workout.activeMillis, workout.distanceMeters)
         app.liveRecording.value = LiveRecording(workout.id, workout.activeMillis, startedAt)
         locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1_000L, 0f, this, mainLooper)
+        checkpointJob?.cancel()
         checkpointJob = scope.launch {
             while (isActive) {
                 delay(5_000L)
@@ -167,7 +172,23 @@ class RecordingService : Service(), LocationListener {
     override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
 
     private suspend fun saveFix(fix: GpsFix) {
-        val workout = activeWorkout ?: return
+        var workout = activeWorkout ?: return
+        if (autoPause?.update(fix) == true) {
+            val current = segment ?: return
+            val paused = workout.copy(status = WorkoutStatus.PAUSED,
+                activeMillis = maxOf(workout.activeMillis, current.activeMillis(fix.elapsedMillis)))
+            dao.update(paused)
+            activeWorkout = paused
+            segment = null
+            app.liveRecording.value = LiveRecording(paused.id, paused.activeMillis, fix.elapsedMillis, autoPaused = true)
+            notificationManager.notify(NOTIFICATION_ID, notification(R.string.auto_paused))
+            return
+        }
+        val resuming = segment == null
+        if (resuming) {
+            workout = workout.copy(status = WorkoutStatus.RECORDING, segment = workout.segment + 1)
+            segment = RecordingSegment(fix.elapsedMillis, workout.activeMillis, workout.distanceMeters)
+        }
         val point = segment?.accept(fix) ?: return
         val updated = workout.copy(
             activeMillis = maxOf(workout.activeMillis, point.activeMillis),
@@ -188,6 +209,10 @@ class RecordingService : Service(), LocationListener {
             dao.update(updated)
         }
         activeWorkout = updated
+        if (resuming) {
+            app.liveRecording.value = LiveRecording(workout.id, workout.activeMillis, fix.elapsedMillis)
+            notificationManager.notify(NOTIFICATION_ID, notification(R.string.recording))
+        }
         app.liveRecording.value = app.liveRecording.value?.copy(
             lastFixAt = fix.elapsedMillis,
             speedMetersPerSecond = point.speedMetersPerSecond,
@@ -233,6 +258,7 @@ class RecordingService : Service(), LocationListener {
         checkpointJob = null
         locationManager.removeUpdates(this)
         activeWorkout = null
+        autoPause = null
         segment = null
         app.liveRecording.value = null
     }
@@ -261,6 +287,8 @@ class RecordingService : Service(), LocationListener {
     }
 
     companion object {
+        internal const val RECORDING_OPTIONS = "recording-options"
+        internal const val AUTO_PAUSE = "auto-pause"
         const val START = "org.ssmap.recording.START"
         const val RESUME = "org.ssmap.recording.RESUME"
         const val PAUSE = "org.ssmap.recording.PAUSE"

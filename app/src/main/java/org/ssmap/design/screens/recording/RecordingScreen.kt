@@ -4,8 +4,11 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -15,10 +18,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -30,6 +35,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,6 +55,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -199,7 +206,8 @@ internal fun CurrentWorkoutContent(
     elapsed: String, distance: String, metrics: List<Pair<Int, String>>,
     size: RecordingPanelSize, resize: (RecordingPanelSize) -> Unit, editMetrics: () -> Unit,
     onPause: () -> Unit, onResume: () -> Unit, onFinish: () -> Unit,
-    warning: (@Composable () -> Unit)? = null, finishing: Boolean = false, map: @Composable (Dp) -> Unit,
+    warning: (@Composable () -> Unit)? = null, finishing: Boolean = false,
+    lock: () -> Unit = {}, autoPaused: Boolean = false, map: @Composable (Dp) -> Unit,
 ) {
     val expanded = size == RecordingPanelSize.EXPANDED
     RecordingMap(insets, map, details = if (metrics.isEmpty() && warning == null && !interrupted) null else {
@@ -215,13 +223,17 @@ internal fun CurrentWorkoutContent(
             }
             if (expanded) TextButton(onClick = editMetrics) { Text(stringResource(R.string.recording_metrics)) }
         }
-    }, header = { RecordingPanelHeader(sport, state, size, resize) }, expanded = expanded) {
+    }, header = { RecordingPanelHeader(sport, state, size, resize, lock) }, expanded = expanded) {
         PrimaryRecordingButton(
             label = if (paused) R.string.resume_recording else R.string.pause_recording,
             onClick = if (paused) onResume else onPause,
             enabled = !finishing,
         )
-        if (paused && !finishing) {
+        if (autoPaused) {
+            TextButton(onClick = onPause, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.manual_pause))
+            }
+        } else if (paused && !finishing) {
             var confirming by rememberSaveable { mutableStateOf(false) }
             TextButton(onClick = { confirming = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.finish_recording))
@@ -235,7 +247,7 @@ internal fun CurrentWorkoutContent(
 }
 
 @Composable
-private fun RecordingPanelHeader(sport: Sport, state: Int, size: RecordingPanelSize, resize: (RecordingPanelSize) -> Unit) {
+private fun RecordingPanelHeader(sport: Sport, state: Int, size: RecordingPanelSize, resize: (RecordingPanelSize) -> Unit, lock: () -> Unit) {
     val resizePanel by rememberUpdatedState(resize)
     Row(Modifier.fillMaxWidth().pointerInput(size) {
         var drag = 0f
@@ -251,6 +263,9 @@ private fun RecordingPanelHeader(sport: Sport, state: Int, size: RecordingPanelS
             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }) { currentState ->
             Text(stringResource(R.string.recording_status, stringResource(sport.label), stringResource(currentState)),
                 style = MaterialTheme.typography.bodyMedium)
+        }
+        IconButton(onClick = lock) {
+            Icon(painterResource(R.drawable.ic_touch_lock), stringResource(R.string.touch_lock))
         }
         if (size != RecordingPanelSize.COMPACT) IconButton(onClick = { resize(size.step(expand = false)) }) {
             Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.recording_panel_collapse),
@@ -295,6 +310,7 @@ internal fun RecordingWarning(warning: Int, dismiss: () -> Unit, openSettings: (
 private fun StartRecordingPreview() = DesignPreview {
     AppLayout(AppTab.RECORD, null, { 1f }, {}) { insets ->
         RecordingMap(insets, { PreviewBackdrop() }, details = {
+            AutoPauseOption(true) {}
             FavoriteSports(Sport.CYCLING, Sport.entries.toSet(), {}, true)
         }) {
             RecordingGpsStatus(RecordingGps.Ready(5, 46.948, 7.447), {}, {})
@@ -351,4 +367,38 @@ private fun RecordingControlsPreview() = DesignPreview {
 @Composable
 private fun FinishRecordingDialogPreview() = DesignPreview {
     FinishRecordingDialog("5,40 km", "00:15:00", {}, {})
+}
+
+@Composable
+internal fun AutoPauseOption(enabled: Boolean, change: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().toggleable(enabled, role = Role.Switch, onValueChange = change),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.auto_pause), Modifier.weight(1f))
+        Switch(checked = enabled, onCheckedChange = null)
+    }
+}
+
+@Composable
+internal fun RecordingTouchLock(unlock: () -> Unit) {
+    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures {} },
+        contentAlignment = Alignment.BottomCenter) {
+        Surface(Modifier.navigationBarsPadding().padding(Spacing.page).widthIn(max = 500.dp).fillMaxWidth(),
+            shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
+            Box(Modifier.heightIn(min = 72.dp).combinedClickable(
+                role = Role.Button, onLongClickLabel = stringResource(R.string.touch_unlock),
+                onLongClick = unlock, onClick = {},
+            ).padding(Spacing.panel), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.touch_unlock))
+            }
+        }
+    }
+}
+
+@ScreenPreview
+@Composable
+private fun LockedRecordingPreview() = DesignPreview {
+    Box {
+        PreviewBackdrop()
+        RecordingTouchLock {}
+    }
 }

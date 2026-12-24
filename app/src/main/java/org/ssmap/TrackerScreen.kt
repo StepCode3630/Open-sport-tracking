@@ -3,6 +3,7 @@ package org.ssmap
 import android.net.Uri
 import android.os.SystemClock
 import android.text.format.DateFormat
+import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -24,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -35,8 +37,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,6 +52,7 @@ import org.maplibre.geojson.Point
 import org.ssmap.design.components.AppLayout
 import org.ssmap.design.components.AppTab
 import org.ssmap.design.components.SportPicker
+import org.ssmap.design.screens.recording.AutoPauseOption
 import org.ssmap.design.screens.recording.CurrentWorkoutContent
 import org.ssmap.design.screens.recording.FavoriteSports
 import org.ssmap.design.screens.recording.RecordingGpsStatus
@@ -57,6 +60,7 @@ import org.ssmap.design.screens.recording.RecordingItineraryPicker
 import org.ssmap.design.screens.recording.RecordingMap
 import org.ssmap.design.screens.recording.RecordingMetricPicker
 import org.ssmap.design.screens.recording.RecordingSetup
+import org.ssmap.design.screens.recording.RecordingTouchLock
 import org.ssmap.design.screens.recording.RecordingWarning
 import org.ssmap.design.screens.recording.StartControls
 import org.ssmap.design.screens.workout.WorkoutDetailContent
@@ -77,6 +81,8 @@ internal fun TrackerScreen(
     onRecordingItineraryChanged: (Long?) -> Unit,
     findItinerary: suspend (Long) -> SavedItinerary?,
     onStart: (Sport) -> Unit,
+    initialAutoPause: Boolean,
+    onAutoPauseChanged: (Boolean) -> Unit,
     onRequestLocation: () -> Unit,
     onResume: () -> Unit,
     onPause: () -> Unit,
@@ -95,6 +101,16 @@ internal fun TrackerScreen(
     val saved by savedWorkouts.collectAsStateWithLifecycle(initialValue = null)
     val live by liveRecording.collectAsStateWithLifecycle()
     val error by recordingError.collectAsStateWithLifecycle()
+    var autoPause by remember { mutableStateOf(initialAutoPause) }
+    var lockedWorkout by rememberSaveable { mutableStateOf<Long?>(null) }
+    val view = LocalView.current
+    var previousLive by remember { mutableStateOf(live) }
+    LaunchedEffect(live?.workoutId, live?.autoPaused) {
+        if (live?.workoutId != previousLive?.workoutId || live?.autoPaused != previousLive?.autoPaused) {
+            view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        }
+        previousLive = live
+    }
     var sport by rememberSaveable { mutableStateOf(Sport.CYCLING) }
     var favorites by remember { mutableStateOf(initialFavorites) }
     var showSportPicker by rememberSaveable { mutableStateOf(false) }
@@ -132,7 +148,7 @@ internal fun TrackerScreen(
     val freshFix by remember(lastFix, now) {
         derivedStateOf { lastFix != null && now.value - lastFix < RECORDING_FIX_VALIDITY_MILLIS }
     }
-    val recordBanner = visibleGpsSignal(freshFix.takeIf { activeRecording != null })
+    val recordBanner = visibleGpsSignal(freshFix.takeIf { activeRecording?.autoPaused == false })
     val mapBanner = visibleGpsSignal(mapGpsSignalFound)
     val routeRead by key(itineraryId) {
         produceState<Result<RecordingRoute>?>(null) {
@@ -173,13 +189,15 @@ internal fun TrackerScreen(
     BackHandler(enabled = tab != AppTab.RECORD) {
         if (tab == AppTab.PROFILE && selectedId != null) selectedId = null else tab = AppTab.RECORD
     }
+    val locked = tab == AppTab.RECORD && lockedWorkout != null && lockedWorkout == saved?.open?.id
+    BackHandler(enabled = locked) {}
     TrackingTheme {
         val signal = when (tab) {
             AppTab.MAP -> mapBanner
             AppTab.RECORD -> recordBanner
             AppTab.PROFILE -> null
         }
-        AppLayout(tab, signal, { tabOpacity.value }, select = { item ->
+        AppLayout(tab, signal, { tabOpacity.value }, locked = locked, select = { item ->
             if (tab == item && item == AppTab.PROFILE) selectedId = null
             tab = item
         }) { insets ->
@@ -206,17 +224,19 @@ internal fun TrackerScreen(
                             RecordingMap(insets, map = { offset ->
                                 WorkoutMap(null, WorkoutTrack(emptyList(), position), false, position != null,
                                     mapInsets = insets, bottomOverlay = offset, plannedSegments = route?.segments.orEmpty())
-                            }, details = if (warning != null || favorites.isNotEmpty() || routeRead?.isFailure == true) {
-                                {
-                                    showWarning()
-                                    if (routeRead?.isFailure == true) RecordingWarning(R.string.itinerary_open_error,
-                                        dismiss = {
-                                            itineraryId = null
-                                            onRecordingItineraryChanged(null)
-                                        }, openSettings = {})
-                                    FavoriteSports(sport, favorites, { sport = it }, canStart)
+                            }, details = {
+                                showWarning()
+                                if (routeRead?.isFailure == true) RecordingWarning(R.string.itinerary_open_error,
+                                    dismiss = {
+                                        itineraryId = null
+                                        onRecordingItineraryChanged(null)
+                                    }, openSettings = {})
+                                AutoPauseOption(autoPause) {
+                                    autoPause = it
+                                    onAutoPauseChanged(it)
                                 }
-                            } else null) {
+                                FavoriteSports(sport, favorites, { sport = it }, canStart)
+                            }) {
                                 if (warning != R.string.location_required && warning != R.string.location_disabled) {
                                     RecordingGpsStatus(gps, onRequestLocation) { onOpenSettings(R.string.location_disabled) }
                                 }
@@ -228,7 +248,7 @@ internal fun TrackerScreen(
                                 CurrentWorkout(open, activeRecording, now.value, freshFix, observeTrack, insets,
                                     recordingMetrics.getValue(open.sport), panelSize, { panelSize = it },
                                     { editMetricsFor = open.sport }, route?.segments.orEmpty(),
-                                    finishing = finishingId == open.id, onPause, onResume,
+                                    finishing = finishingId == open.id, onPause, onResume, { lockedWorkout = open.id },
                                     warning = showWarning.takeIf { warning != null }) {
                                     if (finishingId == null) {
                                         finishingId = open.id
@@ -256,6 +276,7 @@ internal fun TrackerScreen(
                 )
             }
         }
+        if (locked) RecordingTouchLock { lockedWorkout = null }
         if (showSportPicker && saved?.open == null && tab == AppTab.RECORD) {
             SportPicker(sport, favorites, onDismiss = { showSportPicker = false }, onSelect = {
                 sport = it
@@ -317,23 +338,26 @@ private fun CurrentWorkout(
     finishing: Boolean,
     onPause: () -> Unit,
     onResume: () -> Unit,
+    lock: () -> Unit,
     warning: (@Composable () -> Unit)?,
     onFinish: () -> Unit,
 ) {
     val interrupted = live == null && workout.status == WorkoutStatus.RECORDING
+    val paused = live == null || live.autoPaused
     val state = when {
+        live?.autoPaused == true -> R.string.auto_paused
         live != null -> R.string.recording
         interrupted -> R.string.interrupted
         else -> R.string.paused
     }
-    val activeMillis = if (live == null) workout.activeMillis else
+    val activeMillis = if (live == null || live.autoPaused) workout.activeMillis else
         maxOf(workout.activeMillis, live.activeMillisBeforeSegment + (now - live.segmentStartedAt).coerceAtLeast(0))
 
     val visibleMetrics = when (panelSize) {
         RecordingPanelSize.COMPACT -> emptyList()
         RecordingPanelSize.STANDARD -> metrics
         RecordingPanelSize.EXPANDED -> metrics + (RecordingMetric.entries - metrics.toSet())
-    }.filterNot { live == null && it == RecordingMetric.CURRENT }
+    }.filterNot { paused && it == RecordingMetric.CURRENT }
     val needsGain = RecordingMetric.GAIN in visibleMetrics
     var trackReadFailed by remember(workout.id) { mutableStateOf(false) }
     val recordingTrack by remember(workout.id, needsGain, observeTrack) {
@@ -360,8 +384,9 @@ private fun CurrentWorkout(
             RecordingMetric.CLOCK -> DateFormat.getTimeFormat(context).format(System.currentTimeMillis())
         }
     }
-    CurrentWorkoutContent(insets, workout.sport, state, interrupted, live == null,
-        elapsed, distance, values, panelSize, resize, editMetrics, onPause, onResume, onFinish, warning, finishing) { offset ->
+    CurrentWorkoutContent(insets, workout.sport, state, interrupted, paused,
+        elapsed, distance, values, panelSize, resize, editMetrics, onPause, onResume, onFinish, warning, finishing,
+        lock, autoPaused = live?.autoPaused == true) { offset ->
         WorkoutMap(workout.id, recordingTrack?.track ?: WorkoutTrack(emptyList(), null), trackReadFailed, freshFix,
             mapInsets = insets, bottomOverlay = offset, plannedSegments = plannedSegments)
     }

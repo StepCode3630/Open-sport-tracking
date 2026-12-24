@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity() {
         val itineraries = app.database.itineraries().observeList()
         val preferences = getPreferences(MODE_PRIVATE)
         val favoriteNames = preferences.getStringSet(FAVORITE_SPORTS, emptySet()).orEmpty()
+        val recordingOptions = getSharedPreferences(RecordingService.RECORDING_OPTIONS, MODE_PRIVATE)
         setContent {
             TrackerScreen(
                 savedWorkouts = savedWorkouts,
@@ -89,6 +90,10 @@ class MainActivity : ComponentActivity() {
                 findItinerary = app.database.itineraries()::find,
                 onStart = { sport ->
                     requestRecording(serviceIntent(RecordingService.START).putExtra(RecordingService.SPORT, sport.name))
+                },
+                initialAutoPause = recordingOptions.getBoolean(RecordingService.AUTO_PAUSE, false),
+                onAutoPauseChanged = { enabled ->
+                    recordingOptions.edit { putBoolean(RecordingService.AUTO_PAUSE, enabled) }
                 },
                 onRequestLocation = ::requestLocation,
                 onResume = { requestRecording(serviceIntent(RecordingService.RESUME)) },

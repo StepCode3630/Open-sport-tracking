@@ -49,6 +49,10 @@ In **Enregistrer**, choose a sport and open **Statistiques** to change its three
 
 Use **Choisir un itinéraire** to select an existing route from the local library. The recording map shows it as a dashed blue line before and during the workout. The gold line is the recorded track. The selected route stays active until it is changed or removed with **Sans itinéraire**. The route is available offline, and any basemap must already be downloaded for offline use.
 
+Enable **Pause automatique** before departure to exclude stops. The setting defaults to off. With reliable GPS speed, the app pauses after 10 seconds at or below 0.3 m/s and resumes after 3 seconds at or above 0.8 m/s. The GPS stays active during an automatic pause. Tap **Reprendre** for an immediate restart or **Passer en pause manuelle** to stay paused and access **Terminer**. Manual pauses always require an explicit restart.
+
+Tap the padlock in the recording header to block touches on the map, recording controls and tabs. Hold **Maintiens pour déverrouiller** to restore touch input. Recording transitions use Android’s haptic feedback setting.
+
 ### Customize Profile
 
 In **Profil**, swipe horizontally or tap a section icon. The default bar shows **Statistiques**, **Sorties**, **Itinéraires** and **Plus**. Existing custom arrangements keep their order. Scroll up to collapse the header and down to bring the gear back. Open the gear for **Paramètres → Apparence**.

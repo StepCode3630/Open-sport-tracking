@@ -168,6 +168,11 @@
     <string name="no_matching_sport">Aucun sport trouvé.</string>
     <string name="start_recording">Démarrer</string>
     <string name="pause_recording">Mettre en pause</string>
+    <string name="auto_pause">Pause automatique</string>
+    <string name="auto_paused">En pause automatique</string>
+    <string name="manual_pause">Passer en pause manuelle</string>
+    <string name="touch_lock">Verrouiller l’écran tactile</string>
+    <string name="touch_unlock">Maintiens pour déverrouiller</string>
     <string name="resume_recording">Reprendre</string>
     <string name="finish_recording">Terminer</string>
     <string name="recording_finish_title">Terminer la sortie ?</string>

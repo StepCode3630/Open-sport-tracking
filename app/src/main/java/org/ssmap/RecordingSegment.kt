@@ -30,6 +30,37 @@ internal data class SegmentPoint(
     val speedMetersPerSecond: Double?,
 )
 
+internal class AutoPause(private val startedAt: Long) {
+    private var lastAt: Long? = null
+    private var candidateSince: Long? = null
+    var paused = false
+        private set
+
+    fun update(fix: GpsFix): Boolean {
+        val at = fix.elapsedMillis
+        val previous = lastAt
+        if (at < startedAt || (previous != null && at <= previous)) return paused
+        lastAt = at
+        if (previous == null || at - previous > 3_000L) candidateSince = null
+        val speed = fix.speedMetersPerSecond
+        // Use measured speed only. Position drift can look like movement at a stop.
+        if (fix.accuracyMeters !in 0f..20f || fix.latitude !in -90.0..90.0 ||
+            fix.longitude !in -180.0..180.0 || speed == null || !speed.isFinite() ||
+            (if (paused) speed < 0.8 else speed !in 0.0..0.3)) {
+            candidateSince = null
+            return paused
+        }
+        val since = candidateSince ?: at
+        candidateSince = since
+        val delay = if (paused) 3_000L else 10_000L
+        if (at - since >= delay) {
+            paused = !paused
+            candidateSince = null
+        }
+        return paused
+    }
+}
+
 internal class RecordingSegment(
     private val startedAtElapsedMillis: Long,
     private val initialActiveMillis: Long,

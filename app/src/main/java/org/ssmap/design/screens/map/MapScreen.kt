@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +43,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Dp
@@ -60,6 +64,12 @@ internal fun RouteMapScreen(
     compass: @Composable (Modifier) -> Unit,
     insets: PaddingValues,
     mapReady: Boolean,
+    zoomState: State<MapZoom?>,
+    showZoom: Boolean,
+    showScale: Boolean,
+    onShowZoom: (Boolean) -> Unit,
+    onShowScale: (Boolean) -> Unit,
+    onZoom: (Double) -> Unit,
     canFrameGpx: Boolean,
     onFrameGpx: () -> Unit,
     gpxAvailable: Boolean,
@@ -129,7 +139,11 @@ internal fun RouteMapScreen(
             val roomy = planner.gpx != null && available >= 260.dp
             val topMargin = if (roomy) 48.dp else minOf(24.dp, available * 0.15f)
             val rightMargin = if (planner.gpx != null) 72.dp else 24.dp
-            val bottomMargin = if (roomy) 112.dp else minOf(64.dp, available * 0.3f)
+            val bottomMargin = when {
+                roomy -> 112.dp
+                showScale && planner.gpx != null -> minOf(84.dp, available * 0.52f)
+                else -> minOf(64.dp, available * 0.3f)
+            }
             onFrameItinerary(with(density) {
                 intArrayOf(
                     (insets.calculateLeftPadding(direction) + 24.dp).roundToPx(),
@@ -146,22 +160,55 @@ internal fun RouteMapScreen(
             Box(Modifier.matchParentSize().padding(insets).padding(top = 84.dp)) { compass(compassPosition()) }
             return@Box
         }
+        val zoom = zoomState.value
+        val freeHeight = with(density) { screen.height.toDp() - topHeight.toDp() } -
+            insets.calculateTopPadding() - insets.calculateBottomPadding() - panelOffset
+        val compactZoom = freeHeight < (if (canFrameGpx) 420.dp else 320.dp)
+        val zoomVisible = showZoom && zoom != null && toolbarHeight > 0
+        val scaleVisible = showScale && zoom != null && freeHeight >= 110.dp
+        val bottomClearance = if (scaleVisible) 84.dp else 48.dp
         if (planner.picker == null && topHeight > 0 && (!panelVisible || panelHeight > 0)) {
             memoryCard(with(density) {
                 IntRect(
                     (insets.calculateLeftPadding(direction) + Spacing.panel).roundToPx(),
                     (insets.calculateTopPadding() + Spacing.panel + Spacing.gap).roundToPx() + topHeight,
                     screen.width - (insets.calculateRightPadding(direction) + Spacing.panel).roundToPx(),
-                    screen.height - (insets.calculateBottomPadding() + panelOffset + 48.dp).roundToPx(),
+                    screen.height - (insets.calculateBottomPadding() + panelOffset + bottomClearance).roundToPx(),
                 )
             })
         }
         val viewport = Modifier.matchParentSize().padding(insets).consumeWindowInsets(insets).imePadding()
         Box(viewport.padding(bottom = panelOffset)) {
-            compass(compassPosition())
+            if (freeHeight < 206.dp) {
+                compass(Modifier.align(Alignment.BottomEnd).padding(end = 68.dp, bottom = 20.dp))
+            } else {
+                val reserved = when {
+                    !zoomVisible -> 0.dp
+                    compactZoom -> 124.dp
+                    canFrameGpx -> 260.dp
+                    else -> 204.dp
+                }
+                val available = freeHeight + with(density) { topHeight.toDp() }
+                val lift = (reserved + 28.dp - available / 2).coerceAtLeast(0.dp)
+                Box(Modifier.matchParentSize().padding(bottom = lift * 2)) { compass(compassPosition()) }
+            }
+            if (scaleVisible) {
+                MapScale(zoom.metresPerDp, Modifier.align(Alignment.BottomStart).padding(start = Spacing.panel, bottom = 44.dp))
+            }
         }
         BoxWithConstraints(viewport.padding(Spacing.panel)) {
             val panelMaxHeight = maxHeight * 0.56f
+            if (zoomVisible) {
+                if (compactZoom) {
+                    ZoomControls(zoom, true, Modifier.align(Alignment.TopCenter).widthIn(max = (maxWidth - 112.dp).coerceAtLeast(0.dp)), onZoom)
+                } else {
+                    Box(Modifier.align(Alignment.BottomCenter).widthIn(max = 500.dp).fillMaxWidth()
+                        .padding(bottom = panelOffset + if (canFrameGpx) 120.dp else 64.dp),
+                        contentAlignment = Alignment.BottomEnd) {
+                        ZoomControls(zoom, false, Modifier, onZoom)
+                    }
+                }
+            }
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = 500.dp).fillMaxWidth().onSizeChanged { topHeight = it.height },
                 verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                 PlaceSearchBar(
@@ -175,6 +222,14 @@ internal fun RouteMapScreen(
                                 text = { Text(stringResource(R.string.map_style_current, stringResource(preset.label))) },
                                 onClick = { showTools = false; showStyles = true },
                             )
+                            DropdownMenuItem(text = { Text(stringResource(R.string.map_zoom_controls)) },
+                                modifier = Modifier.semantics { toggleableState = ToggleableState(showZoom) },
+                                trailingIcon = { Checkbox(showZoom, onCheckedChange = null) },
+                                onClick = { onShowZoom(!showZoom) })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.map_scale)) },
+                                modifier = Modifier.semantics { toggleableState = ToggleableState(showScale) },
+                                trailingIcon = { Checkbox(showScale, onCheckedChange = null) },
+                                onClick = { onShowScale(!showScale) })
                             DropdownMenuItem(text = { Text(stringResource(R.string.gpx_open)) },
                                 onClick = { showTools = false; onOpenGpx() }, enabled = !readingRoute)
                             if (gpxAvailable) {
@@ -244,6 +299,8 @@ internal fun RouteMapScreen(
 private fun RouteMapScreenPreview() = DesignPreview {
     RouteMapScreen(background = { _, _ -> PreviewBackdrop() },
         compass = { CompassButton(0f, false, it) {} }, insets = PaddingValues(0.dp), mapReady = true,
+        zoomState = remember { mutableStateOf(MapZoom(15.5, 0.0, 22.0, 1.1)) }, showZoom = true, showScale = true,
+        onShowZoom = {}, onShowScale = {}, onZoom = {},
         snackbar = remember { SnackbarHostState() }, gpxProgress = null, reversed = false,
         onReverse = {}, onInspect = {}, onDownloadGpx = {}, onPreview = {},
         canFrameGpx = false, onFrameGpx = {}, gpxAvailable = false, gpxExpanded = false,

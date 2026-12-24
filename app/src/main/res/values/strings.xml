@@ -89,6 +89,12 @@
     <string name="itinerary_open_error">Impossible d’ouvrir cet itinéraire.</string>
     <string name="search_place">Rechercher un lieu</string>
     <string name="map_tools">Outils de carte</string>
+    <string name="map_zoom_controls">Contrôles de zoom</string>
+    <string name="map_scale">Échelle métrique</string>
+    <string name="map_centimetres">%1$d cm</string>
+    <string name="map_zoom_in">Zoom avant</string>
+    <string name="map_zoom_out">Zoom arrière</string>
+    <string name="map_zoom_level">Zoom %1$s</string>
     <string name="map_reset_north">Remettre le nord en haut</string>
     <string name="map_style">Style de carte</string>
     <string name="map_preview_credit">OpenFreeMap · © OpenStreetMap · © Mapterhorn</string>

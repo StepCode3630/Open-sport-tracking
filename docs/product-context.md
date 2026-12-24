@@ -14,7 +14,7 @@
 - Show terrain by distance and speed or pace by active time. Use 10 km/h buckets for cycling, 2 km/h for walking and 1 min/km for running.
 - Load the terrain for the initial replay over the internet. Recorded GPS points and playback statistics stay on the device.
 - For the next trial, open a prepared GPX route and show its line and the current GPS position on the map. Preview and name a framed area or the area around a GPX before downloading. Show local thumbnails, storage per area, a coverage overview and GPX coverage across saved areas. Support renaming, refreshing and confirmed deletion.
-- Use three bottom navigation tabs. Map supports online city and address search. Record prioritizes the live map with recording controls in a bottom panel. Profile lists completed workouts and allows changing their sport or deleting them after confirmation.
+- Use three bottom navigation tabs. Map supports online city and address search. In Carte, show zoom controls with the current level and a dynamic metric scale by default. Remember visibility for each independently. Record prioritizes the live map with recording controls in a bottom panel. Profile lists completed workouts and allows changing their sport or deleting them after confirmation.
 - In Map and Record, draw the map behind the controls and keep the tab bar visible over it. The 3D player fills the screen with its own back, playback, and recenter controls.
 - Import a standalone GPX from Profile and save it on the device as a completed workout.
 - Offer a constant-speed 3D flyover for GPX imports without usable timestamps. Identify recorded GPS speed and constant animation speed in the workout details and the player.

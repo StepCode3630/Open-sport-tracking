@@ -299,7 +299,14 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                     if (ValueAnimator.areAnimatorsEnabled()) ready.easeCamera(target, 700) else ready.moveCamera(target)
                 }
             })
+        var showZoom by remember { mutableStateOf(mapPreferences.getBoolean("zoomControls", true)) }
+        var showScale by remember { mutableStateOf(mapPreferences.getBoolean("metricScale", true)) }
         RouteMapScreen(
+            zoomState = rememberMapZoom(map.takeIf { mapReady && (showZoom || showScale) }),
+            showZoom = showZoom, showScale = showScale,
+            onShowZoom = { showZoom = it; mapPreferences.edit { putBoolean("zoomControls", it) } },
+            onShowScale = { showScale = it; mapPreferences.edit { putBoolean("metricScale", it) } },
+            onZoom = { map?.stepZoom(it) },
             memoryCard = memoryCard,
             snackbar = snackbar,
             gpxProgress = progress.takeIf { fix != null },

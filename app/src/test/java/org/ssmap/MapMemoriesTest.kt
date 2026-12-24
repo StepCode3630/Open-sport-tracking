@@ -74,6 +74,16 @@ class MapMemoriesTest {
     }
 
     @Test
+    fun tappedPinsTakePriorityAndKeepVisibleOrderWithoutGps() {
+        val selected = setOf(note.id, photo.id, 999L)
+        assertEquals(listOf(photo, note), previewMemories(memories, selected, null))
+        val automatic = NearbyMemory(note, 50.0)
+        assertEquals(listOf(photo), previewMemories(listOf(photo), selected, automatic))
+        assertEquals(listOf(note), previewMemories(memories, emptySet(), automatic))
+        assertTrue(previewMemories(emptyList(), selected, null).isEmpty())
+    }
+
+    @Test
     fun bubbleFollowsThePinAndLeavesRoomForGpsAndControls() {
         val bounds = IntRect(10, 90, 310, 690)
         val pin = IntOffset(160, 390)

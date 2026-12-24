@@ -3,6 +3,7 @@ package org.ssmap
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.RectF
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -134,7 +135,15 @@ internal fun SharedPreferences.memorySettings() = MapMemorySettings(
 
 internal data class NearbyMemory(val memory: WorkoutMemory, val distance: Double)
 
-internal data class MemoryPreview(val item: NearbyMemory, val workout: Workout?, val pin: IntOffset, val gps: IntOffset)
+internal data class MemoryPage(val memory: WorkoutMemory, val workout: Workout?, val pin: IntOffset)
+internal data class MemoryPreview(val pages: List<MemoryPage>, val gps: IntOffset?, val distance: Double?)
+
+internal fun previewMemories(
+    visible: List<WorkoutMemory>, selected: Set<Long>, automatic: NearbyMemory?,
+): List<WorkoutMemory> {
+    val tapped = if (selected.isEmpty()) emptyList() else visible.filter { it.id in selected }
+    return tapped.ifEmpty { listOfNotNull(automatic?.memory) }
+}
 
 internal fun nearbyMemory(
     position: Point, candidates: List<WorkoutMemory>, meters: Int, currentId: Long?,
@@ -222,13 +231,24 @@ internal fun mapMemories(
         map.addOnMapClickListener(listener)
         onDispose { map.removeOnMapClickListener(listener) }
     }
-    val details = if (selected.isEmpty()) emptyList() else matches.filter { it.id in selected }
-    if (details.isNotEmpty()) MapMemoryDetails(details, data?.workouts.orEmpty()) { selected = emptySet() }
+    var detailId by remember(settings) { mutableStateOf<Long?>(null) }
+    val automatic = nearby?.takeUnless { it.memory.id == dismissed }
+    val pages = remember(visible, selected, automatic?.memory) { previewMemories(visible, selected, automatic) }
+    fun closePreview() {
+        if (pages.any { it.id == nearby?.memory?.id }) dismissed = nearby?.memory?.id
+        selected = emptySet()
+    }
+    BackHandler(selected.isNotEmpty() && detailId == null && !showFilters) { closePreview() }
+    detailId?.let { id ->
+        val details = matches.filter { it.id == id }
+        if (details.isNotEmpty()) MapMemoryDetails(details, data?.workouts.orEmpty()) { detailId = null }
+        else LaunchedEffect(id) { detailId = null }
+    }
     return { bounds ->
-        val item = nearby?.takeUnless { it.memory.id == dismissed || showFilters || details.isNotEmpty() }
+        val showing = !showFilters && pages.isNotEmpty()
         if (map != null) {
             var update by remember { mutableIntStateOf(0) }
-            if (item != null) DisposableEffect(map) {
+            if (showing) DisposableEffect(map) {
                 val move = MapLibreMap.OnCameraMoveListener { update++ }
                 val idle = MapLibreMap.OnCameraIdleListener { update++ }
                 map.addOnCameraMoveListener(move)
@@ -242,14 +262,14 @@ internal fun mapMemories(
                 val point = map.projection.toScreenLocation(LatLng(latitude, longitude))
                 return IntOffset(point.x.roundToInt(), point.y.roundToInt())
             }
-            val preview = remember(item, fix, data, map, bounds, update) {
-                if (item == null || fix == null) null else MemoryPreview(
-                    item, data?.workouts?.get(item.memory.workoutId),
-                    project(item.memory.latitude, item.memory.longitude), project(fix.latitude(), fix.longitude()),
+            val preview = remember(showing, pages, fix, data, map, bounds, update, selected) {
+                if (!showing) null else MemoryPreview(
+                    pages.map { MemoryPage(it, data?.workouts?.get(it.workoutId), project(it.latitude, it.longitude)) },
+                    fix?.let { project(it.latitude(), it.longitude()) },
+                    automatic?.distance?.takeIf { selected.isEmpty() },
                 )
             }
-            NearbyMemoryCard(preview, bounds,
-                onOpen = { selected = setOf(it) }, onDismiss = { dismissed = it })
+            NearbyMemoryCard(preview, bounds, onOpen = { detailId = it }, onDismiss = ::closePreview)
         }
     }
 }

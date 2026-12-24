@@ -10,6 +10,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -182,25 +184,32 @@ internal fun memoryBubbleArea(
 @Composable
 internal fun NearbyMemoryCard(
     preview: MemoryPreview?, bounds: IntRect,
-    onOpen: (Long) -> Unit, onDismiss: (Long) -> Unit,
+    onOpen: (Long) -> Unit, onDismiss: () -> Unit,
 ) {
     val density = LocalDensity.current
     // Keep the compass, GPS and route buttons accessible.
     val safe = bounds.copy(right = bounds.right - with(density) { 56.dp.roundToPx() })
     if (safe.width < with(density) { 128.dp.roundToPx() } || safe.height < with(density) { 48.dp.roundToPx() }) return
-    AnimatedContent(preview, contentKey = { it?.item?.memory?.id },
+    AnimatedContent(preview, contentKey = { it?.pages?.first()?.memory?.id },
         transitionSpec = { (fadeIn() togetherWith fadeOut()).using(null) }) { frame ->
         if (frame == null) return@AnimatedContent
-        val (item, workout, pin, gps) = frame
-        val memory = item.memory
-        val distance = stringResource(R.string.map_memories_distance, item.distance.roundToInt())
+        val pages = frame.pages
+        val pager = rememberPagerState { pages.size }
+        val page = pager.settledPage.coerceIn(pages.indices)
+        val (memory, workout, pin) = pages[page]
+        val gps = frame.gps ?: pin
+        @Composable fun title(index: Int): String = when {
+            pages.size > 1 -> stringResource(R.string.map_memories_page, index + 1, pages.size)
+            frame.distance != null -> stringResource(R.string.map_memories_distance, frame.distance.roundToInt())
+            else -> stringResource(R.string.map_memories)
+        }
         val area = with(density) {
             memoryBubbleArea(pin, gps, safe, minOf(212.dp.roundToPx(), safe.width), 24.dp.roundToPx(),
                 (if (memory.hasPhoto) 236.dp else 120.dp).roundToPx())
         }
         val height = with(density) { area.height.toDp() }
         val dismissButton: @Composable () -> Unit = {
-            IconButton(onClick = { onDismiss(memory.id) }) {
+            IconButton(onClick = onDismiss) {
                 Icon(painterResource(R.drawable.ic_add), stringResource(R.string.dismiss), Modifier.rotate(45f))
             }
         }
@@ -224,7 +233,15 @@ internal fun NearbyMemoryCard(
                             }, color)
                         },
                     ) {
-                        MemoryBubbleContent(memory, workout, distance, height < 176.dp * density.fontScale, dismissButton)
+                        val compact = height < 176.dp * density.fontScale
+                        if (pages.size == 1) {
+                            MemoryBubbleContent(memory, workout, title(0), compact, dismissButton)
+                        } else {
+                            HorizontalPager(pager, key = { pages[it].memory.id }, verticalAlignment = Alignment.Top) { index ->
+                                val entry = pages[index]
+                                MemoryBubbleContent(entry.memory, entry.workout, title(index), compact, dismissButton)
+                            }
+                        }
                     }
                 }
             } else {
@@ -240,7 +257,7 @@ internal fun NearbyMemoryCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.ic_chevron_right), null,
                             Modifier.padding(start = Spacing.gap).rotate(Math.toDegrees(angle).toFloat()))
-                        Text(distance, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge)
+                        Text(title(page), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge)
                         dismissButton()
                     }
                 }
@@ -251,13 +268,13 @@ internal fun NearbyMemoryCard(
 
 @Composable
 private fun MemoryBubbleContent(
-    memory: WorkoutMemory, workout: Workout?, distance: String, compact: Boolean, dismissButton: @Composable () -> Unit,
+    memory: WorkoutMemory, workout: Workout?, title: String, compact: Boolean, dismissButton: @Composable () -> Unit,
 ) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (compact && memory.hasPhoto) MemoryPhoto(memory.id, Modifier.size(64.dp))
             Column(Modifier.weight(1f).padding(start = Spacing.panel)) {
-                Text(distance, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 if (compact && memory.text.isNotBlank()) Text(memory.text,
                     style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
@@ -368,7 +385,8 @@ private fun NearbyMemoryPreview() = DesignPreview {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         PreviewBackdrop()
         val center = IntOffset(constraints.maxWidth / 2, constraints.maxHeight / 2)
-        NearbyMemoryCard(MemoryPreview(NearbyMemory(Samples.memory.copy(hasPhoto = true), 78.0),
-            Samples.workout, center, center), IntRect(0, 0, constraints.maxWidth, constraints.maxHeight), {}, {})
+        val pages = listOf(MemoryPage(Samples.memory.copy(hasPhoto = true), Samples.workout, center),
+            MemoryPage(Samples.memory.copy(id = 2), Samples.workout, center))
+        NearbyMemoryCard(MemoryPreview(pages, null, null), IntRect(0, 0, constraints.maxWidth, constraints.maxHeight), {}, {})
     }
 }

@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -35,11 +37,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -47,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.ssmap.*
@@ -64,6 +69,8 @@ internal fun RecordingMap(
     insets: PaddingValues,
     map: @Composable (Dp) -> Unit,
     details: (@Composable () -> Unit)?,
+    header: (@Composable () -> Unit)? = null,
+    expanded: Boolean = false,
     controls: @Composable () -> Unit,
 ) {
     var dockHeight by remember { mutableIntStateOf(0) }
@@ -81,8 +88,10 @@ internal fun RecordingMap(
             shadowElevation = 4.dp,
         ) {
             Column(Modifier.padding(Spacing.panel), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+                header?.invoke()
                 if (details != null) {
-                    Column(Modifier.fillMaxWidth().heightIn(max = availableHeight * 0.40f)
+                    Column(Modifier.weight(1f, fill = false).fillMaxWidth()
+                        .heightIn(max = availableHeight * if (expanded) 0.60f else 0.40f)
                         .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                         details()
                     }
@@ -136,6 +145,18 @@ internal fun StartControls(sport: Sport, onOpenPicker: () -> Unit, onStart: (Spo
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
+internal fun RecordingSetup(itinerary: String?, chooseItinerary: () -> Unit, editMetrics: () -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        TextButton(onClick = chooseItinerary) {
+            Text(itinerary?.let { stringResource(R.string.recording_itinerary_selected, it) }
+                ?: stringResource(R.string.recording_choose_itinerary), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        TextButton(onClick = editMetrics) { Text(stringResource(R.string.recording_metrics)) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 internal fun FavoriteSports(sport: Sport, favorites: Set<Sport>, onSelect: (Sport) -> Unit, enabled: Boolean) {
     if (favorites.isEmpty()) return
     Text(stringResource(R.string.favorite_sports), style = MaterialTheme.typography.labelLarge)
@@ -161,6 +182,7 @@ private fun PrimaryRecordingButton(label: Int, onClick: () -> Unit, modifier: Mo
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
         colors = ButtonDefaults.buttonColors(containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer),
         border = if (enabled) BorderStroke(1.dp, colors.primary) else null,
     ) {
@@ -174,25 +196,26 @@ private fun PrimaryRecordingButton(label: Int, onClick: () -> Unit, modifier: Mo
 @OptIn(ExperimentalLayoutApi::class)
 internal fun CurrentWorkoutContent(
     insets: PaddingValues, sport: Sport, state: Int, interrupted: Boolean, paused: Boolean,
-    elapsed: String, distance: String, speed: String,
+    elapsed: String, distance: String, metrics: List<Pair<Int, String>>,
+    size: RecordingPanelSize, resize: (RecordingPanelSize) -> Unit, editMetrics: () -> Unit,
     onPause: () -> Unit, onResume: () -> Unit, onFinish: () -> Unit,
-    warning: @Composable () -> Unit, finishing: Boolean = false, map: @Composable (Dp) -> Unit,
+    warning: (@Composable () -> Unit)? = null, finishing: Boolean = false, map: @Composable (Dp) -> Unit,
 ) {
-    RecordingMap(insets, map, details = {
-        warning()
-        AnimatedContent(targetState = state, label = "recording status",
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { currentState ->
-            Text(stringResource(R.string.recording_status, stringResource(sport.label), stringResource(currentState)),
-                style = MaterialTheme.typography.bodyMedium)
+    val expanded = size == RecordingPanelSize.EXPANDED
+    RecordingMap(insets, map, details = if (metrics.isEmpty() && warning == null && !interrupted) null else {
+        {
+            warning?.invoke()
+            if (interrupted) Text(stringResource(R.string.recovery_message))
+            if (!paused) metrics.firstOrNull()?.let { (label, value) ->
+                Metric(label, value, valueStyle = MaterialTheme.typography.headlineLarge)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.page),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                (if (paused) metrics else metrics.drop(1)).forEach { (label, value) -> Metric(label, value) }
+            }
+            if (expanded) TextButton(onClick = editMetrics) { Text(stringResource(R.string.recording_metrics)) }
         }
-        if (interrupted) Text(stringResource(R.string.recovery_message))
-        if (!paused) Metric(R.string.current_speed, speed, valueStyle = MaterialTheme.typography.headlineLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.page),
-            verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Metric(R.string.distance, distance)
-            Metric(R.string.active_time, elapsed)
-        }
-    }) {
+    }, header = { RecordingPanelHeader(sport, state, size, resize) }, expanded = expanded) {
         PrimaryRecordingButton(
             label = if (paused) R.string.resume_recording else R.string.pause_recording,
             onClick = if (paused) onResume else onPause,
@@ -207,6 +230,35 @@ internal fun CurrentWorkoutContent(
                 confirming = false
                 onFinish()
             }
+        }
+    }
+}
+
+@Composable
+private fun RecordingPanelHeader(sport: Sport, state: Int, size: RecordingPanelSize, resize: (RecordingPanelSize) -> Unit) {
+    val resizePanel by rememberUpdatedState(resize)
+    Row(Modifier.fillMaxWidth().pointerInput(size) {
+        var drag = 0f
+        detectVerticalDragGestures(onDragStart = { drag = 0f }, onDragEnd = {
+            if (drag < -24.dp.toPx()) resizePanel(size.step(expand = true))
+            if (drag > 24.dp.toPx()) resizePanel(size.step(expand = false))
+        }) { change, amount ->
+            change.consume()
+            drag += amount
+        }
+    }, verticalAlignment = Alignment.CenterVertically) {
+        AnimatedContent(targetState = state, label = "recording status",
+            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }) { currentState ->
+            Text(stringResource(R.string.recording_status, stringResource(sport.label), stringResource(currentState)),
+                style = MaterialTheme.typography.bodyMedium)
+        }
+        if (size != RecordingPanelSize.COMPACT) IconButton(onClick = { resize(size.step(expand = false)) }) {
+            Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.recording_panel_collapse),
+                Modifier.rotate(90f))
+        }
+        if (size != RecordingPanelSize.EXPANDED) IconButton(onClick = { resize(size.step(expand = true)) }) {
+            Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.recording_panel_expand),
+                Modifier.rotate(-90f))
         }
     }
 }
@@ -245,7 +297,8 @@ private fun StartRecordingPreview() = DesignPreview {
         RecordingMap(insets, { PreviewBackdrop() }, details = {
             FavoriteSports(Sport.CYCLING, Sport.entries.toSet(), {}, true)
         }) {
-            RecordingGpsStatus(RecordingGps.Ready(5), {}, {})
+            RecordingGpsStatus(RecordingGps.Ready(5, 46.948, 7.447), {}, {})
+            RecordingSetup(null, {}, {})
             StartControls(Sport.CYCLING, {}, {}, true)
         }
     }
@@ -256,7 +309,19 @@ private fun StartRecordingPreview() = DesignPreview {
 private fun RecordingPreview() = DesignPreview {
     AppLayout(AppTab.RECORD, true, { 1f }, {}) { insets ->
         CurrentWorkoutContent(insets, Sport.CYCLING, R.string.recording, false, false,
-            "00:15:00", "5,40 km", "21,6 km/h", {}, {}, {}, {}) { PreviewBackdrop() }
+            "00:15:00", "5,40 km", sampleMetrics, RecordingPanelSize.STANDARD, {}, {}, {}, {}, {}) { PreviewBackdrop() }
+    }
+}
+
+@ScreenPreview
+@Composable
+private fun ExpandedRecordingPreview() = DesignPreview {
+    AppLayout(AppTab.RECORD, null, { 1f }, {}) { insets ->
+        CurrentWorkoutContent(insets, Sport.CYCLING, R.string.recording, false, false,
+            "00:15:00", "5,40 km", sampleMetrics + listOf(
+                R.string.average_speed to "20,4 km/h", R.string.replay_height to "680 m",
+                R.string.replay_elevation_gain to "160 m", R.string.recording_clock to "10:30"),
+            RecordingPanelSize.EXPANDED, {}, {}, {}, {}, {}) { PreviewBackdrop() }
     }
 }
 
@@ -265,9 +330,12 @@ private fun RecordingPreview() = DesignPreview {
 private fun PausedRecordingPreview() = DesignPreview {
     AppLayout(AppTab.RECORD, null, { 1f }, {}) { insets ->
         CurrentWorkoutContent(insets, Sport.CYCLING, R.string.paused, false, true,
-            "00:15:00", "5,40 km", "—", {}, {}, {}, {}) { PreviewBackdrop() }
+            "00:15:00", "5,40 km", sampleMetrics.drop(1), RecordingPanelSize.STANDARD, {}, {}, {}, {}, {}) { PreviewBackdrop() }
     }
 }
+
+private val sampleMetrics = listOf(R.string.current_speed to "21,6 km/h", R.string.distance to "5,40 km",
+    R.string.active_time to "00:15:00")
 
 @ComponentPreview
 @Composable

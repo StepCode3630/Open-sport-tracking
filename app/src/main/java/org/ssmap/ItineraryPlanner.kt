@@ -12,7 +12,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 import java.io.IOException
 
@@ -212,7 +211,7 @@ internal class ItineraryPlanner(
                     showGpx(withContext(Dispatchers.Default) { PreparedGpx.fromSaved(route) })
                     return@launch
                 }
-                segments = listOf(LineString.fromJson(route.geometry).coordinates())
+                segments = route.routeSegments()
                 preview = route
                 onMapChanged()
                 onFrame()

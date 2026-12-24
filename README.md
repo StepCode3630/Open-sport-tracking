@@ -43,6 +43,12 @@ On either device, open the app drawer and look for **Open sport tracking** to se
 
 Icon files for previewing outside Android are available as [SVG](docs/branding/open-sport-tracking.svg), [ICO](docs/branding/open-sport-tracking.ico), and [PNG](docs/branding/open-sport-tracking.png).
 
+### Set up a recording
+
+In **Enregistrer**, choose a sport and open **Statistiques** to change its three main metrics. The app remembers the order separately for each sport. Running shows pace in min/km. During a workout, swipe up or down on the panel header or use its arrows to switch between compact, standard and expanded views. The expanded panel adds the other metrics, including average, altitude, elevation gain and time of day.
+
+Use **Choisir un itinéraire** to select an existing route from the local library. The recording map shows it as a dashed blue line before and during the workout. The gold line is the recorded track. The selected route stays active until it is changed or removed with **Sans itinéraire**. The route is available offline, and any basemap must already be downloaded for offline use.
+
 ### Customize Profile
 
 In **Profil**, swipe horizontally or tap a section icon. The default bar shows **Statistiques**, **Sorties**, **Itinéraires** and **Plus**. Existing custom arrangements keep their order. Scroll up to collapse the header and down to bring the gear back. Open the gear for **Paramètres → Apparence**.

@@ -31,7 +31,7 @@ internal sealed interface RecordingGps {
     data object Searching : RecordingGps
     data object PermissionNeeded : RecordingGps
     data object Disabled : RecordingGps
-    data class Ready(val accuracyMeters: Int) : RecordingGps
+    data class Ready(val accuracyMeters: Int, val latitude: Double, val longitude: Double) : RecordingGps
 }
 
 @SuppressLint("MissingPermission")
@@ -57,7 +57,7 @@ internal fun rememberRecordingGps(): State<RecordingGps?> {
                         location.elapsedRealtimeNanos / 1_000_000, SystemClock.elapsedRealtime(),
                     )
                     if (remaining == 0L) return
-                    value = RecordingGps.Ready(ceil(location.accuracy).toInt())
+                    value = RecordingGps.Ready(ceil(location.accuracy).toInt(), location.latitude, location.longitude)
                     expiry?.cancel()
                     expiry = launch {
                         delay(remaining)

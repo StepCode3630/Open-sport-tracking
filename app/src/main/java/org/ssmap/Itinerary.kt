@@ -22,6 +22,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.maplibre.geojson.LineString
+import org.maplibre.geojson.MultiLineString
 import org.maplibre.geojson.Point
 
 enum class ItineraryProfile(@get:StringRes val label: Int, internal val serverPath: String? = null) {
@@ -53,6 +54,10 @@ internal data class ItinerarySummary(
     override val description: String,
     override val favorite: Boolean,
 ) : LibraryItem
+
+internal fun SavedItinerary.routeSegments(): List<List<Point>> =
+    if (profile == ItineraryProfile.GPX) MultiLineString.fromJson(geometry).coordinates()
+    else listOf(LineString.fromJson(geometry).coordinates())
 
 @Dao
 internal interface ItineraryDao {

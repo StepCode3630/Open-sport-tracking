@@ -76,6 +76,17 @@ class MainActivity : ComponentActivity() {
                 onFavoritesChanged = { favorites ->
                     preferences.edit { putStringSet(FAVORITE_SPORTS, favorites.map { it.name }.toSet()) }
                 },
+                initialRecordingMetrics = Sport.entries.associateWith { sport ->
+                    RecordingMetric.restore(sport, preferences.getString("recording-metrics-${sport.name}", null))
+                },
+                onRecordingMetricsChanged = { sport, metrics ->
+                    preferences.edit { putString("recording-metrics-${sport.name}", metrics.joinToString(",") { it.name }) }
+                },
+                initialRecordingItinerary = preferences.getLong(RECORDING_ITINERARY, 0L).takeIf { it > 0 },
+                onRecordingItineraryChanged = { id ->
+                    preferences.edit { if (id == null) remove(RECORDING_ITINERARY) else putLong(RECORDING_ITINERARY, id) }
+                },
+                findItinerary = app.database.itineraries()::find,
                 onStart = { sport ->
                     requestRecording(serviceIntent(RecordingService.START).putExtra(RecordingService.SPORT, sport.name))
                 },
@@ -221,6 +232,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val RECORDING_ITINERARY = "recording-itinerary"
         private const val PENDING_EXPORT = "pendingExport"
         private const val PENDING_ACTION = "pendingAction"
         private const val REQUESTED_NOTIFICATIONS = "requestedNotifications"

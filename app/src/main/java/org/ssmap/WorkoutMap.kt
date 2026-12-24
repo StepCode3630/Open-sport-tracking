@@ -15,9 +15,11 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -26,14 +28,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -45,24 +39,6 @@ import org.maplibre.geojson.Point
 import org.ssmap.design.components.CompassButton
 import org.ssmap.design.preview.PreviewBackdrop
 import org.ssmap.design.screens.workout.WorkoutMapContent
-
-@Composable
-internal fun LiveWorkoutMap(
-    workoutId: Long?,
-    observeTrack: (Long) -> Flow<List<TrackPoint>>,
-    freshFix: Boolean,
-    mapInsets: PaddingValues,
-    bottomOverlay: Dp,
-) {
-    var trackReadFailed by remember(workoutId) { mutableStateOf(false) }
-    val track by remember(workoutId) {
-        (if (workoutId == null) flowOf(emptyList()) else observeTrack(workoutId))
-            .map { it.toWorkoutTrack() }.distinctUntilChanged().flowOn(Dispatchers.Default)
-            .onEach { trackReadFailed = false }
-            .catch { trackReadFailed = true }
-    }.collectAsStateWithLifecycle(initialValue = WorkoutTrack(emptyList(), null))
-    WorkoutMap(workoutId, track, trackReadFailed, freshFix, mapInsets = mapInsets, bottomOverlay = bottomOverlay)
-}
 
 @Composable
 internal fun WorkoutMap(
@@ -77,6 +53,7 @@ internal fun WorkoutMap(
     bottomOverlay: Dp = 0.dp,
     analysis: Boolean = false,
     overlay: WorkoutOverlay? = null,
+    plannedSegments: List<List<Point>> = emptyList(),
 ) {
     if (androidx.compose.ui.platform.LocalInspectionMode.current) {
         WorkoutMapContent(track, trackReadFailed, onOpenReplay, header, constantSpeedReplay, mapInsets,
@@ -84,7 +61,9 @@ internal fun WorkoutMap(
         return
     }
     val context = LocalContext.current
-    val previewPadding = with(LocalDensity.current) { 24.dp.roundToPx() }
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val previewPadding = with(density) { 24.dp.roundToPx() }
     val offlineMaps = (context.applicationContext as TrackingApp).offlineMaps
     val downloaded by offlineMaps.state.collectAsStateWithLifecycle()
     val online = mapNetworkAvailable(context.getSystemService(ConnectivityManager::class.java))
@@ -96,9 +75,16 @@ internal fun WorkoutMap(
             track.segments.forEach { line -> line.forEach { include(LatLng(it.latitude(), it.longitude())) } }
         }.build()
     }
+    val plannedBounds = remember(plannedSegments) {
+        if (plannedSegments.isEmpty()) null else LatLngBounds.Builder().apply {
+            plannedSegments.forEach { line -> line.forEach { include(LatLng(it.latitude(), it.longitude())) } }
+        }.build()
+    }
     val useBasemap = online || downloaded.areas.any { region ->
         val bounds = region.bounds
-        if (routeBounds != null) bounds.intersect(routeBounds) != null else location != null && bounds.contains(location)
+        routeBounds?.let { bounds.intersect(it) != null } == true ||
+            plannedBounds?.let { bounds.intersect(it) != null } == true ||
+            location?.let { bounds.contains(it) } == true
     }
     var failedBasemap by remember { mutableStateOf(false) }
     val showBasemap = useBasemap && !failedBasemap
@@ -112,6 +98,7 @@ internal fun WorkoutMap(
     var style by remember(mapView) { mutableStateOf<Style?>(null) }
     var follow by rememberSaveable(workoutId) { mutableStateOf(live) }
     var centered by remember(mapView) { mutableStateOf(false) }
+    var plannedFramed by remember(map, plannedBounds) { mutableStateOf(false) }
 
     DisposableEffect(mapView, lifecycle) {
         val observer = object : DefaultLifecycleObserver {
@@ -147,10 +134,12 @@ internal fun WorkoutMap(
         else builder.fromJson("""{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"$background"}}]}""")
         ready.setStyle(builder) { loaded ->
             if (darkMap && showBasemap) loaded.applyDarkMap(context)
+            if (live) loaded.addPlannedRouteLayer(context)
             loaded.addTrackLayers(context)
             style = loaded
         }
     }
+    LaunchedEffect(style, plannedSegments) { style?.drawPlannedRoute(plannedSegments) }
     LaunchedEffect(style, track.segments) {
         val loaded = style ?: return@LaunchedEffect
         if (preview && track.segments.isNotEmpty() && ValueAnimator.areAnimatorsEnabled()) {
@@ -172,7 +161,26 @@ internal fun WorkoutMap(
     }
     if (overlay != null) TrackColors(style, overlay)
     LaunchedEffect(style, track.position, freshFix) { style?.drawPosition(track.position.takeIf { freshFix }) }
-    LaunchedEffect(map, location, follow, routeBounds) {
+    val routeOverview = plannedBounds != null && (workoutId == null || location == null)
+    LaunchedEffect(map, plannedBounds, routeOverview, mapInsets, bottomOverlay) {
+        val ready = map ?: return@LaunchedEffect
+        val bounds = plannedBounds ?: return@LaunchedEffect
+        if (!routeOverview || (plannedFramed && !follow)) return@LaunchedEffect
+        withFrameNanos { }
+        val framing = with(density) {
+            val left = (mapInsets.calculateLeftPadding(direction) + 24.dp).roundToPx()
+            val top = (mapInsets.calculateTopPadding() + 56.dp).roundToPx()
+            val right = (mapInsets.calculateRightPadding(direction) + 60.dp).roundToPx()
+            val bottom = (mapInsets.calculateBottomPadding() + bottomOverlay).roundToPx()
+            if (left + right >= mapView.width || top + bottom >= mapView.height ||
+                (bounds.latitudeSpan == 0.0 && bounds.longitudeSpan == 0.0)) {
+                CameraUpdateFactory.newLatLngZoom(bounds.center, 15.0)
+            } else CameraUpdateFactory.newLatLngBounds(bounds, left, top, right, bottom)
+        }
+        ready.moveCamera(framing)
+        plannedFramed = true
+    }
+    LaunchedEffect(map, location, follow, routeBounds, routeOverview) {
         val ready = map ?: return@LaunchedEffect
         if (analysis && follow && location != null) {
             ready.moveCamera(CameraUpdateFactory.newLatLngZoom(location, maxOf(ready.cameraPosition.zoom, 15.0)))
@@ -182,7 +190,7 @@ internal fun WorkoutMap(
                 previewPadding, previewPadding, previewPadding, if (analysis) previewPadding * 3 else previewPadding)
             if (preview && ValueAnimator.areAnimatorsEnabled()) ready.animateCamera(framing, 600) else ready.moveCamera(framing)
             centered = true
-        } else if (live && location != null && (follow || !centered)) {
+        } else if (live && location != null && !routeOverview && (follow || !centered)) {
             ready.moveCamera(if (centered) CameraUpdateFactory.newLatLng(location)
                 else CameraUpdateFactory.newLatLngZoom(location, 15.0))
             centered = true

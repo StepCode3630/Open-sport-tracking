@@ -22,6 +22,7 @@ import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
 import org.maplibre.android.style.layers.PropertyFactory.lineCap
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
+import org.maplibre.android.style.layers.PropertyFactory.lineDasharray
 import org.maplibre.android.style.layers.PropertyFactory.lineJoin
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.sources.GeoJsonSource
@@ -49,7 +50,20 @@ internal fun Style.addTrackLayers(context: Context) {
 }
 
 internal fun Style.drawTrack(segments: List<List<Point>>) {
-    val source = getSourceAs<GeoJsonSource>("route") ?: return
+    drawLines("route", segments)
+}
+
+internal fun Style.addPlannedRouteLayer(context: Context) {
+    addSource(GeoJsonSource("planned-route"))
+    addLayer(LineLayer("planned-route-line", "planned-route").withProperties(
+        lineColor(context.getColor(R.color.wisteria_blue)), lineWidth(5f), lineDasharray(arrayOf(2f, 1f)),
+    ))
+}
+
+internal fun Style.drawPlannedRoute(segments: List<List<Point>>) = drawLines("planned-route", segments)
+
+private fun Style.drawLines(id: String, segments: List<List<Point>>) {
+    val source = getSourceAs<GeoJsonSource>(id) ?: return
     if (segments.isEmpty()) source.setGeoJson(FeatureCollection.fromFeatures(emptyArray()))
     else source.setGeoJson(MultiLineString.fromLngLats(segments))
 }

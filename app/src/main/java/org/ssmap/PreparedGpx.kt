@@ -42,7 +42,7 @@ internal class PreparedGpx private constructor(
         }
 
         fun fromSaved(itinerary: SavedItinerary): PreparedGpx {
-            val segments = MultiLineString.fromJson(itinerary.geometry).coordinates()
+            val segments = itinerary.routeSegments()
             return PreparedGpx(itinerary, segments, replay(segments.routePoints()))
         }
 

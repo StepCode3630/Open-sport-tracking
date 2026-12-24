@@ -1,0 +1,47 @@
+package org.ssmap
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class RecordingOptionsTest {
+    @Test
+    fun restoresThreeDistinctMetricsWithSportDefaults() {
+        assertEquals(listOf(RecordingMetric.DISTANCE, RecordingMetric.TIME, RecordingMetric.CURRENT),
+            RecordingMetric.restore(Sport.WALKING, null))
+        assertEquals(listOf(RecordingMetric.ALTITUDE, RecordingMetric.TIME, RecordingMetric.CURRENT),
+            RecordingMetric.restore(Sport.RUNNING, "ALTITUDE,unknown,ALTITUDE,TIME"))
+    }
+
+    @Test
+    fun selectingAnExistingMetricSwapsItsSlot() {
+        val defaults = RecordingMetric.restore(Sport.CYCLING, null)
+        val reordered = defaults.selectMetric(0, RecordingMetric.TIME)
+        assertEquals(listOf(RecordingMetric.TIME, RecordingMetric.DISTANCE, RecordingMetric.CURRENT), reordered)
+        assertEquals(listOf(RecordingMetric.TIME, RecordingMetric.GAIN, RecordingMetric.CURRENT),
+            reordered.selectMetric(1, RecordingMetric.GAIN))
+    }
+
+    @Test
+    fun panelStepsBetweenAdjacentSizesAndStopsAtEitherEnd() {
+        val compact = RecordingPanelSize.COMPACT
+        val standard = RecordingPanelSize.STANDARD
+        val expanded = RecordingPanelSize.EXPANDED
+        assertEquals(compact, compact.step(false))
+        assertEquals(standard, compact.step(true))
+        assertEquals(compact, standard.step(false))
+        assertEquals(expanded, standard.step(true))
+        assertEquals(standard, expanded.step(false))
+        assertEquals(expanded, expanded.step(true))
+    }
+
+    @Test
+    fun savedGpxKeepsSeparateSegmentsWhilePlannedRouteUsesOneLine() {
+        val route = SavedItinerary(departure = "A", arrival = "B", profile = ItineraryProfile.GPX,
+            distanceMeters = 500.0,
+            geometry = """{"type":"MultiLineString","coordinates":[[[7,46],[7.01,46]],[[7.02,46],[7.03,46]]]}""")
+        assertEquals(listOf(2, 2), route.routeSegments().map { it.size })
+        val planned = route.copy(profile = ItineraryProfile.BIKE,
+            geometry = """{"type":"LineString","coordinates":[[7,46],[7.03,46]]}""")
+        assertEquals(listOf(2), planned.routeSegments().map { it.size })
+    }
+}

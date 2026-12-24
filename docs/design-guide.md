@@ -8,6 +8,8 @@ Search for `@ScreenPreview` or `@ComponentPreview` to find all previews. [Design
 
 ## Local and shared changes
 
+For [recording controls](../app/src/main/java/org/ssmap/design/screens/recording/RecordingScreen.kt), check all three panel heights on Android using the header gesture and arrow buttons. At a large text size, verify that the detail area scrolls and Pause, Reprendre and Terminer stay reachable. Check the route line and recorded trace together on the map.
+
 The [map style picker](../app/src/main/java/org/ssmap/design/screens/map/MapStyleSheet.kt) uses bundled WebP previews. When changing [map presets](../app/src/main/java/org/ssmap/MapPresets.kt), refresh both appearances in [drawable-nodpi](../app/src/main/res/drawable-nodpi/). The reference view is Kirchenfeld, Bern (46.9425, 7.4495, zoom 14.4, north up). Capture the same area for all five styles without user overlays. The current 540 × 300 previews use a 1332 × 740 crop at (6, 1100) from a 1344 × 2992 map snapshot at 480 dpi.
 
 For [zoom and scale controls](../app/src/main/java/org/ssmap/design/screens/map/ZoomControls.kt), check the vertical and horizontal layouts with a GPX panel open. Verify tap, hold, pinch and scale changes on Android.

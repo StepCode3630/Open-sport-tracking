@@ -184,7 +184,7 @@ internal fun memoryBubbleArea(
 @Composable
 internal fun NearbyMemoryCard(
     preview: MemoryPreview?, bounds: IntRect,
-    onOpen: (Long) -> Unit, onDismiss: () -> Unit,
+    onOpen: (Long) -> Unit, onRecenter: (WorkoutMemory) -> Unit, onDismiss: () -> Unit,
 ) {
     val density = LocalDensity.current
     // Keep the compass, GPS and route buttons accessible.
@@ -203,9 +203,10 @@ internal fun NearbyMemoryCard(
             frame.distance != null -> stringResource(R.string.map_memories_distance, frame.distance.roundToInt())
             else -> stringResource(R.string.map_memories)
         }
+        val preferred = if (pages.any { it.memory.hasPhoto }) 236.dp else 140.dp
         val area = with(density) {
             memoryBubbleArea(pin, gps, safe, minOf(212.dp.roundToPx(), safe.width), 24.dp.roundToPx(),
-                (if (memory.hasPhoto) 236.dp else 120.dp).roundToPx())
+                preferred.roundToPx())
         }
         val height = with(density) { area.height.toDp() }
         val dismissButton: @Composable () -> Unit = {
@@ -237,9 +238,14 @@ internal fun NearbyMemoryCard(
                         if (pages.size == 1) {
                             MemoryBubbleContent(memory, workout, title(0), compact, dismissButton)
                         } else {
-                            HorizontalPager(pager, key = { pages[it].memory.id }, verticalAlignment = Alignment.Top) { index ->
-                                val entry = pages[index]
-                                MemoryBubbleContent(entry.memory, entry.workout, title(index), compact, dismissButton)
+                            val carouselHeight = minOf(height, if (compact) 88.dp * density.fontScale else preferred)
+                            Box(Modifier.height(carouselHeight)) {
+                                HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1,
+                                    key = { pages[it].memory.id }) { index ->
+                                    val entry = pages[index]
+                                    MemoryBubbleContent(entry.memory, entry.workout, title(index), compact, null)
+                                }
+                                Box(Modifier.align(Alignment.TopEnd)) { dismissButton() }
                             }
                         }
                     }
@@ -251,11 +257,11 @@ internal fun NearbyMemoryCard(
                     if (gps.y > safe.center.y) safe.top else safe.bottom - chip.height
                 } else (pin.y - chip.height / 2).coerceIn(safe.top, maxOf(safe.top, safe.bottom - chip.height))
                 val angle = atan2((pin.y - top - chip.height / 2).toDouble(), (pin.x - left - chip.width / 2).toDouble())
-                Surface(onClick = { onOpen(memory.id) }, shape = MaterialTheme.shapes.large, shadowElevation = 3.dp,
+                Surface(onClick = { onRecenter(memory) }, shape = MaterialTheme.shapes.large, shadowElevation = 3.dp,
                     modifier = Modifier.absoluteOffset { IntOffset(left, top) }.onSizeChanged { chip = it }
                         .widthIn(max = with(density) { safe.width.toDp() })) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(R.drawable.ic_chevron_right), null,
+                        Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.map_memories_recenter),
                             Modifier.padding(start = Spacing.gap).rotate(Math.toDegrees(angle).toFloat()))
                         Text(title(page), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge)
                         dismissButton()
@@ -268,24 +274,31 @@ internal fun NearbyMemoryCard(
 
 @Composable
 private fun MemoryBubbleContent(
-    memory: WorkoutMemory, workout: Workout?, title: String, compact: Boolean, dismissButton: @Composable () -> Unit,
+    memory: WorkoutMemory, workout: Workout?, title: String, compact: Boolean, dismissButton: (@Composable () -> Unit)?,
 ) {
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    val carousel = dismissButton == null
+    Column(if (carousel) Modifier.fillMaxSize() else Modifier) {
+        Row(if (compact && carousel) Modifier.fillMaxHeight() else Modifier,
+            verticalAlignment = Alignment.CenterVertically) {
             if (compact && memory.hasPhoto) MemoryPhoto(memory.id, Modifier.size(64.dp))
             Column(Modifier.weight(1f).padding(start = Spacing.panel)) {
                 Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 if (compact && memory.text.isNotBlank()) Text(memory.text,
                     style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            dismissButton()
+            if (dismissButton == null) Spacer(Modifier.size(48.dp)) else dismissButton()
         }
         if (!compact) {
             if (memory.hasPhoto) MemoryPhoto(memory.id, Modifier.fillMaxWidth().weight(1f, fill = false).height(112.dp))
+            val noteOnly = carousel && !memory.hasPhoto
             Column(Modifier.padding(horizontal = Spacing.panel).padding(bottom = Spacing.panel),
                 verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                if (memory.text.isNotBlank()) Text(memory.text, style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 3, overflow = TextOverflow.Ellipsis)
+                if (memory.text.isNotBlank()) {
+                    Box(if (noteOnly) Modifier.weight(1f) else Modifier, contentAlignment = Alignment.CenterStart) {
+                        Text(memory.text, style = MaterialTheme.typography.bodyMedium,
+                            maxLines = if (noteOnly) 7 else 3, overflow = TextOverflow.Ellipsis)
+                    }
+                }
                 workout?.let {
                     Text(workoutDateLabel(it), style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -387,6 +400,6 @@ private fun NearbyMemoryPreview() = DesignPreview {
         val center = IntOffset(constraints.maxWidth / 2, constraints.maxHeight / 2)
         val pages = listOf(MemoryPage(Samples.memory.copy(hasPhoto = true), Samples.workout, center),
             MemoryPage(Samples.memory.copy(id = 2), Samples.workout, center))
-        NearbyMemoryCard(MemoryPreview(pages, null, null), IntRect(0, 0, constraints.maxWidth, constraints.maxHeight), {}, {})
+        NearbyMemoryCard(MemoryPreview(pages, null, null), IntRect(0, 0, constraints.maxWidth, constraints.maxHeight), {}, {}, {})
     }
 }

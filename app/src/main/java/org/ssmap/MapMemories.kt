@@ -169,6 +169,7 @@ internal fun mapMemories(
     onLocation: (Boolean) -> Unit,
     onRequestPermission: () -> Unit,
     onFrame: (LatLngBounds) -> Unit,
+    onRecenter: (WorkoutMemory) -> Unit,
 ): @Composable (IntRect) -> Unit {
     var settings by remember { mutableStateOf(preferences.memorySettings()) }
     if (!showFilters && !settings.pins && !settings.nearby) return {}
@@ -269,7 +270,7 @@ internal fun mapMemories(
                     automatic?.distance?.takeIf { selected.isEmpty() },
                 )
             }
-            NearbyMemoryCard(preview, bounds, onOpen = { detailId = it }, onDismiss = ::closePreview)
+            NearbyMemoryCard(preview, bounds, onOpen = { detailId = it }, onRecenter = onRecenter, onDismiss = ::closePreview)
         }
     }
 }

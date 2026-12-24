@@ -283,7 +283,12 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
         val overlay = areaMode == AreaMode.SELECT || areaMode == AreaMode.OVERVIEW
         val memoryCard = mapMemories(database, mapPreferences, map.takeIf { mapReady }, planner, showMemories,
             onDismiss = { showMemories = false }, onLocation = ::setMemoryLocation,
-            onRequestPermission = { if (!hasLocationPermission()) requestLocationPermission() }, onFrame = ::showBounds)
+            onRequestPermission = { if (!hasLocationPermission()) requestLocationPermission() }, onFrame = ::showBounds,
+            onRecenter = { memory ->
+                releaseCamera()
+                val target = CameraUpdateFactory.newLatLng(LatLng(memory.latitude, memory.longitude))
+                if (ValueAnimator.areAnimatorsEnabled()) map?.easeCamera(target, 500) else map?.moveCamera(target)
+            })
         RouteMapScreen(
             memoryCard = memoryCard,
             snackbar = snackbar,

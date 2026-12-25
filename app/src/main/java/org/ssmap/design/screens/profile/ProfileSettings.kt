@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import org.ssmap.*
 import org.ssmap.design.components.Heading
+import org.ssmap.design.components.MapSettings
 import org.ssmap.design.preview.ComponentPreview
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.Samples
@@ -57,7 +58,7 @@ internal fun ProfileSettings(
         } else {
             ProfileRow(R.drawable.ic_tab_profile, R.string.profile_identity, onEdit)
             CustomizeRow(onCustomize)
-            Heading(stringResource(R.string.appearance), compact = true)
+            Heading(stringResource(R.string.app_theme), compact = true)
             Column(Modifier.selectableGroup()) {
                 Appearance.entries.forEach { option ->
                     val checked = appearance == option
@@ -69,6 +70,8 @@ internal fun ProfileSettings(
                     }
                 }
             }
+            Heading(stringResource(R.string.recording_map_appearance), compact = true)
+            MapSettings()
         }
     }
 }

@@ -200,7 +200,7 @@
     <string name="recording_map_appearance">Apparence de la carte</string>
     <string name="recording_map_match_app">Comme l’application</string>
     <string name="recording_map_high_contrast">Contraste renforcé</string>
-    <string name="recording_map_high_contrast_description">Routes et noms de lieux plus visibles.</string>
+    <string name="recording_map_high_contrast_description">Textes, contours et routes plus visibles dans toute l’application.</string>
     <string name="recording_choose_itinerary">Choisir un itinéraire</string>
     <string name="recording_no_itinerary">Sans itinéraire</string>
     <string name="recording_itinerary_selected">Itinéraire · %1$s</string>
@@ -318,7 +318,9 @@
     <string name="video_failed">Échec de l’encodage MP4. Vérifie l’espace disponible et la compatibilité H.264 de l’appareil.</string>
     <string name="video_map_failed">Carte 3D indisponible. Vérifie ta connexion et recharge le relief avant de réessayer.</string>
     <string name="video_save_failed">Impossible d’enregistrer la vidéo à cet emplacement.</string>
-    <string name="appearance">Apparence</string>
+    <string name="app_theme">Thème de l’application</string>
+    <string name="outdoor_mode">Mode extérieur</string>
+    <string name="outdoor_description">Contraste renforcé, tracés plus épais, textes et commandes agrandis.</string>
     <string name="appearance_system">Système</string>
     <string name="appearance_light">Clair</string>
     <string name="appearance_dark">Sombre</string>

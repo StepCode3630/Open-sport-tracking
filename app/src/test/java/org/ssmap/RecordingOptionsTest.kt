@@ -5,6 +5,19 @@ import org.junit.Test
 
 class RecordingOptionsTest {
     @Test
+    fun mapFollowsAppUnlessOverriddenAndOutdoorTemporarilyRaisesContrast() {
+        val defaults = MapAppearance()
+        assertEquals(true, defaults.isDark(true))
+        assertEquals(false, defaults.isDark(false))
+        assertEquals(false, defaults.copy(theme = Appearance.LIGHT).isDark(true))
+        assertEquals(true, defaults.copy(theme = Appearance.DARK).isDark(false))
+        val outside = defaults.copy(outdoor = true)
+        assertEquals(true, outside.enhanced)
+        assertEquals(false, outside.copy(outdoor = false).enhanced)
+        assertEquals(true, outside.copy(outdoor = false, highContrast = true).enhanced)
+    }
+
+    @Test
     fun sportPausePreferenceOverridesLegacySettingForThatSportOnly() {
         val stored = mutableMapOf("auto-pause" to true, autoPauseKey(Sport.WALKING) to false)
         fun read(key: String, fallback: Boolean) = stored[key] ?: fallback

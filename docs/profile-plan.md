@@ -4,6 +4,8 @@ Read the [confirmed scope](profile-spec.md) and [deferred features](profile-spec
 
 ## Resume here
 
+Profile settings now share map preferences with Map and Record. Check large text, outdoor mode and cached preview readability on device before release. Debug assembly, 161 unit tests and simulated replay checks passed. Android Lint reported 0 errors and 17 warnings. The emulator stayed offline, so visual verification remains open.
+
 For layout work use the [design index](../app/src/main/java/org/ssmap/design/README.md) and [Compose design guide](design-guide.md). Profile previews use the same tabs, identity header, library cards, dashboard, records and goal lists as the app. The preview setup passed debug assembly, release Kotlin compilation and 141 unit tests. Lint reported 0 errors and 8 warnings including skipped lifecycle checks. The isolated phone smoke test exercised the previews with sample data. Android Studio Split rendering and the end-to-end release checks remain separate.
 
 **P01–P12 complete.** See the [usage guide](../README.md#review-records-and-monthly-goals) and [confirmed rules](profile-spec.md#records). The next release check is the end-to-end device pass below. Notifications, celebrations and the other deferred features remain out of scope.

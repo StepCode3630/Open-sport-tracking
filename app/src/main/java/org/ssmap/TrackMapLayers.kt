@@ -33,26 +33,26 @@ import org.maplibre.geojson.Point
 internal fun trackMapView(context: Context) = MapView(context, MapLibreMapOptions.createFromAttributes(context)
     .textureMode(true).tiltGesturesEnabled(false).rotateGesturesEnabled(true).compassEnabled(false))
 
-internal fun Style.addTrackLayers(context: Context, recording: Boolean = false) {
+internal fun Style.addTrackLayers(context: Context, outdoor: Boolean) {
     addSource(GeoJsonSource("route"))
     addSource(GeoJsonSource("gps-position"))
     val outline = context.getColor(R.color.prussian_blue)
     val gold = context.getColor(R.color.sunflower_gold)
     addLayer(LineLayer("route-outline", "route").withProperties(
-        lineColor(outline), lineWidth(if (recording) 9f else 7f),
+        lineColor(outline), lineWidth(if (outdoor) 12f else 9f),
         lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
     ))
     addLayer(LineLayer("route-line", "route").withProperties(
-        lineColor(gold), lineWidth(if (recording) 5f else 4f),
+        lineColor(gold), lineWidth(if (outdoor) 8f else 5f),
         lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
     ))
-    if (recording) addLayer(CircleLayer("current-position-outline", "gps-position").withProperties(
-        circleColor(outline), circleRadius(12f),
+    addLayer(CircleLayer("current-position-outline", "gps-position").withProperties(
+        circleColor(outline), circleRadius(if (outdoor) 16f else 12f),
     ))
     addLayer(CircleLayer("current-position", "gps-position").withProperties(
-        circleColor(if (recording) context.getColor(R.color.recording_map_position) else outline),
-        circleRadius(7f), circleStrokeColor(context.getColor(R.color.platinum)),
-        circleStrokeWidth(if (recording) 3f else 2f),
+        circleColor(context.getColor(R.color.recording_map_position)),
+        circleRadius(if (outdoor) 10f else 7f), circleStrokeColor(context.getColor(R.color.platinum)),
+        circleStrokeWidth(if (outdoor) 4f else 3f),
     ))
 }
 
@@ -60,16 +60,16 @@ internal fun Style.drawTrack(segments: List<List<Point>>) {
     drawLines("route", segments)
 }
 
-internal fun Style.addPlannedRouteLayer(context: Context, dark: Boolean) {
+internal fun Style.addPlannedRouteLayer(context: Context, dark: Boolean, outdoor: Boolean) {
     addSource(GeoJsonSource("planned-route"))
     // Dash lengths are in line-width units, so both layers use the same cadence in pixels.
     addLayer(LineLayer("planned-route-outline", "planned-route").withProperties(
-        lineColor(context.getColor(R.color.prussian_blue)), lineWidth(8f),
+        lineColor(context.getColor(R.color.prussian_blue)), lineWidth(if (outdoor) 12f else 8f),
         lineDasharray(arrayOf(1.5f, 0.875f)), lineJoin(Property.LINE_JOIN_ROUND),
     ))
     addLayer(LineLayer("planned-route-line", "planned-route").withProperties(
         lineColor(context.getColor(if (dark) R.color.recording_map_route_night else R.color.wisteria_blue)),
-        lineWidth(4f), lineDasharray(arrayOf(3f, 1.75f)), lineJoin(Property.LINE_JOIN_ROUND),
+        lineWidth(if (outdoor) 6f else 4f), lineDasharray(arrayOf(3f, 1.75f)), lineJoin(Property.LINE_JOIN_ROUND),
     ))
 }
 

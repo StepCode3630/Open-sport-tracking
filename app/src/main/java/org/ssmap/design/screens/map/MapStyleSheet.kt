@@ -40,6 +40,8 @@ import org.ssmap.design.preview.ComponentPreview
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.theme.Spacing
 import org.ssmap.useDarkAppearance
+import org.ssmap.AppearanceSettings
+import org.ssmap.design.components.MapSettings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,11 +53,13 @@ internal fun MapStyleSheet(preset: MapPreset, onSelect: (MapPreset) -> Unit, onD
 
 @Composable
 private fun MapStyleOptions(preset: MapPreset, onSelect: (MapPreset) -> Unit) {
-    val dark = useDarkAppearance()
+    val dark = AppearanceSettings.map.isDark(useDarkAppearance())
     val colors = MaterialTheme.colorScheme
     val gap = Arrangement.spacedBy(Spacing.panel)
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.page)
         .padding(bottom = Spacing.page), verticalArrangement = gap) {
+        Text(stringResource(R.string.recording_map_appearance), style = MaterialTheme.typography.headlineSmall)
+        Column { MapSettings() }
         Text(stringResource(R.string.map_style), style = MaterialTheme.typography.headlineSmall)
         Column(Modifier.selectableGroup(), verticalArrangement = gap) {
             for (pair in MapPreset.entries.chunked(2)) {

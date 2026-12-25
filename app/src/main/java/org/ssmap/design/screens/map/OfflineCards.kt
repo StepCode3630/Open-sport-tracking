@@ -18,6 +18,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
+import org.ssmap.design.components.PrimaryButton
+import org.ssmap.design.theme.mapPreviewFilter
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.res.colorResource
@@ -37,6 +39,7 @@ internal typealias AreaImage = @Composable (OfflineArea) -> Unit
 internal fun AreaThumbnail(area: OfflineArea, bitmap: Bitmap?, loading: Boolean) {
     val ink = colorResource(R.color.prussian_blue)
     val gold = colorResource(R.color.sunflower_gold)
+    val outdoor = AppearanceSettings.map.outdoor
     val frame = remember(area.bounds) { area.bounds.thumbnail()?.lines?.first() }
     val path = remember(area.lines) {
         Path().apply {
@@ -48,7 +51,7 @@ internal fun AreaThumbnail(area: OfflineArea, bitmap: Bitmap?, loading: Boolean)
     }
     Box(Modifier.fillMaxWidth().aspectRatio(PREVIEW_WIDTH.toFloat() / PREVIEW_HEIGHT)
         .background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
-        if (bitmap != null) Image(bitmap.asImageBitmap(), null, Modifier.matchParentSize())
+        if (bitmap != null) Image(bitmap.asImageBitmap(), null, Modifier.matchParentSize(), colorFilter = mapPreviewFilter())
         Canvas(Modifier.matchParentSize()) {
             scale(size.width / PREVIEW_WIDTH, pivot = Offset.Zero) {
                 if (frame != null) {
@@ -57,8 +60,8 @@ internal fun AreaThumbnail(area: OfflineArea, bitmap: Bitmap?, loading: Boolean)
                     drawRect(ink, origin, span, style = Stroke(3f))
                     drawRect(gold, origin, span, style = Stroke(1.5f))
                 }
-                drawPath(path, ink, style = Stroke(5f))
-                drawPath(path, gold, style = Stroke(2.5f))
+                drawPath(path, ink, style = Stroke(if (outdoor) 9f else 6f))
+                drawPath(path, gold, style = Stroke(if (outdoor) 5f else 3f))
             }
         }
         if (bitmap == null) {
@@ -136,7 +139,7 @@ internal fun AreaLibrary(state: OfflineMapsState, image: AreaImage, onDismiss: (
             item {
                 Text(stringResource(R.string.offline_maps_title), style = MaterialTheme.typography.headlineSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-                    Button(onNew, enabled = !state.downloading) { Text(stringResource(R.string.area_new)) }
+                    PrimaryButton(onNew, enabled = !state.downloading) { Text(stringResource(R.string.area_new)) }
                     OutlinedButton(onMap, enabled = state.areas.isNotEmpty() || state.downloading) {
                         Text(stringResource(R.string.tab_map))
                     }
@@ -240,7 +243,7 @@ internal fun AreaForm(area: OfflineArea, areas: List<OfflineArea>, online: Boole
             color = if (enabled || duplicate) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error)
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(cancel) { Text(stringResource(R.string.cancel)) }
-            Button({ download(area.copy(name = title.trim())) }, enabled = enabled && title.isNotBlank()) {
+            PrimaryButton({ download(area.copy(name = title.trim())) }, enabled = enabled && title.isNotBlank()) {
                 Text(stringResource(R.string.area_download))
             }
         }

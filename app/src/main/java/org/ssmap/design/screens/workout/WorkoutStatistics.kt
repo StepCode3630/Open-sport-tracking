@@ -193,8 +193,8 @@ internal fun WorkoutChart(
     })
     val colors = MaterialTheme.colorScheme
     val dark = useDarkAppearance()
-    val ink = colorResource(if (altitude) R.color.sunflower_gold else R.color.wisteria_blue)
-    val readingColor = if (dark) ink else colors.onSurface
+    val ink = if (altitude) colorResource(if (dark) R.color.sunflower_gold else R.color.chart_amber) else colors.secondary
+    val readingColor = ink
     @Composable fun axisLabel(x: Double) = if (byTime) duration(x.roundToLong()) else distance(x)
     @Composable fun valueLabel(value: Double?) = when {
         altitude -> elevation(value)
@@ -258,13 +258,11 @@ internal fun WorkoutChart(
                         }
                         clipRect(right = size.width * reveal.value) {
                             drawPath(area, ink.copy(alpha = 0.13f))
-                            if (!dark) drawPath(line, colors.onSurface, style = Stroke(4.dp.toPx()))
-                            drawPath(line, ink, style = Stroke(2.dp.toPx()))
+                            drawPath(line, ink, style = Stroke(3.dp.toPx()))
                         }
                         if (mean != null) drawLine(colors.onSurfaceVariant, Offset(0f, y(mean)),
                             Offset(size.width, y(mean)), 1.dp.toPx(), pathEffect = dash)
                         if (x(peak) <= size.width * reveal.value) {
-                            if (!dark) drawCircle(colors.onSurface, 5.dp.toPx(), Offset(x(peak), y(high)))
                             drawCircle(ink, 4.dp.toPx(), Offset(x(peak), y(high)))
                         }
                     }

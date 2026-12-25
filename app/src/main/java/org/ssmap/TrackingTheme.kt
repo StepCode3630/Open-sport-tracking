@@ -6,6 +6,9 @@ import android.content.ContextWrapper
 import androidx.annotation.ColorRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import org.ssmap.design.components.LocalMapChange
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import org.ssmap.design.theme.AppTheme
@@ -26,5 +29,10 @@ internal fun TrackingTheme(content: @Composable () -> Unit) {
             }
         }
     }
-    AppTheme(dark, content)
+    val change = remember(view) {
+        { value: MapAppearance -> AppearanceSettings.setMap(view.context, value) }
+    }
+    CompositionLocalProvider(LocalMapChange provides change) {
+        AppTheme(dark, content)
+    }
 }

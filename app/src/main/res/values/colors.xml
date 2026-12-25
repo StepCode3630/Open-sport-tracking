@@ -17,4 +17,21 @@
     <color name="recording_map_label">#DDE5F0</color>
     <color name="recording_map_route_night">#55CFFF</color>
     <color name="recording_map_position">#1269BD</color>
+    <color name="app_day">#F5F6FA</color>
+    <color name="surface_day">#FFFFFF</color>
+    <color name="surface_night">#191D36</color>
+    <color name="raised_day">#E8EDF5</color>
+    <color name="raised_night">#252B48</color>
+    <color name="border_day">#A5AFC3</color>
+    <color name="border_night">#596381</color>
+    <color name="ink_day">#11152B</color>
+    <color name="ink_night">#F5F7FF</color>
+    <color name="muted_day">#48546C</color>
+    <color name="muted_night">#BBC5DA</color>
+    <color name="info_day">#006B99</color>
+    <color name="success_day">#137A50</color>
+    <color name="success_night">#54D69A</color>
+    <color name="error_day">#B52C20</color>
+    <color name="error_night">#FF8070</color>
+    <color name="chart_amber">#916400</color>
 </resources>

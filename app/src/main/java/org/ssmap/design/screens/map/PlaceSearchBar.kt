@@ -73,7 +73,7 @@ internal fun PlaceSearchContent(
             horizontalArrangement = Arrangement.spacedBy(Spacing.gap), verticalAlignment = Alignment.CenterVertically) {
             BoxWithConstraints(Modifier.weight(1f)) {
                 val fieldWidth = maxWidth
-                val width by animateDpAsState(if (expanded) fieldWidth else 48.dp, label = "place search width")
+                val width by animateDpAsState(if (expanded) fieldWidth else if (AppearanceSettings.map.outdoor) 56.dp else 48.dp, label = "place search width")
                 Box(Modifier.width(width).then(if (expanded) Modifier.clipToBounds() else Modifier)) {
                     if (expanded) {
                         OutlinedTextField(

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import java.time.YearMonth
+import org.ssmap.design.components.PrimaryButton
 import org.ssmap.*
 import org.ssmap.design.components.SportIcon
 import org.ssmap.design.preview.DesignPreview
@@ -72,7 +72,7 @@ internal fun GoalEditor(goal: MonthlyGoal?, current: YearMonth, busy: Boolean, f
                     Caption(stringResource(R.string.goal_short_months))
             }
             if (failed) Text(stringResource(R.string.goal_failed), color = MaterialTheme.colorScheme.error)
-            Button(onClick = { if (target != null) submit(month, target, recurring) },
+            PrimaryButton(onClick = { if (target != null) submit(month, target, recurring) },
                 enabled = !busy && valid && month > current && target != goal?.target, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.profile_save))
             }

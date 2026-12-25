@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -37,6 +36,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.ssmap.design.components.PrimaryButton
 import org.ssmap.*
 import org.ssmap.design.components.SportIcon
 import org.ssmap.design.components.SportLabel
@@ -128,7 +128,7 @@ internal fun ItineraryPanel(
                                 leadingIcon = profile.sport?.let { { SportIcon(it) } })
                         }
                     }
-                    Button(onClick = state.calculate, enabled = !state.loading) {
+                    PrimaryButton(onClick = state.calculate, enabled = !state.loading) {
                         Text(stringResource(R.string.itinerary_calculate))
                     }
                     Text(stringResource(R.string.itinerary_online_notice), style = MaterialTheme.typography.bodySmall)
@@ -138,7 +138,7 @@ internal fun ItineraryPanel(
                     Text(place.address.ifBlank { stringResource(R.string.itinerary_no_address) },
                         style = MaterialTheme.typography.bodyMedium)
                     StraightDistance(state)
-                    Button(onClick = state.start) { Text(stringResource(R.string.itinerary)) }
+                    PrimaryButton(onClick = state.start) { Text(stringResource(R.string.itinerary)) }
                 }
             }
 
@@ -152,10 +152,10 @@ internal fun ItineraryActions(state: ItineraryPanelState, preview: SavedItinerar
     val draft = state.draft
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
         if (state.following) {
-            Button(onClick = state.stopFollowing) {
+            PrimaryButton(onClick = state.stopFollowing) {
                 Text(stringResource(R.string.itinerary_stop_follow))
             }
-        } else Button(onClick = state.follow) {
+        } else PrimaryButton(onClick = state.follow) {
             Text(stringResource(R.string.itinerary_follow))
         }
         if (preview.id == 0L) {

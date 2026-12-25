@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -25,6 +24,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import org.ssmap.design.components.PrimaryButton
 import org.ssmap.*
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.Samples
@@ -69,7 +69,7 @@ internal fun MemoryEditorContent(
             else -> R.string.memory_check
         }), style = MaterialTheme.typography.bodySmall)
         MemoryTrack(workout, points, pointIndex, onPoint)
-        Button(onClick = onSave, enabled = ready && pointIndex != null && (hasPhoto || text.isNotBlank()),
+        PrimaryButton(onClick = onSave, enabled = ready && pointIndex != null && (hasPhoto || text.isNotBlank()),
             modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.memory_confirm))
         }

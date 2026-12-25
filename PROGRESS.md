@@ -2,6 +2,10 @@
 
 Read the [execution plan](docs/replay-plan.md), [product decisions](docs/product-context.md#video-and-memories-beyond-the-prototype) and [export checks](docs/replay-video.md) on resume. Check `git status --short --branch`, recent history, staged and unstaged diffs, new files and test evidence before restarting work. The lead maintains this log on assignment, decisions, interruptions, verification and checkpoints. Use stable task IDs and resume the first unmet dependency.
 
+## Shared appearance
+
+Interactive replay follows the global map preference and supports outdoor and contrast settings. Export keeps the presentation theme and stroke width. Long device exports remain deferred. Debug assembly, 161 unit tests and simulated replay checks passed. Android Lint reported 0 errors and 17 warnings. The emulator stayed offline, so visual verification remains open.
+
 ## Interactive compass · 2026-12-23
 
 Replay uses the shared Android compass at the right center of the visible map. The WebView reports rotation and releases camera follow when resetting north. Debug build, unit tests, lint, JavaScript syntax and simulated replay checks passed. The emulator showed the native compass turning from 90° to north with unloaded tiles. Interactive 3D replay was checked by simulation only.

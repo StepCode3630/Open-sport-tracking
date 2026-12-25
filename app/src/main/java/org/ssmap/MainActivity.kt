@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setBackgroundDrawableResource(
-            if (effectiveDarkAppearance(this)) R.color.prussian_blue else R.color.platinum)
+            if (effectiveDarkAppearance(this)) R.color.prussian_blue else R.color.app_day)
         routeMap.restoreState(savedInstanceState)
         pendingExport = savedInstanceState?.getLong(PENDING_EXPORT)?.takeIf { it > 0 }
         val pendingAction = savedInstanceState?.getString(PENDING_ACTION)
@@ -94,17 +94,6 @@ class MainActivity : ComponentActivity() {
                 initialAutoPause = Sport.entries.associateWith { autoPauseEnabled(it, recordingOptions::getBoolean) },
                 onAutoPauseChanged = { sport, enabled ->
                     recordingOptions.edit { putBoolean(autoPauseKey(sport), enabled) }
-                },
-                initialMapAppearance = RecordingMapAppearance(
-                    Appearance.entries.firstOrNull { it.name == recordingOptions.getString("map-theme", null) }
-                        ?: Appearance.SYSTEM,
-                    recordingOptions.getBoolean("map-high-contrast", false),
-                ),
-                onMapAppearanceChanged = { appearance ->
-                    recordingOptions.edit {
-                        putString("map-theme", appearance.theme.name)
-                        putBoolean("map-high-contrast", appearance.highContrast)
-                    }
                 },
                 onRequestLocation = ::requestLocation,
                 onResume = { requestRecording(serviceIntent(RecordingService.RESUME)) },

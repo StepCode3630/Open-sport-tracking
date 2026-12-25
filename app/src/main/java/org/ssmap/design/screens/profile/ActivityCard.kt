@@ -1,5 +1,6 @@
 package org.ssmap.design.screens.profile
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +53,7 @@ internal fun LibraryCard(item: LibraryItem, mode: LibraryMode, showMap: Boolean,
     val title = item.title(LocalContext.current)
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(colors.surfaceContainerLow)
+        .border(1.dp, colors.outlineVariant, MaterialTheme.shapes.medium)
         .clickable(role = Role.Button, onClick = onOpen)) {
         Row(Modifier.padding(start = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(top = 10.dp, bottom = 4.dp)) {

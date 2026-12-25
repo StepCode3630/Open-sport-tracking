@@ -21,6 +21,13 @@ const wisteriaBlue = paletteColor('wisteria-blue');
 const strawberryRed = paletteColor('strawberry-red');
 const dark = params.get('dark') === '1';
 const exporting = params.get('export') === 'true';
+const outdoor = !exporting && params.get('outdoor') === '1';
+const contrast = outdoor || (!exporting && params.get('contrast') === '1');
+function mapColor(name) {
+  const rgb = params.get(name);
+  return rgb ? '#' + rgb : undefined;
+}
+const nightPaper = mapColor(contrast ? 'recording-map-night-contrast' : 'recording-map-night') ?? '#191d32';
 window.setReplayAppearance = enabled => {
   document.documentElement.classList.toggle('dark', enabled);
 };
@@ -281,7 +288,7 @@ function drawTrace(chunks) {
   pen.lineCap = 'round';
   pen.lineJoin = 'round';
   pen.strokeStyle = video ? '#242f40' : prussianBlue;
-  const thickness = video?.settings.thickness ?? 4;
+  const thickness = video?.settings.thickness ?? (outdoor ? 8 : 4);
   pen.lineWidth = thickness + (video ? 3 : 4);
   pen.stroke(route);
   pen.lineWidth = thickness;
@@ -303,7 +310,7 @@ function drawTrace(chunks) {
   const light = video ? '#fff' : platinum;
   drawDot(start, 10, video ? light : wisteriaBlue, outline);
   drawFinish(finish, outline, light);
-  drawDot(position, 7, outline, light);
+  drawDot(position, outdoor ? 10 : 7, outline, light);
 }
 
 function drawDot({ x, y }, radius, fill, outline) {
@@ -334,15 +341,24 @@ function drawFinish({ x, y }, outline, light) {
 }
 
 function styleTerrainMap(style) {
-  const ink = dark ? '#f4f6fb' : '#242f40';
+  const nightInk = mapColor('recording-map-label') ?? '#dde5f0';
+  const ink = dark ? (exporting ? '#f4f6fb' : contrast ? '#ffffff' : nightInk) : '#242f40';
+  const water = mapColor('recording-map-water') ?? '#164f78';
+  const park = mapColor('recording-map-park') ?? '#214a40';
+  const building = mapColor('recording-map-building') ?? '#30384e';
+  const road = mapColor('recording-map-major-road') ?? '#829cc1';
   const halo = dark ? '#182432' : '#ffffff';
   style.layers = style.layers.filter(layer =>
     !['building-3d', 'road_one_way_arrow', 'road_one_way_arrow_opposite'].includes(layer.id) &&
+    !(outdoor && ['highway-name-minor', 'label_other', 'highway-name-path'].includes(layer.id)) &&
     !(dark && layer.type === 'raster'));
   for (const layer of style.layers) {
     const source = layer['source-layer'];
     const paint = layer.paint ??= {};
-    if (layer.type === 'line' && source === 'transportation') paint['line-opacity'] = 0.55;
+    if (layer.type === 'line' && source === 'transportation') {
+      paint['line-opacity'] = contrast ? 1 : exporting ? 0.55 : 0.85;
+      if (contrast && !dark) paint['line-color'] = '#48546c';
+    }
     if (layer.type === 'symbol' && ['poi', 'transportation_name'].includes(source)) {
       layer.minzoom = Math.max(15, layer.minzoom || 0);
     }
@@ -350,18 +366,18 @@ function styleTerrainMap(style) {
     if (layer.layout?.['text-field']) {
       paint['text-color'] = ink;
       paint['text-halo-color'] = halo;
-      paint['text-halo-width'] = 1.4;
+      paint['text-halo-width'] = contrast ? 2 : 1.4;
     }
     if (!dark) continue;
-    if (layer.type === 'background') paint['background-color'] = '#242f40';
+    if (layer.type === 'background') paint['background-color'] = exporting ? '#242f40' : nightPaper;
     if (layer.type === 'fill') {
       delete paint['fill-pattern'];
-      paint['fill-color'] = source === 'water' ? '#12324c' :
-        ['landcover', 'park'].includes(source) ? '#28483f' : '#354354';
+      paint['fill-color'] = source === 'water' ? (exporting ? '#12324c' : water) :
+        ['landcover', 'park'].includes(source) ? (exporting ? '#28483f' : park) : (exporting ? '#354354' : building);
       paint['fill-outline-color'] = paint['fill-color'];
     }
     if (layer.type === 'line') {
-      paint['line-color'] = source === 'waterway' ? '#407391' : exporting ? '#637286' : '#788da5';
+      paint['line-color'] = source === 'waterway' ? '#407391' : exporting ? '#637286' : contrast ? nightInk : road;
     }
   }
   if (style.sources.openmaptiles && style.glyphs) {

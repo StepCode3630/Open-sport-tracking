@@ -13,7 +13,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.ssmap.*
@@ -36,11 +38,19 @@ internal fun ActionLabel(icon: Int, label: Int) {
 
 @Composable
 internal fun Metric(label: Int, value: String, modifier: Modifier = Modifier,
-                    valueStyle: TextStyle = MaterialTheme.typography.titleLarge) {
+                    valueStyle: TextStyle = MaterialTheme.typography.headlineLarge) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
         Text(stringResource(label), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = valueStyle.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.SemiBold)
+        val unitSize = MaterialTheme.typography.bodyMedium.fontSize
+        val reading = buildAnnotatedString {
+            append(value)
+            val split = value.lastIndexOf(' ')
+            if (split > 0 && value.substring(split + 1) in setOf("km", "m", "km/h", "min/km", "%")) {
+                addStyle(SpanStyle(fontSize = unitSize, fontWeight = FontWeight.Medium), split + 1, value.length)
+            }
+        }
+        Text(reading, style = valueStyle.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.SemiBold)
     }
 }
 

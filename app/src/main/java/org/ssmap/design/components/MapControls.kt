@@ -70,8 +70,8 @@ internal fun MapIconButton(
     val colors = MaterialTheme.colorScheme
     val dark = useDarkAppearance()
     val edge = if (floating) Modifier.shadow(3.dp, CircleShape)
-        .border(1.dp, colors.onSurface.copy(alpha = if (dark) 0.20f else 0.10f), CircleShape) else Modifier
-    FilledTonalIconButton(onClick = onClick, enabled = enabled, modifier = modifier.size(48.dp).then(edge),
+        .border(1.dp, colors.outlineVariant, CircleShape) else Modifier
+    FilledTonalIconButton(onClick = onClick, enabled = enabled, modifier = modifier.size(if (AppearanceSettings.map.outdoor) 56.dp else 48.dp).then(edge),
         colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = when {
                 focus == MapFocus.FOLLOW -> colors.primaryContainer

@@ -13,10 +13,11 @@ const decoded = [];
 const colors = fs.readFileSync(path.join(__dirname, '../app/src/main/res/values/colors.xml'), 'utf8');
 const palette = new URLSearchParams();
 const expectedCss = {};
+const controls = ['prussian-blue', 'platinum', 'sunflower-gold', 'wisteria-blue', 'strawberry-red'];
 for (const [, resource, rgb] of colors.matchAll(/<color name="(\w+)">#([0-9A-F]{6})<\/color>/gi)) {
   const name = resource.replaceAll('_', '-');
   palette.set(name, rgb.toLowerCase());
-  expectedCss['--' + name] = '#' + rgb.toLowerCase();
+  if (controls.includes(name)) expectedCss['--' + name] = '#' + rgb.toLowerCase();
 }
 const location = { search: '?' + palette };
 const css = {};
@@ -84,8 +85,25 @@ const context = vm.createContext({
   settings,
 });
 const source = path.join(__dirname, '../app/src/main/assets/replay/replay.js');
-vm.runInContext(fs.readFileSync(source, 'utf8'), context);
-assert.equal(palette.size, 5);
+const script = fs.readFileSync(source, 'utf8');
+for (const exporting of [true, false]) {
+  const location = { search: '?' + palette + '&dark=1&outdoor=1&export=' + exporting };
+  const test = vm.createContext({ ...context, location, window: { location, addEventListener() {} } });
+  vm.runInContext(script, test);
+  const style = { sources: {}, layers: [
+    { type: 'background' },
+    { type: 'line', 'source-layer': 'transportation' },
+    { type: 'symbol', id: 'highway-name-minor' },
+  ] };
+  test.styleTerrainMap(style);
+  assert.equal(style.layers.length, exporting ? 3 : 2);
+  assert.equal(style.layers[0].paint['background-color'],
+    exporting ? '#242f40' : '#' + palette.get('recording-map-night-contrast'));
+  assert.equal(style.layers[1].paint['line-opacity'], exporting ? 0.55 : 1);
+}
+vm.runInContext(script, context);
+assert.equal(Object.keys(expectedCss).length, controls.length);
+assert.equal(vm.runInContext('nightPaper', context), '#' + palette.get('recording-map-night'));
 assert.deepEqual(css, expectedCss);
 assert.equal(classes.has('dark'), false);
 context.window.setReplayAppearance(true);

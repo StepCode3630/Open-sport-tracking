@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import org.ssmap.design.components.PrimaryButton
 import org.ssmap.*
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.Samples
@@ -100,7 +100,7 @@ internal fun GalleryDialog(
 
 @Composable
 private fun MemoryList(entries: List<WorkoutMemory>, add: () -> Unit, edit: (Long) -> Unit, view: (Long) -> Unit) {
-    Button(onClick = add, Modifier.fillMaxWidth()) {
+    PrimaryButton(onClick = add, Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.memory_add))
     }
     if (entries.isEmpty()) Text(stringResource(R.string.memory_empty))

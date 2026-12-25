@@ -58,7 +58,7 @@ import org.ssmap.design.screens.recording.DepartureHeader
 import org.ssmap.design.screens.recording.FavoriteSports
 import org.ssmap.design.screens.recording.RecordingItineraryPicker
 import org.ssmap.design.screens.recording.RecordingMap
-import org.ssmap.design.screens.recording.RecordingMapSettings
+import org.ssmap.design.components.MapSettingsDialog
 import org.ssmap.design.screens.recording.RecordingMetricPicker
 import org.ssmap.design.screens.recording.RecordingSetup
 import org.ssmap.design.screens.recording.RecordingTouchLock
@@ -84,8 +84,6 @@ internal fun TrackerScreen(
     onStart: (Sport) -> Unit,
     initialAutoPause: Map<Sport, Boolean>,
     onAutoPauseChanged: (Sport, Boolean) -> Unit,
-    initialMapAppearance: RecordingMapAppearance,
-    onMapAppearanceChanged: (RecordingMapAppearance) -> Unit,
     onRequestLocation: () -> Unit,
     onResume: () -> Unit,
     onPause: () -> Unit,
@@ -105,7 +103,6 @@ internal fun TrackerScreen(
     val live by liveRecording.collectAsStateWithLifecycle()
     val error by recordingError.collectAsStateWithLifecycle()
     var autoPause by remember { mutableStateOf(initialAutoPause) }
-    var mapAppearance by remember { mutableStateOf(initialMapAppearance) }
     var showMapSettings by rememberSaveable { mutableStateOf(false) }
     var departureExpanded by rememberSaveable { mutableStateOf(true) }
     var lockedWorkout by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -231,7 +228,7 @@ internal fun TrackerScreen(
                             RecordingMap(insets, map = { offset ->
                                 WorkoutMap(null, WorkoutTrack(emptyList(), position), false, position != null,
                                     mapInsets = insets, bottomOverlay = offset, plannedSegments = route?.segments.orEmpty(),
-                                    mapAppearance = mapAppearance, onMapSettings = { showMapSettings = true })
+                                    onMapSettings = { showMapSettings = true })
                             }, header = {
                                 DepartureHeader(gps.takeUnless {
                                     warning == R.string.location_required || warning == R.string.location_disabled
@@ -262,7 +259,7 @@ internal fun TrackerScreen(
                                 CurrentWorkout(open, activeRecording, now.value, freshFix, observeTrack, insets,
                                     recordingMetrics.getValue(open.sport), panelSize, { panelSize = it },
                                     { editMetricsFor = open.sport }, route?.segments.orEmpty(),
-                                    mapAppearance, { showMapSettings = true },
+                                    { showMapSettings = true },
                                     finishing = finishingId == open.id, onPause, onResume, { lockedWorkout = open.id },
                                     warning = showWarning.takeIf { warning != null }) {
                                     if (finishingId == null) {
@@ -293,10 +290,7 @@ internal fun TrackerScreen(
         }
         if (locked) RecordingTouchLock { lockedWorkout = null }
         if (tab == AppTab.RECORD && showMapSettings && !locked) {
-            RecordingMapSettings(mapAppearance, change = {
-                mapAppearance = it
-                onMapAppearanceChanged(it)
-            }, dismiss = { showMapSettings = false })
+            MapSettingsDialog { showMapSettings = false }
         }
         if (showSportPicker && saved?.open == null && tab == AppTab.RECORD) {
             SportPicker(sport, favorites, onDismiss = { showSportPicker = false }, onSelect = {
@@ -356,7 +350,6 @@ private fun CurrentWorkout(
     resize: (RecordingPanelSize) -> Unit,
     editMetrics: () -> Unit,
     plannedSegments: List<List<Point>>,
-    mapAppearance: RecordingMapAppearance,
     onMapSettings: () -> Unit,
     finishing: Boolean,
     onPause: () -> Unit,
@@ -412,7 +405,7 @@ private fun CurrentWorkout(
         lock, autoPaused = live?.autoPaused == true) { offset ->
         WorkoutMap(workout.id, recordingTrack?.track ?: WorkoutTrack(emptyList(), null), trackReadFailed, freshFix,
             mapInsets = insets, bottomOverlay = offset, plannedSegments = plannedSegments,
-            mapAppearance = mapAppearance, onMapSettings = onMapSettings)
+            onMapSettings = onMapSettings)
     }
 }
 

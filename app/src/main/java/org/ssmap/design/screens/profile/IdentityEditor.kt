@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -33,6 +32,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import org.ssmap.design.components.PrimaryButton
 import org.ssmap.*
 import org.ssmap.design.components.Heading
 import org.ssmap.design.components.SportIcon
@@ -112,7 +112,7 @@ internal fun ProfileIdentityEditor(identity: ProfileIdentity, save: (ProfileIden
                 }
             }
         }
-        Button(enabled = !invalidHeight && !invalidWeight && (birthDate == null || age != null), onClick = {
+        PrimaryButton(enabled = !invalidHeight && !invalidWeight && (birthDate == null || age != null), onClick = {
             save(ProfileIdentity(firstName.trim(), lastName.trim(), nickname.trim(), biography.trim(),
                 birthDate, heightCm, weightKg, sport))
         }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {

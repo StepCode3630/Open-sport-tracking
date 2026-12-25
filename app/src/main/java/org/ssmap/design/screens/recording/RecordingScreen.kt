@@ -27,7 +27,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -61,8 +60,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.ssmap.design.components.PrimaryButton
 import org.ssmap.*
 import org.ssmap.design.components.ActionLabel
 import org.ssmap.design.components.AppLayout
@@ -129,7 +130,8 @@ internal fun RecordingGpsStatus(gps: RecordingGps?, requestLocation: () -> Unit,
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         Icon(painterResource(R.drawable.ic_locate), null, Modifier.size(20.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            tint = if (label == R.string.recording_gps_ready) MaterialTheme.colorScheme.tertiary
+                else MaterialTheme.colorScheme.onSurfaceVariant)
         Text(stringResource(label), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
             style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
         when (gps) {
@@ -167,7 +169,7 @@ internal fun DepartureHeader(
 @Composable
 internal fun StartControls(sport: Sport, onOpenPicker: () -> Unit, onStart: (Sport) -> Unit, enabled: Boolean) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.gap), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedButton(onClick = onOpenPicker, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+        OutlinedButton(onClick = onOpenPicker, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = if (AppearanceSettings.map.outdoor) 64.dp else 56.dp),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
             SportLabel(sport, Modifier.weight(1f)) { Text(stringResource(sport.label)) }
@@ -228,15 +230,7 @@ internal fun FavoriteSports(sport: Sport, favorites: Set<Sport>, onSelect: (Spor
 @Composable
 private fun PrimaryRecordingButton(label: Int, onClick: () -> Unit, modifier: Modifier = Modifier,
                                    enabled: Boolean = true) {
-    val colors = MaterialTheme.colorScheme
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer),
-        border = if (enabled) BorderStroke(1.dp, colors.primary) else null,
-    ) {
+    PrimaryButton(onClick, modifier.fillMaxWidth(), enabled) {
         AnimatedContent(targetState = label, label = "recording action") { currentLabel ->
             Text(stringResource(currentLabel), fontWeight = FontWeight.SemiBold)
         }
@@ -259,7 +253,11 @@ internal fun CurrentWorkoutContent(
             warning?.invoke()
             if (interrupted) Text(stringResource(R.string.recovery_message))
             if (!paused) metrics.firstOrNull()?.let { (label, value) ->
-                Metric(label, value, valueStyle = MaterialTheme.typography.headlineLarge)
+                val large = AppearanceSettings.map.outdoor
+                val prominent = label == R.string.current_speed || label == R.string.pace
+                val size = if (prominent && large) 56 else if (prominent) 48 else if (large) 36 else 32
+                Metric(label, value, valueStyle = MaterialTheme.typography.headlineLarge.copy(
+                    fontSize = size.sp, lineHeight = (size + 6).sp))
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.page),
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {

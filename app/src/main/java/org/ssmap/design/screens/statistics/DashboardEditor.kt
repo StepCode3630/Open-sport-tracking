@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -57,6 +56,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import kotlin.math.abs
 import kotlinx.coroutines.isActive
+import org.ssmap.design.components.PrimaryButton
 import org.ssmap.*
 import org.ssmap.design.components.SportLabel
 import org.ssmap.design.preview.DesignPreview
@@ -101,7 +101,7 @@ internal fun DashboardEditor(layout: Sport?, blocks: List<DashboardBlock>, loadL
                     selected = it
                     action = EditorAction.DELETE
                 })
-                Button(onClick = { action = EditorAction.ADD }, Modifier.fillMaxWidth()) {
+                PrimaryButton(onClick = { action = EditorAction.ADD }, Modifier.fillMaxWidth()) {
                     Icon(painterResource(R.drawable.ic_add), null)
                     Text(stringResource(R.string.dashboard_add), Modifier.padding(start = 8.dp))
                 }

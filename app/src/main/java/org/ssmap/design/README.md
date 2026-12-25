@@ -6,17 +6,17 @@ Edit the composable called by the preview to change the app. Functions ending in
 
 ## Shared style
 
-- [colors.xml](../../../../res/values/colors.xml) holds the five shared colors. Android and replay also use this palette. Keep the resource names.
+- [colors.xml](../../../../res/values/colors.xml) holds the shared application, map and chart colors. Android and replay also use this palette. Keep the resource names.
 - [Colors.kt](theme/Colors.kt) assigns light and dark roles such as `primary`, `surface` and `onSurface`.
 - [Spacing.kt](theme/Spacing.kt) defines shared gaps and padding. Use **Find Usages** to see which elements will move. Edit a local modifier for a single element.
-- [Typography.kt](theme/Typography.kt) and [Shapes.kt](theme/Shapes.kt) start with the Material defaults. [Theme.kt](theme/Theme.kt) applies the theme. Each file previews the same dashboard block.
+- [Typography.kt](theme/Typography.kt) and [Shapes.kt](theme/Shapes.kt) define the regular and outdoor type scales and shared corners. [MapPreview.kt](theme/MapPreview.kt) tones cached daylight images before overlays. [Theme.kt](theme/Theme.kt) applies the theme. Each file previews the same dashboard block.
 
 ## Find a screen
 
 | Area | Open in Split |
 | --- | --- |
-| Shared controls | [Navigation](components/Navigation.kt) · [Map controls](components/MapControls.kt) · [Metrics](components/Metrics.kt) · [Sport picker](components/SportPicker.kt) · [Sport icons](components/SportIcon.kt) |
-| Recording | [Recording screen and controls](screens/recording/RecordingScreen.kt) · [Metrics, itinerary, pause help and map appearance](screens/recording/RecordingOptions.kt) |
+| Shared controls | [Primary button](components/PrimaryButton.kt) · [Map appearance](components/MapSettings.kt) · [Navigation](components/Navigation.kt) · [Map controls](components/MapControls.kt) · [Metrics](components/Metrics.kt) · [Sport picker](components/SportPicker.kt) · [Sport icons](components/SportIcon.kt) |
+| Recording | [Recording screen and controls](screens/recording/RecordingScreen.kt) · [Metrics, itinerary and pause help](screens/recording/RecordingOptions.kt) |
 | Map | [Map screen](screens/map/MapScreen.kt) · [Zoom and scale](screens/map/ZoomControls.kt) · [Offline cards](screens/map/OfflineCards.kt) · [Offline selection and overview](screens/map/OfflineOverlay.kt) · [Style previews](screens/map/MapStyleSheet.kt) · [Search](screens/map/PlaceSearchBar.kt) · [Itinerary](screens/map/ItineraryPanel.kt) · [GPX panel](screens/map/GpxPanel.kt) · [Memories](screens/map/MapMemoriesDialog.kt) |
 | Profile | [Home and tabs](screens/profile/ProfileScreen.kt) · [Header](screens/profile/ProfileHeader.kt) · [Avatar](screens/profile/Avatar.kt) · [Identity](screens/profile/IdentityEditor.kt) · [Settings](screens/profile/ProfileSettings.kt) |
 | Workouts, itineraries and favorites | [List](screens/profile/ActivityList.kt) · [Card](screens/profile/ActivityCard.kt) · [Trace](screens/profile/RouteTrace.kt) · [Filters](screens/profile/LibraryTools.kt) · [Display options](screens/profile/LibraryOptions.kt) · [Actions](screens/profile/WorkoutActions.kt) |

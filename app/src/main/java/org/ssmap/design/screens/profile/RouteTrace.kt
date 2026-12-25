@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
+import org.ssmap.design.theme.mapPreviewFilter
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.res.colorResource
@@ -42,7 +43,7 @@ internal fun RouteTrace(trace: PreviewTrace?, bitmap: Bitmap?, failed: Boolean, 
         if (trace == null) {
             Text(stringResource(R.string.loading))
         } else {
-            bitmap?.let { Image(it.asImageBitmap(), null, Modifier.matchParentSize()) }
+            bitmap?.let { Image(it.asImageBitmap(), null, Modifier.matchParentSize(), colorFilter = mapPreviewFilter()) }
             val path = remember(trace) {
                 Path().apply {
                     for (line in trace.lines) {
@@ -53,10 +54,11 @@ internal fun RouteTrace(trace: PreviewTrace?, bitmap: Bitmap?, failed: Boolean, 
             }
             val ink = colorResource(R.color.prussian_blue)
             val gold = colorResource(R.color.sunflower_gold)
+            val outdoor = AppearanceSettings.map.outdoor
             Canvas(Modifier.matchParentSize()) {
                 scale(size.width / PREVIEW_WIDTH, pivot = Offset.Zero) {
-                    drawPath(path, ink, style = Stroke(6f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                    drawPath(path, gold, style = Stroke(3.5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    drawPath(path, ink, style = Stroke(if (outdoor) 10f else 7f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    drawPath(path, gold, style = Stroke(if (outdoor) 6f else 4f, cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }
             }
         }

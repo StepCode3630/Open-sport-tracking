@@ -92,9 +92,9 @@ internal fun TrackColors(style: Style?, overlay: WorkoutOverlay) {
 private fun Style.addColorLayer(context: Context, id: String, band: TrackBand, line: MultiLineString) {
     addSource(GeoJsonSource(id, line))
     addLayerBelow(LineLayer(id, id).withProperties(
-        lineColor(context.getColor(band.color)), lineOpacity(0f), lineWidth(4f), lineCap(Property.LINE_CAP_ROUND),
+        lineColor(context.getColor(band.color)), lineOpacity(0f), lineWidth(if (AppearanceSettings.map.outdoor) 8f else 5f), lineCap(Property.LINE_CAP_ROUND),
         lineJoin(Property.LINE_JOIN_ROUND),
-    ), "current-position")
+    ), "current-position-outline")
 }
 
 @Composable

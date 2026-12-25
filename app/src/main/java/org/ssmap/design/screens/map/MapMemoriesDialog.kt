@@ -43,6 +43,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.atan2
 import kotlin.math.roundToInt
+import org.ssmap.design.components.PrimaryButton
 import org.ssmap.*
 import org.ssmap.R
 import org.ssmap.design.components.SportIcon
@@ -165,7 +166,7 @@ private fun MemoryOptions(
         }
         Row(Modifier.fillMaxWidth().padding(top = Spacing.gap), horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
             TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.cancel)) }
-            Button(onClick = { onApply(draft.copy(filter = filter), emptyList()) }, enabled = valid,
+            PrimaryButton(onClick = { onApply(draft.copy(filter = filter), emptyList()) }, enabled = valid,
                 modifier = Modifier.weight(1f)) { Text(stringResource(R.string.split_apply)) }
         }
     }

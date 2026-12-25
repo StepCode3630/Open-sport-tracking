@@ -54,7 +54,6 @@ internal fun WorkoutMap(
     analysis: Boolean = false,
     overlay: WorkoutOverlay? = null,
     plannedSegments: List<List<Point>> = emptyList(),
-    mapAppearance: RecordingMapAppearance? = null,
     onMapSettings: (() -> Unit)? = null,
 ) {
     if (androidx.compose.ui.platform.LocalInspectionMode.current) {
@@ -91,18 +90,9 @@ internal fun WorkoutMap(
     }
     var failedBasemap by remember { mutableStateOf(false) }
     val showBasemap = useBasemap && !failedBasemap
-    val darkApp = useDarkAppearance()
-    val darkMap = when (mapAppearance?.theme) {
-        Appearance.DARK -> true
-        Appearance.LIGHT -> false
-        else -> darkApp
-    }
-    val highContrast = mapAppearance?.highContrast == true
-    val background = "#" + context.rgbHex(when {
-        !darkMap -> R.color.platinum
-        mapAppearance != null -> recordingNightBackground(highContrast)
-        else -> R.color.prussian_blue
-    })
+    val appearance = AppearanceSettings.map
+    val darkMap = appearance.isDark(useDarkAppearance())
+    val background = "#" + context.rgbHex(if (darkMap) nightBackground(appearance.enhanced) else R.color.app_day)
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember(context) { trackMapView(context).apply { onCreate(null); enableNightIcons() } }
@@ -139,19 +129,16 @@ internal fun WorkoutMap(
     }
 
     LaunchedEffect(useBasemap) { if (!useBasemap) failedBasemap = false }
-    LaunchedEffect(map, showBasemap, background, highContrast) {
+    LaunchedEffect(map, showBasemap, background, appearance) {
         val ready = map ?: return@LaunchedEffect
         style = null
         val builder = Style.Builder()
         if (showBasemap) builder.fromUri(MAP_STYLE_URL)
         else builder.fromJson("""{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"$background"}}]}""")
         ready.setStyle(builder) { loaded ->
-            if (showBasemap) {
-                if (darkMap) loaded.applyDarkMap(context, recording = mapAppearance != null, highContrast = highContrast)
-                else if (highContrast) loaded.increaseDayMapContrast(context)
-            }
-            if (live) loaded.addPlannedRouteLayer(context, darkMap)
-            loaded.addTrackLayers(context, recording = mapAppearance != null)
+            if (showBasemap) loaded.applyMapAppearance(context, darkMap, appearance)
+            if (live) loaded.addPlannedRouteLayer(context, darkMap, appearance.outdoor)
+            loaded.addTrackLayers(context, appearance.outdoor)
             style = loaded
         }
     }

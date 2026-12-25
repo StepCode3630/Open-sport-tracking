@@ -4,7 +4,6 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.colorResource
@@ -13,46 +12,39 @@ import org.ssmap.design.preview.ComponentPreview
 
 @Composable
 internal fun appColors(dark: Boolean): ColorScheme {
-    val prussianBlue = colorResource(R.color.prussian_blue)
-    val platinum = colorResource(R.color.platinum)
-    val sunflowerGold = colorResource(R.color.sunflower_gold)
-    val wisteriaBlue = colorResource(R.color.wisteria_blue)
-    val strawberryRed = colorResource(R.color.strawberry_red)
-
-    val colors = remember(dark, prussianBlue, platinum, sunflowerGold, wisteriaBlue, strawberryRed) {
-        val surface = if (dark) prussianBlue else platinum
-        val ink = if (dark) platinum else prussianBlue
-        val primary = if (dark) sunflowerGold else prussianBlue
-        fun Color.overSurface(alpha: Float) = copy(alpha = alpha).compositeOver(surface)
-        fun panel(alpha: Float) = if (dark) platinum.overSurface(alpha) else wisteriaBlue.overSurface(alpha * 2)
-        val selection = sunflowerGold.overSurface(if (dark) 0.20f else 0.25f)
-        // Keep small error labels legible on both surfaces.
-        val error = strawberryRed.copy(alpha = 0.55f).compositeOver(ink)
-        val scheme = if (dark) darkColorScheme() else lightColorScheme()
-        scheme.copy(
-            primary = primary, onPrimary = if (dark) prussianBlue else platinum,
-            primaryContainer = sunflowerGold, onPrimaryContainer = prussianBlue,
-            inversePrimary = if (dark) prussianBlue else sunflowerGold,
-            secondary = if (dark) wisteriaBlue else prussianBlue, onSecondary = surface,
-            secondaryContainer = selection, onSecondaryContainer = ink,
-            tertiary = primary, onTertiary = if (dark) prussianBlue else platinum,
-            tertiaryContainer = wisteriaBlue, onTertiaryContainer = prussianBlue,
-            background = surface, onBackground = ink,
-            surface = surface, onSurface = ink, surfaceTint = surface,
-            surfaceVariant = panel(0.10f), onSurfaceVariant = ink.overSurface(0.78f),
-            inverseSurface = ink, inverseOnSurface = surface,
-            surfaceDim = if (dark) surface else panel(0.15f),
-            surfaceBright = if (dark) panel(0.15f) else surface,
-            surfaceContainerLowest = surface, surfaceContainerLow = panel(0.05f),
-            surfaceContainer = wisteriaBlue.overSurface(if (dark) 0.12f else 0.15f),
-            surfaceContainerHigh = panel(0.10f), surfaceContainerHighest = panel(0.13f),
-            outline = ink.overSurface(0.62f), outlineVariant = ink.overSurface(0.18f),
-            error = error, onError = surface,
-            errorContainer = strawberryRed.overSurface(if (dark) 0.15f else 0.10f),
-            onErrorContainer = ink, scrim = prussianBlue,
-        )
-    }
-    return colors
+    val enhanced = org.ssmap.AppearanceSettings.map.enhanced
+    val navy = colorResource(R.color.prussian_blue)
+    val gold = colorResource(R.color.sunflower_gold)
+    val background = if (dark) navy else colorResource(R.color.app_day)
+    val surface = colorResource(if (dark) R.color.surface_night else R.color.surface_day)
+    val raised = colorResource(if (dark) R.color.raised_night else R.color.raised_day)
+    val ink = colorResource(if (dark) R.color.ink_night else R.color.ink_day)
+    val muted = colorResource(if (dark) R.color.muted_night else R.color.muted_day)
+    val edge = colorResource(if (dark) R.color.border_night else R.color.border_day)
+    val info = colorResource(if (dark) R.color.recording_map_route_night else R.color.info_day)
+    val success = colorResource(if (dark) R.color.success_night else R.color.success_day)
+    val error = colorResource(if (dark) R.color.error_night else R.color.error_day)
+    val primary = if (dark) gold else navy
+    val scheme = if (dark) darkColorScheme() else lightColorScheme()
+    fun Color.tint() = copy(alpha = if (enhanced) 0.25f else 0.16f).compositeOver(surface)
+    return scheme.copy(
+        primary = primary, onPrimary = if (dark) navy else Color.White,
+        primaryContainer = gold, onPrimaryContainer = navy, inversePrimary = if (dark) navy else gold,
+        secondary = info, onSecondary = if (dark) navy else Color.White,
+        secondaryContainer = gold.tint(), onSecondaryContainer = ink,
+        tertiary = success, onTertiary = if (dark) navy else Color.White,
+        tertiaryContainer = success.tint(), onTertiaryContainer = ink,
+        background = background, onBackground = ink,
+        surface = surface, onSurface = ink, surfaceTint = surface,
+        surfaceVariant = raised, onSurfaceVariant = if (enhanced) ink else muted,
+        inverseSurface = ink, inverseOnSurface = surface,
+        surfaceDim = background, surfaceBright = if (dark) raised else surface,
+        surfaceContainerLowest = background, surfaceContainerLow = surface,
+        surfaceContainer = raised, surfaceContainerHigh = raised, surfaceContainerHighest = raised,
+        outline = if (enhanced) ink else muted, outlineVariant = if (enhanced) muted else edge,
+        error = error, onError = if (dark) navy else Color.White,
+        errorContainer = error.tint(), onErrorContainer = ink, scrim = navy,
+    )
 }
 
 @ComponentPreview

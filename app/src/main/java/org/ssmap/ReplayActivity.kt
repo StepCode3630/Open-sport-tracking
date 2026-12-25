@@ -215,7 +215,7 @@ class ReplayActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setBackgroundDrawableResource(
-            if (effectiveDarkAppearance(this)) R.color.prussian_blue else R.color.platinum)
+            if (effectiveDarkAppearance(this)) R.color.prussian_blue else R.color.app_day)
         pendingVideo = savedInstanceState?.getString("pendingVideo")?.takeIf { File(cacheDir, it).exists() }
         previewRadius = savedInstanceState?.getInt("previewRadius") ?: 0
         sharedVideo = savedInstanceState?.getBoolean("sharedVideo") == true
@@ -581,15 +581,20 @@ class ReplayActivity : ComponentActivity() {
                 onEvent("loaded")
             }
         }
-        val dark = render?.timeline?.settings?.dark ?: false
+        val appearance = AppearanceSettings.map
+        val dark = render?.timeline?.settings?.dark ?: appearance.isDark(effectiveDarkAppearance(this@ReplayActivity))
         val uiDark = render?.timeline?.settings?.dark ?: effectiveDarkAppearance(this@ReplayActivity)
         val url = REPLAY_URL.toUri().buildUpon()
             .appendQueryParameter("motion", if (render == null && ValueAnimator.areAnimatorsEnabled()) "1" else "0")
             .appendQueryParameter("dark", if (dark) "1" else "0")
+            .appendQueryParameter("contrast", if (render == null && appearance.enhanced) "1" else "0")
+            .appendQueryParameter("outdoor", if (render == null && appearance.outdoor) "1" else "0")
             .appendQueryParameter("ui-dark", if (uiDark) "1" else "0")
             .appendQueryParameter("export", (render != null).toString())
         for (id in listOf(R.color.prussian_blue, R.color.platinum, R.color.sunflower_gold,
-            R.color.wisteria_blue, R.color.strawberry_red)) {
+            R.color.wisteria_blue, R.color.strawberry_red, R.color.recording_map_night,
+            R.color.recording_map_night_contrast, R.color.recording_map_water, R.color.recording_map_park,
+            R.color.recording_map_building, R.color.recording_map_major_road, R.color.recording_map_label)) {
             url.appendQueryParameter(resources.getResourceEntryName(id).replace('_', '-'), context.rgbHex(id))
         }
         loadUrl(url.build().toString())

@@ -230,8 +230,8 @@ private fun PlotCanvas(modifier: Modifier, values: List<Double?>, bars: Boolean,
     val spread = (top - low).takeIf { it > 0 } ?: 1.0
     val ink = MaterialTheme.colorScheme.primary
     val grid = MaterialTheme.colorScheme.outlineVariant
-    val blue = colorResource(R.color.wisteria_blue)
-    val gold = colorResource(R.color.sunflower_gold)
+    val blue = MaterialTheme.colorScheme.secondary
+    val gold = colorResource(if (org.ssmap.useDarkAppearance()) R.color.sunflower_gold else R.color.chart_amber)
     Canvas(modifier) {
         fun y(v: Double) = (size.height * ((top - v) / spread)).toFloat()
         val baseline = y(0.0)
@@ -313,8 +313,8 @@ internal fun Distribution(block: DashboardBlock, stats: PeriodStatistics, focus:
         return
     }
     val indices = amounts.indices.filter { !pie || buckets[it].count > 0 }
-    val palette = listOf(colorResource(R.color.sunflower_gold), colorResource(R.color.wisteria_blue),
-        colorResource(R.color.strawberry_red), MaterialTheme.colorScheme.onSurface)
+    val palette = listOf(colorResource(if (org.ssmap.useDarkAppearance()) R.color.sunflower_gold else R.color.chart_amber), MaterialTheme.colorScheme.secondary,
+        MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onSurface)
     fun color(index: Int) = palette.getOrNull(index) ?: Color.hsv((index * 137.5f) % 360, .55f, .76f)
     val compact = figures.size <= 1 && (single == null || single == caption)
     val inline = compact && LocalDensity.current.fontScale <= 1.25f

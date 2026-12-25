@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -36,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import org.ssmap.design.components.PrimaryButton
 import org.ssmap.*
 import org.ssmap.RecordEvent.*
 import org.ssmap.design.components.SportIcon
@@ -169,7 +169,7 @@ internal fun AddEvent(sport: Sport, events: Set<RecordEvent>, dismiss: () -> Uni
             val amount = targetFields(metric)
             val event = amount?.let { if (metric == GoalMetric.DISTANCE) Fastest(it) else Farthest(it.toLong()) }
             if (event in events) Text(stringResource(R.string.record_duplicate), color = MaterialTheme.colorScheme.error)
-            Button(onClick = { if (event != null) add(event) }, enabled = event != null && event !in events,
+            PrimaryButton(onClick = { if (event != null) add(event) }, enabled = event != null && event !in events,
                 modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.profile_save))
             }

@@ -82,6 +82,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     private var preset by mutableStateOf(MapPreset.STANDARD)
     private var mapPresets: MapPresets? = null
     private var darkMap = false
+    private var appearance = MapAppearance()
     private var camera: CameraPosition? = null
     private var routeRestored = false
     private var map by mutableStateOf<MapLibreMap?>(null)
@@ -159,9 +160,11 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
 
     @Composable
     fun Content(insets: PaddingValues) {
-        val currentDark = useDarkAppearance()
-        LaunchedEffect(currentDark) {
-            if (darkMap != currentDark) {
+        val current = AppearanceSettings.map
+        val currentDark = current.isDark(useDarkAppearance())
+        LaunchedEffect(currentDark, current) {
+            if (darkMap != currentDark || appearance != current) {
+                appearance = current
                 darkMap = currentDark
                 if (map != null) loadStyle()
             }
@@ -412,10 +415,10 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     }
 
     private fun onStyleLoaded(style: Style) {
-        if (darkMap) style.applyDarkMap(activity)
         style.addSportPointsOfInterest(activity, darkMap)
+        style.applyMapAppearance(activity, darkMap, appearance)
         mapPresets = MapPresets(style, activity, darkMap).apply { select(preset) }
-        style.addTrackLayers(activity)
+        style.addTrackLayers(activity, appearance.outdoor)
         style.addMemoryPins(activity)
         style.addItineraryPins(activity)
         mapReady = true

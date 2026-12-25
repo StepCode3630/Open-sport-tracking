@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -20,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import org.ssmap.design.components.PrimaryButton
 import org.ssmap.*
 import org.ssmap.design.components.ActionLabel
 import org.ssmap.design.preview.DesignPreview
@@ -41,7 +41,7 @@ internal fun VideoPlayer(radius: Int, saving: Boolean, ready: Boolean, failed: B
                 }
                 Text(videoPrivacyLabel(radius), style = MaterialTheme.typography.bodyMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-                    Button(onClick = onSave, enabled = ready && !saving && !failed) {
+                    PrimaryButton(onClick = onSave, enabled = ready && !saving && !failed) {
                         ActionLabel(R.drawable.ic_download, R.string.video_save_file)
                     }
                     TextButton(onClick = onShare, enabled = ready && !saving && !failed) {

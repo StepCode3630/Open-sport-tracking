@@ -68,7 +68,7 @@ internal fun AppLayout(
     Scaffold(
         modifier = if (locked) Modifier.clearAndSetSemantics {} else Modifier,
         contentWindowInsets = WindowInsets.safeDrawing,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = { AppNavigation(tab, signal, select) },
     ) { insets ->
         Box(Modifier.fillMaxSize().then(if (mapTab) Modifier else Modifier.padding(insets))
@@ -83,7 +83,7 @@ internal fun AppLayout(
 internal fun AppNavigation(tab: AppTab, signal: Boolean?, select: (AppTab) -> Unit) {
     val targetBackdrop = when (signal) {
         true -> colorResource(R.color.sunflower_gold)
-        false -> colorResource(R.color.wisteria_blue)
+        false -> colorResource(R.color.prussian_blue)
         null -> Color.Transparent
     }
     var lastSignal by remember { mutableStateOf(false) }

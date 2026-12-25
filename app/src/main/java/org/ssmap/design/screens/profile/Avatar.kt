@@ -20,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -48,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import org.ssmap.design.components.PrimaryButton
 import org.ssmap.*
 import org.ssmap.design.components.Heading
 import org.ssmap.design.preview.ComponentPreview
@@ -183,7 +183,7 @@ internal fun CropControls(
             }
         }
     }
-    if (source != null) Button(enabled = !busy, onClick = { save(ProfilePhoto(source, ProfileCrop(turns, zoom, x, y))) }) {
+    if (source != null) PrimaryButton(enabled = !busy, onClick = { save(ProfilePhoto(source, ProfileCrop(turns, zoom, x, y))) }) {
         Text(stringResource(R.string.profile_save))
     }
 }

@@ -152,7 +152,6 @@ internal fun TrackerScreen(
     val freshFix by remember(lastFix, now) {
         derivedStateOf { lastFix != null && now.value - lastFix < RECORDING_FIX_VALIDITY_MILLIS }
     }
-    val recordBanner = visibleGpsSignal(freshFix.takeIf { activeRecording?.autoPaused == false })
     val mapBanner = visibleGpsSignal(mapGpsSignalFound)
     val routeRead by key(itineraryId) {
         produceState<Result<RecordingRoute>?>(null) {
@@ -176,6 +175,17 @@ internal fun TrackerScreen(
     LaunchedEffect(saved?.open) {
         if (saved?.open != null) lastOpenWorkout = saved?.open
     }
+    val open = saved?.open ?: lastOpenWorkout?.takeIf { finishingId == it.id }
+    val departureGps = if (tab == AppTab.RECORD && open == null) rememberRecordingGps().value else null
+    val recordBanner = visibleGpsSignal(if (open != null) {
+        freshFix.takeIf { activeRecording?.autoPaused == false }
+    } else {
+        when (departureGps) {
+            RecordingGps.Searching -> false
+            is RecordingGps.Ready -> true
+            else -> null
+        }
+    })
 
     LaunchedEffect(justFinished?.id, error, tab) {
         if (justFinished != null) {
@@ -208,7 +218,6 @@ internal fun TrackerScreen(
             when (tab) {
                 AppTab.MAP -> tabState.SaveableStateProvider(tab.name) { mapContent(insets) }
                 AppTab.RECORD -> {
-                    val open = saved?.open ?: lastOpenWorkout?.takeIf { finishingId == it.id }
                     val warning = error ?: R.string.recording_error.takeIf { saved?.readFailed == true }
                     val showWarning: @Composable () -> Unit = {
                         if (warning != null) RecordingWarning(warning, onDismissError, onOpenSettings)
@@ -217,8 +226,7 @@ internal fun TrackerScreen(
                         enter = fadeIn(tween(160)), exit = fadeOut(tween(180))) {
                         if (open == null) {
                             val canStart = saved != null && saved?.readFailed != true
-                            val gps by rememberRecordingGps()
-                            val position = (gps as? RecordingGps.Ready)?.let { Point.fromLngLat(it.longitude, it.latitude) }
+                            val position = (departureGps as? RecordingGps.Ready)?.let { Point.fromLngLat(it.longitude, it.latitude) }
                             val itineraryTitle = route?.itinerary?.let { itinerary ->
                                 itinerary.name.ifBlank {
                                     if (itinerary.profile == ItineraryProfile.GPX) itinerary.departure
@@ -231,7 +239,7 @@ internal fun TrackerScreen(
                                     mapInsets = insets, bottomOverlay = offset, plannedSegments = route?.segments.orEmpty(),
                                     onMapSettings = { showMapSettings = true })
                             }, header = {
-                                DepartureHeader(gps.takeUnless {
+                                DepartureHeader(departureGps.takeUnless {
                                     warning == R.string.location_required || warning == R.string.location_disabled
                                 }, departureExpanded, { departureExpanded = !departureExpanded },
                                     onRequestLocation) { onOpenSettings(R.string.location_disabled) }

@@ -121,7 +121,7 @@ internal fun RecordingGpsStatus(gps: RecordingGps?, requestLocation: () -> Unit,
                                 modifier: Modifier = Modifier) {
     if (gps == null) return
     val label = when (gps) {
-        RecordingGps.Searching -> R.string.waiting_for_gps
+        RecordingGps.Searching -> return
         RecordingGps.PermissionNeeded -> R.string.recording_gps_permission
         RecordingGps.Disabled -> R.string.recording_gps_disabled
         is RecordingGps.Ready -> if (gps.accuracyMeters <= PRECISE_RECORDING_ACCURACY_METERS)
@@ -156,7 +156,7 @@ internal fun DepartureHeader(
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         RecordingGpsStatus(gps, requestLocation, openLocationSettings, Modifier.weight(1f))
-        if (gps == null) Text(stringResource(R.string.recording_departure), Modifier.weight(1f),
+        if (gps == null || gps == RecordingGps.Searching) Text(stringResource(R.string.recording_departure), Modifier.weight(1f),
             style = MaterialTheme.typography.titleSmall)
         IconButton(onClick = toggle) {
             Icon(painterResource(R.drawable.ic_chevron_right),
@@ -354,9 +354,9 @@ internal fun RecordingWarning(warning: Int, dismiss: () -> Unit, openSettings: (
 @ScreenPreview
 @Composable
 private fun StartRecordingPreview() = DesignPreview {
-    AppLayout(AppTab.RECORD, null, { 1f }, {}) { insets ->
+    AppLayout(AppTab.RECORD, false, { 1f }, {}) { insets ->
         RecordingMap(insets, { PreviewBackdrop() }, header = {
-            DepartureHeader(RecordingGps.Ready(5, 46.948, 7.447), true, {}, {}, {})
+            DepartureHeader(RecordingGps.Searching, true, {}, {}, {})
         }, details = {
             RecordingSetup(null, Sport.CYCLING, RecordingMetric.restore(Sport.CYCLING, null), {}, {})
             AutoPauseOption(Sport.CYCLING, true) {}
@@ -405,6 +405,7 @@ private val sampleMetrics = listOf(R.string.current_speed to "21,6 km/h", R.stri
 private fun RecordingControlsPreview() = DesignPreview {
     Column {
         StartControls(Sport.CYCLING, {}, {}, true)
+        RecordingGpsStatus(RecordingGps.Ready(5, 46.948, 7.447), {}, {})
         RecordingGpsStatus(RecordingGps.PermissionNeeded, {}, {})
         RecordingWarning(R.string.recording_error, {}, {})
     }

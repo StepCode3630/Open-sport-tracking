@@ -54,7 +54,7 @@ See the [map styles](../README.md#choose-a-map-style) and [GPX guide](../README.
 
 ## Implemented animations
 
-- **GPS banner:** on the map and during recording, reveal the banner smoothly, transition from dark blue to gold with a checkmark when a fix arrives, then collapse it after the existing four-second confirmation. The departure panel keeps its own GPS status visible.
+- **GPS banner:** on the map, before departure and during recording, reveal the banner smoothly, transition from dark blue to gold with a checkmark when a fix arrives, then collapse it after the four-second confirmation. The departure panel shows accuracy and any location action required.
 - **recording controls:** briefly transition the controls and statistics between start, pause, and resume states. After finishing, close the panel before opening the workout. Keep actions responsive during transitions.
 - **completed workout:** frame the route on the map and reveal its gold line from start to finish when the workout opens. Keep the statistics immediately accessible.
 - **map search and location:** move the camera smoothly to a selected place or GPS position and briefly mark the destination. A map gesture interrupts the movement.

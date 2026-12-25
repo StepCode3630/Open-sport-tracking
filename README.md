@@ -97,6 +97,10 @@ In **Sorties**, open the same menu and select **Statistiques par sport**. Choose
 
 The **+** button in **Itinéraires** saves a GPX for following. Tap the saved route to open it in **Carte** and select **Suivre le parcours**. Only **+** in **Sorties** imports the file as a completed workout.
 
+### Locate yourself on the map
+
+With precise location access enabled, **Carte** requests a live GPS fix when opened. On the initial view it can frame Android’s last known GPS position while waiting. A subdued marker shows the age of a position less than 15 minutes old. Moving the map cancels automatic centering. Tap the location button to center again.
+
 ### Choose a map style
 
 In **Carte**, open **Style de carte** to choose Standard, Sport, Vélo, Randonnée or Minimaliste. The previews work offline. Randonnée uses [Mapterhorn](https://mapterhorn.com/attribution) elevation tiles for hillshading. An offline preview does not guarantee terrain coverage for your route.

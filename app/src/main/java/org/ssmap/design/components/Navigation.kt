@@ -61,6 +61,7 @@ internal enum class AppTab(val label: Int, val icon: Int) {
 @Composable
 internal fun AppLayout(
     tab: AppTab, signal: Boolean?, opacity: () -> Float, select: (AppTab) -> Unit,
+    cachedMinutes: Int? = null,
     locked: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
@@ -69,7 +70,7 @@ internal fun AppLayout(
         modifier = if (locked) Modifier.clearAndSetSemantics {} else Modifier,
         contentWindowInsets = WindowInsets.safeDrawing,
         containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = { AppNavigation(tab, signal, select) },
+        bottomBar = { AppNavigation(tab, signal, cachedMinutes, select) },
     ) { insets ->
         Box(Modifier.fillMaxSize().then(if (mapTab) Modifier else Modifier.padding(insets))
             .graphicsLayer { alpha = opacity() }) {
@@ -80,7 +81,7 @@ internal fun AppLayout(
 }
 
 @Composable
-internal fun AppNavigation(tab: AppTab, signal: Boolean?, select: (AppTab) -> Unit) {
+internal fun AppNavigation(tab: AppTab, signal: Boolean?, cachedMinutes: Int? = null, select: (AppTab) -> Unit) {
     val targetBackdrop = when (signal) {
         true -> colorResource(R.color.sunflower_gold)
         false -> colorResource(R.color.prussian_blue)
@@ -106,7 +107,7 @@ internal fun AppNavigation(tab: AppTab, signal: Boolean?, select: (AppTab) -> Un
                 androidx.compose.animation.AnimatedVisibility(visible = signal != null,
                     enter = expandVertically(tween(220)) + fadeIn(tween(150)),
                     exit = shrinkVertically(tween(180)) + fadeOut(tween(120))) {
-                    GpsSignalBanner(signal ?: lastSignal)
+                    GpsSignalBanner(signal ?: lastSignal, cachedMinutes)
                 }
             }
             NavigationBar(

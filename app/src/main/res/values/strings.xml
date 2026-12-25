@@ -324,4 +324,6 @@
     <string name="appearance_system">Système</string>
     <string name="appearance_light">Clair</string>
     <string name="appearance_dark">Sombre</string>
+    <string name="map_last_position_now">Dernière position · moins de 1 min</string>
+    <string name="map_last_position_minutes">Dernière position · il y a %1$d min</string>
 </resources>

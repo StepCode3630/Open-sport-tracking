@@ -90,6 +90,7 @@ internal fun TrackerScreen(
     onFinish: () -> Unit,
     onDismissError: () -> Unit,
     onOpenSettings: (Int) -> Unit,
+    mapCachedMinutes: Int?,
     mapGpsSignalFound: Boolean?,
     mapContent: @Composable (PaddingValues) -> Unit,
     itineraries: Flow<List<ItinerarySummary>>,
@@ -200,7 +201,7 @@ internal fun TrackerScreen(
             AppTab.RECORD -> recordBanner
             AppTab.PROFILE -> null
         }
-        AppLayout(tab, signal, { tabOpacity.value }, locked = locked, select = { item ->
+        AppLayout(tab, signal, { tabOpacity.value }, locked = locked, cachedMinutes = mapCachedMinutes.takeIf { tab == AppTab.MAP }, select = { item ->
             if (tab == item && item == AppTab.PROFILE) selectedId = null
             tab = item
         }) { insets ->

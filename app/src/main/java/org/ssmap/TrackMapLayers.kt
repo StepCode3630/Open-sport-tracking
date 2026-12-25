@@ -81,7 +81,11 @@ private fun Style.drawLines(id: String, segments: List<List<Point>>) {
     else source.setGeoJson(MultiLineString.fromLngLats(segments))
 }
 
-internal fun Style.drawPosition(position: Point?) {
+internal fun Style.drawPosition(position: Point?, provisional: Boolean = false) {
+    for (id in listOf("current-position", "current-position-outline")) {
+        getLayerAs<CircleLayer>(id)?.setProperties(org.maplibre.android.style.layers.PropertyFactory.circleOpacity(
+            if (provisional) 0.5f else 1f))
+    }
     val source = getSourceAs<GeoJsonSource>("gps-position") ?: return
     if (position == null) source.setGeoJson(FeatureCollection.fromFeatures(emptyArray()))
     else source.setGeoJson(position)

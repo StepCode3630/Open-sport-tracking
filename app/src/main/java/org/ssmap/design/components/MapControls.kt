@@ -94,7 +94,7 @@ internal fun MapIconButton(
 }
 
 @Composable
-internal fun GpsSignalBanner(found: Boolean) {
+internal fun GpsSignalBanner(found: Boolean, cachedMinutes: Int? = null) {
     val foreground = colorResource(if (found) R.color.prussian_blue else R.color.platinum)
     Row(
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
@@ -107,7 +107,9 @@ internal fun GpsSignalBanner(found: Boolean) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.gap), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(if (signalFound) R.drawable.ic_check else R.drawable.ic_locate),
                     null, Modifier.size(18.dp), tint = foreground)
-                Text(stringResource(if (signalFound) R.string.gps_signal_found else R.string.waiting_for_gps),
+                Text(if (!signalFound && cachedMinutes != null) stringResource(
+                    if (cachedMinutes == 0) R.string.map_last_position_now else R.string.map_last_position_minutes, cachedMinutes)
+                    else stringResource(if (signalFound) R.string.gps_signal_found else R.string.waiting_for_gps),
                     color = foreground, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
             }
         }

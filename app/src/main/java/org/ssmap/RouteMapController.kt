@@ -14,6 +14,7 @@ import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.os.Looper
 import android.provider.Settings
 import android.util.Xml
@@ -91,6 +92,10 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     private var removal: Job? = null
     private var gpxExpanded by mutableStateOf(true)
     private var position: Location? = null
+    private var cachedPosition: Location? = null
+    private var frameCachedPosition = false
+    var cachedMinutes by mutableStateOf<Int?>(null)
+        private set
     private var trackingRequested = false
     private var memoryLocation = false
     private var focus by mutableStateOf(MapFocus.FREE)
@@ -179,6 +184,11 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                 override fun onStart(owner: LifecycleOwner) = view.onStart()
                 override fun onResume(owner: LifecycleOwner) {
                     view.onResume()
+                    if (!trackingRequested && hasLocationPermission() &&
+                        locations.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                        trackingRequested = true
+                        centerOnFix = camera == null
+                    }
                     if (trackingRequested || memoryLocation) startLocating()
                 }
 
@@ -423,11 +433,12 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
         style.addItineraryPins(activity)
         mapReady = true
         updateRoute()
-        position?.let(::updatePosition)
+        if (position == null) showCachedPosition() else position?.let(::updatePosition)
     }
 
     private fun frameItinerary(padding: IntArray) {
         if (areaMode != null || planner.segments.isEmpty() || focus == MapFocus.FOLLOW) return
+        centerOnFix = false
         val bounds = trackBounds(planner.segments)
         if (bounds.latitudeSpan == 0.0 && bounds.longitudeSpan == 0.0) showBounds(bounds)
         else map?.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, padding[0], padding[1], padding[2], padding[3]))
@@ -631,6 +642,22 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     private fun startLocating() {
         if (!hasLocationPermission() || !locations.isProviderEnabled(LocationManager.GPS_PROVIDER)) return releaseCamera()
         try {
+            if (position == null) {
+                cachedPosition = locations.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                frameCachedPosition = centerOnFix
+                staleFix?.cancel()
+                cachedPosition?.let { cached ->
+                    staleFix = activity.lifecycleScope.launch {
+                        while (true) {
+                            val age = (SystemClock.elapsedRealtimeNanos() - cached.elapsedRealtimeNanos) / 1_000_000
+                            cachedMinutes = cachedMapMinutes(age)
+                            showCachedPosition()
+                            if (cachedMinutes == null) break
+                            delay(60_000L - age % 60_000L)
+                        }
+                    }
+                }
+            }
             locations.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1_000L, 0f, this, Looper.getMainLooper())
             if (message == R.string.location_disabled || message == R.string.location_required) message = null
             gpsSignalFound = false
@@ -644,14 +671,30 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     private fun hasLocationPermission() =
         activity.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+    private fun showCachedPosition() {
+        val cached = cachedPosition ?: return
+        val ready = map?.takeIf { mapReady } ?: return
+        if (frameCachedPosition && centerOnFix) {
+            ready.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(cached.latitude, cached.longitude),
+                maxOf(15.0, ready.cameraPosition.zoom)))
+            frameCachedPosition = false
+        }
+        ready.style?.drawPosition(Point.fromLngLat(cached.longitude, cached.latitude).takeIf { cachedMinutes != null },
+            provisional = true)
+    }
+
     override fun onLocationChanged(location: Location) {
+        val remaining = recordingFixValidityMillis(location.elapsedRealtimeNanos / 1_000_000L, SystemClock.elapsedRealtime())
+        if (remaining == 0L) return
+        cachedPosition = null
+        cachedMinutes = null
         position = location
         planner.position = Point.fromLngLat(location.longitude, location.latitude)
         gpsSignalFound = true
         updatePosition(location)
         staleFix?.cancel()
         staleFix = activity.lifecycleScope.launch {
-            delay(15_000)
+            delay(remaining)
             clearPosition(false)
         }
     }
@@ -659,6 +702,8 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     private fun clearPosition(signal: Boolean?) {
         staleFix?.cancel()
         gpsSignalFound = signal
+        cachedPosition = null
+        cachedMinutes = null
         position = null
         planner.position = null
         map?.style?.drawPosition(null)
@@ -684,9 +729,15 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
         if (centerOnFix) {
             centerOnFix = false
             val target = CameraUpdateFactory.newLatLngZoom(point, maxOf(15.0, ready.cameraPosition.zoom))
-            if (ValueAnimator.areAnimatorsEnabled()) ready.animateCamera(target, 700) else ready.moveCamera(target)
+            val current = ready.cameraPosition
+            if (current.zoom < 15 || (current.target?.distanceTo(point) ?: Double.MAX_VALUE) > 10) {
+                if (ValueAnimator.areAnimatorsEnabled()) ready.animateCamera(target, 700) else ready.moveCamera(target)
+            }
         } else if (focus == MapFocus.FOLLOW) {
             ready.moveCamera(CameraUpdateFactory.newLatLng(point))
         }
     }
 }
+
+internal fun cachedMapMinutes(ageMillis: Long): Int? =
+    if (ageMillis in 0L until 15 * 60_000L) (ageMillis / 60_000L).toInt() else null

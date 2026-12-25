@@ -91,6 +91,17 @@ The [execution plan](replay-plan.md) and [handoff](../PROGRESS.md) track the app
 - Optional privacy radii of 200, 500 or 1,000 m around both endpoints exclude every passage through either zone. Recalculate statistics, exclude all memories and keep the underlying basemap. Default off.
 - Keep rendering in the foreground. The user deferred background rendering to a separate feasibility study after the Samsung test stalled. The user stopped long device tests. Manual duration, audio, personal video clips and capture during recording remain outside this scope.
 
+## Recording panel backlog
+
+These potential enhancements are pending prioritization. See the [current editor](../README.md#set-up-a-recording) for shipped controls.
+
+- [ ] Preview outdoor mode independently of the active appearance setting.
+- [ ] Choose the initial panel height per sport.
+- [ ] Reorder additional metrics in the expanded panel and toggle their visibility.
+- [ ] Offer alternative layouts with configurable reading counts. Evaluate a single large value, a balanced four-value grid and a five-value layout alongside the current three-value panel.
+- [ ] Copy a layout from another sport while adapting speed and pace units.
+- [ ] Save and switch between named configurations per sport, such as training, leisure and racing.
+
 ## Survey evidence and hypotheses
 
 The [survey](forms/FormsAnswers.csv) has four responses from frequent cyclists. Three use iPhones and one uses Android. All four selected following a prepared route offline, three selected viewing a downloaded map, and two selected offline destination search and recalculation. Two included 3D replay among their top three. Two preferred sharing an image with statistics and one preferred GPX.

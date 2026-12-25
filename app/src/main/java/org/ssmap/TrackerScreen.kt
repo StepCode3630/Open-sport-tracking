@@ -81,7 +81,7 @@ internal fun TrackerScreen(
     initialFavorites: Set<Sport>,
     onFavoritesChanged: (Set<Sport>) -> Unit,
     initialRecordingMetrics: Map<Sport, List<RecordingMetric>>,
-    onRecordingMetricsChanged: (Sport, List<RecordingMetric>) -> Unit,
+    onRecordingMetricsChanged: (Map<Sport, List<RecordingMetric>>) -> Unit,
     initialRecordingItinerary: String?,
     onRecordingItineraryChanged: (String?) -> Unit,
     database: WorkoutDatabase,
@@ -326,9 +326,13 @@ internal fun TrackerScreen(
                 routeKey, { showItineraryPicker = false }, ::chooseRoute)
         }
         if (tab == AppTab.RECORD) editMetricsFor?.let { editing ->
-            RecordingMetricPicker(editing, recordingMetrics.getValue(editing), dismiss = { editMetricsFor = null }) {
-                recordingMetrics = recordingMetrics + (editing to it)
-                onRecordingMetricsChanged(editing, it)
+            RecordingMetricPicker(editing, recordingMetrics, dismiss = { editMetricsFor = null }, map = { offset ->
+                val location = (departureGps as? RecordingGps.Ready)?.let { Point.fromLngLat(it.longitude, it.latitude) }
+                WorkoutMap(null, WorkoutTrack(emptyList(), location), false, location != null,
+                    bottomOverlay = offset, plannedSegments = route?.segments.orEmpty())
+            }) {
+                recordingMetrics = it
+                onRecordingMetricsChanged(it)
                 editMetricsFor = null
             }
         }
@@ -427,11 +431,7 @@ private fun CurrentWorkout(
     val activeMillis = if (live == null || live.autoPaused) workout.activeMillis else
         maxOf(workout.activeMillis, live.activeMillisBeforeSegment + (now - live.segmentStartedAt).coerceAtLeast(0))
 
-    val visibleMetrics = when (panelSize) {
-        RecordingPanelSize.COMPACT -> emptyList()
-        RecordingPanelSize.STANDARD -> metrics
-        RecordingPanelSize.EXPANDED -> metrics + (RecordingMetric.entries - metrics.toSet())
-    }.filterNot { paused && it == RecordingMetric.CURRENT }
+    val visibleMetrics = metrics.visibleMetrics(panelSize, paused)
     val needsGain = RecordingMetric.GAIN in visibleMetrics
     var trackReadFailed by remember(workout.id) { mutableStateOf(false) }
     val recordingTrack by remember(workout.id, needsGain, observeTrack) {

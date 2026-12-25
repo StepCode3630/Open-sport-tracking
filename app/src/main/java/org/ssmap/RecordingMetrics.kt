@@ -33,3 +33,10 @@ internal fun List<RecordingMetric>.selectMetric(slot: Int, metric: RecordingMetr
         if (previousSlot >= 0) set(previousSlot, this[slot])
         set(slot, metric)
     }
+
+internal fun List<RecordingMetric>.visibleMetrics(size: RecordingPanelSize, paused: Boolean = false) =
+    when (size) {
+        RecordingPanelSize.COMPACT -> emptyList()
+        RecordingPanelSize.STANDARD -> this
+        RecordingPanelSize.EXPANDED -> this + (RecordingMetric.entries - toSet())
+    }.filterNot { paused && it == RecordingMetric.CURRENT }

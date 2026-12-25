@@ -38,10 +38,15 @@ internal fun ActionLabel(icon: Int, label: Int) {
 
 @Composable
 internal fun Metric(label: Int, value: String, modifier: Modifier = Modifier,
-                    valueStyle: TextStyle = MaterialTheme.typography.headlineLarge) {
+                    valueStyle: TextStyle = MaterialTheme.typography.headlineLarge, editable: Boolean = false) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        Text(stringResource(label), style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            Text(stringResource(label), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (editable) Icon(painterResource(R.drawable.ic_edit), null, Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.primary)
+        }
         val unitSize = MaterialTheme.typography.bodyMedium.fontSize
         val reading = buildAnnotatedString {
             append(value)

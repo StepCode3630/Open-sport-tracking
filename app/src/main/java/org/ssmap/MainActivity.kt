@@ -80,8 +80,12 @@ class MainActivity : ComponentActivity() {
                 initialRecordingMetrics = Sport.entries.associateWith { sport ->
                     RecordingMetric.restore(sport, preferences.getString("recording-metrics-${sport.name}", null))
                 },
-                onRecordingMetricsChanged = { sport, metrics ->
-                    preferences.edit { putString("recording-metrics-${sport.name}", metrics.joinToString(",") { it.name }) }
+                onRecordingMetricsChanged = { configurations ->
+                    preferences.edit {
+                        configurations.forEach { (sport, metrics) ->
+                            putString("recording-metrics-${sport.name}", metrics.joinToString(",") { it.name })
+                        }
+                    }
                 },
                 initialRecordingItinerary = preferences.getString("recording-route-key", null)
                     ?: preferences.getLong(RECORDING_ITINERARY, 0L).takeIf { it > 0 }?.let { "route-$it" },

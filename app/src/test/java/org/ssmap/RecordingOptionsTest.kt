@@ -48,6 +48,16 @@ class RecordingOptionsTest {
     }
 
     @Test
+    fun previewAndRecordingShareTheSameOrderedMetrics() {
+        val selected = listOf(RecordingMetric.GAIN, RecordingMetric.CURRENT, RecordingMetric.TIME)
+        assertEquals(emptyList<RecordingMetric>(), selected.visibleMetrics(RecordingPanelSize.COMPACT))
+        assertEquals(selected, selected.visibleMetrics(RecordingPanelSize.STANDARD))
+        assertEquals(selected + listOf(RecordingMetric.DISTANCE, RecordingMetric.AVERAGE,
+            RecordingMetric.ALTITUDE, RecordingMetric.CLOCK), selected.visibleMetrics(RecordingPanelSize.EXPANDED))
+        assertEquals(selected - RecordingMetric.CURRENT, selected.visibleMetrics(RecordingPanelSize.STANDARD, paused = true))
+    }
+
+    @Test
     fun panelStepsBetweenAdjacentSizesAndStopsAtEitherEnd() {
         val compact = RecordingPanelSize.COMPACT
         val standard = RecordingPanelSize.STANDARD

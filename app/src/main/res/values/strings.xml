@@ -187,10 +187,11 @@
     <string name="recording_gps_disabled">GPS désactivé</string>
     <string name="recording_allow_location">Autoriser</string>
     <string name="recording_metrics">Personnaliser les statistiques</string>
-    <string name="recording_metrics_title">Statistiques · %1$s</string>
-    <string name="recording_metric_primary">Statistique principale</string>
-    <string name="recording_metric_secondary">Deuxième statistique</string>
-    <string name="recording_metric_third">Troisième statistique</string>
+    <string name="metrics_preview">Aperçu</string>
+    <string name="metrics_replace">Remplacer %1$s</string>
+    <string name="metrics_reset">Rétablir les valeurs par défaut</string>
+    <string name="metrics_undo">Annuler la dernière modification</string>
+    <string name="metrics_hint">Touchez une valeur pour la modifier ou maintenez-la pour la déplacer.</string>
     <string name="recording_clock">Heure</string>
     <string name="recording_panel_expand">Agrandir le panneau</string>
     <string name="recording_panel_collapse">Réduire le panneau</string>

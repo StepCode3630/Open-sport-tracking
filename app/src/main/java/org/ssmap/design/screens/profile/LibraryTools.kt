@@ -49,7 +49,7 @@ internal fun LibraryTools(
     display: LibraryOptions,
     query: LibraryQuery,
     update: (LibraryQuery) -> Unit,
-    onImport: () -> Unit,
+    onImport: (() -> Unit)?,
 ) {
     val workouts = section == ProfileSection.WORKOUTS
     var searching by rememberSaveable { mutableStateOf(query.text.isNotEmpty()) }
@@ -104,7 +104,7 @@ internal fun LibraryTools(
                 Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.library_filters))
             }
             DisplayMenu(section, display)
-            FilledIconButton(onClick = onImport) {
+            if (onImport != null) FilledIconButton(onClick = onImport) {
                 Icon(painterResource(R.drawable.ic_add), stringResource(if (workouts) R.string.gpx_import else R.string.library_import_route))
             }
         }

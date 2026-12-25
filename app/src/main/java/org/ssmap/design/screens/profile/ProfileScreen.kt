@@ -112,14 +112,14 @@ internal fun ProfileBackTitle(@StringRes label: Int, back: () -> Unit) {
 }
 
 @Composable
-private fun ProfileTabs(tabs: List<ProfileSection>, currentPage: Int, onSelect: (Int) -> Unit) {
+internal fun ProfileTabs(tabs: List<ProfileSection>, currentPage: Int, suggestions: Boolean = false, onSelect: (Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()
         .background(colors.surfaceContainer, CircleShape).padding(Spacing.small).selectableGroup(),
         verticalAlignment = Alignment.CenterVertically) {
         tabs.forEachIndexed { index, tab ->
             val selected = index == currentPage
-            val label = stringResource(tab.label)
+            val label = stringResource(if (suggestions && tab == ProfileSection.FAVORITES) R.string.route_suggestions else tab.label)
             val tabModifier = when {
                 selected -> Modifier.weight(2f).background(colors.primaryContainer, CircleShape)
                 LocalDensity.current.fontScale > 1.2f -> Modifier.size(48.dp)

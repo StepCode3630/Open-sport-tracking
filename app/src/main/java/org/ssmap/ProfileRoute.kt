@@ -86,25 +86,7 @@ internal fun ProfileScreen(
         }
     }
 
-    val openRoute = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
-            busy = true
-            try {
-                val route = withContext(Dispatchers.IO) {
-                    val bytes = context.contentResolver.openInputStream(uri)?.use(::readGpxBytes) ?: throw IOException()
-                    PreparedGpx.fromTrack(context.gpxName(uri), parseGpx(bytes.inputStream(), Xml.newPullParser())).itinerary
-                }
-                database.itineraries().insert(route)
-                Toast.makeText(context, R.string.library_route_saved, Toast.LENGTH_SHORT).show()
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                Toast.makeText(context, R.string.gpx_import_error, Toast.LENGTH_LONG).show()
-            } finally {
-                busy = false
-            }
-        }
-    }
+    val openRoute = rememberRouteImport(database) { busy = it }
     if (busy && action == null) ImportProgressDialog()
 
     fun submit(work: suspend () -> Boolean) {
@@ -174,7 +156,7 @@ internal fun ProfileScreen(
                     return@SaveableStateProvider
                 }
                 ProfileLibrary(section, saved, routes, database, display, maps, onImport = {
-                    if (section == ProfileSection.ROUTES) openRoute.launch(arrayOf("*/*"))
+                    if (section == ProfileSection.ROUTES) openRoute()
                     else openGpx.launch(arrayOf("*/*"))
                 }, onOpen = { item ->
                     when (item) {
@@ -242,4 +224,30 @@ internal fun ProfileScreen(
             }
         }
     }
+}
+
+@Composable
+internal fun rememberRouteImport(database: WorkoutDatabase, setBusy: (Boolean) -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val openRoute = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            setBusy(true)
+            try {
+                val route = withContext(Dispatchers.IO) {
+                    val bytes = context.contentResolver.openInputStream(uri)?.use(::readGpxBytes) ?: throw IOException()
+                    PreparedGpx.fromTrack(context.gpxName(uri), parseGpx(bytes.inputStream(), Xml.newPullParser())).itinerary
+                }
+                database.itineraries().insert(route)
+                Toast.makeText(context, R.string.library_route_saved, Toast.LENGTH_SHORT).show()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                Toast.makeText(context, R.string.gpx_import_error, Toast.LENGTH_LONG).show()
+            } finally {
+                setBusy(false)
+            }
+        }
+    }
+    return { openRoute.launch(arrayOf("*/*")) }
 }

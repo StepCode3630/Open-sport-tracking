@@ -27,8 +27,9 @@ private val monthFormat = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.FRENCH
 @Composable
 internal fun ActivityList(
     section: ProfileSection, query: LibraryQuery, update: (LibraryQuery) -> Unit, display: LibraryOptions,
-    onImport: () -> Unit, dated: List<Workout>, undated: List<Workout>, months: Map<YearMonth, List<Workout>>,
-    itineraries: List<ItinerarySummary>, failed: Boolean, loading: Boolean, entry: @Composable (LibraryItem) -> Unit,
+    onImport: (() -> Unit)?, dated: List<Workout>, undated: List<Workout>, months: Map<YearMonth, List<Workout>>,
+    itineraries: List<ItinerarySummary>, failed: Boolean, loading: Boolean,
+    suggestions: List<LibraryItem>? = null, entry: @Composable (LibraryItem) -> Unit,
 ) {
     val favorites = section == ProfileSection.FAVORITES
     val showWorkouts = section != ProfileSection.ROUTES
@@ -37,6 +38,10 @@ internal fun ActivityList(
         if (!favorites) item { LibraryTools(section, display, query, update, onImport) }
         if (failed) item { Text(stringResource(R.string.recording_error)) }
         else if (loading) item { Text(stringResource(R.string.loading)) }
+        else if (suggestions != null) {
+            if (suggestions.isEmpty()) item { Text(stringResource(R.string.no_route_suggestions)) }
+            items(suggestions, key = { it.key }) { entry(it) }
+        }
         else if (dated.isEmpty() && undated.isEmpty() && itineraries.isEmpty()) {
             item {
                 Column(Modifier.padding(vertical = 16.dp)) {
@@ -53,6 +58,7 @@ internal fun ActivityList(
                 }
             }
         }
+        if (suggestions != null) return@LazyColumn
         if (favorites && (dated.isNotEmpty() || undated.isNotEmpty())) item { Heading(stringResource(R.string.history), true) }
         if (months.isEmpty()) items(dated, key = { it.key }) { entry(it) }
         else months.forEach { (month, workouts) ->

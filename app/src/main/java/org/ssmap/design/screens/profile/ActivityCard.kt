@@ -48,8 +48,8 @@ import org.ssmap.design.theme.Spacing
 
 @Composable
 internal fun LibraryCard(item: LibraryItem, mode: LibraryMode, showMap: Boolean,
-    metrics: List<SummaryMetric>, preview: LibraryPreview?, onOpen: () -> Unit, onEdit: () -> Unit,
-    onExpand: () -> Unit, onFavorite: () -> Unit, map: @Composable () -> Unit) {
+    metrics: List<SummaryMetric>, preview: LibraryPreview?, onOpen: () -> Unit, onEdit: (() -> Unit)?,
+    onExpand: () -> Unit, onFavorite: () -> Unit, departureMeters: Double? = null, chosen: Boolean = false, map: @Composable () -> Unit) {
     val title = item.title(LocalContext.current)
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(colors.surfaceContainerLow)
@@ -78,7 +78,8 @@ internal fun LibraryCard(item: LibraryItem, mode: LibraryMode, showMap: Boolean,
                 }
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
-            IconButton(onClick = onEdit) {
+            if (chosen) Icon(painterResource(R.drawable.ic_check), stringResource(R.string.recording_selected_itinerary))
+            if (onEdit != null) IconButton(onClick = onEdit) {
                 Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.library_edit_item, title))
             }
             IconToggleButton(checked = item.favorite, onCheckedChange = { onFavorite() }) {
@@ -99,12 +100,14 @@ internal fun LibraryCard(item: LibraryItem, mode: LibraryMode, showMap: Boolean,
             maxLines = if (showMap) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         SummaryValues(item, metrics, preview, compact = !showMap)
+        if (departureMeters != null) Text(departureDistance(departureMeters),
+            Modifier.padding(start = 14.dp, bottom = 10.dp), style = MaterialTheme.typography.bodyMedium)
         if (showMap) map()
     }
 }
 
 @Composable
-private fun SummaryValues(item: LibraryItem, metrics: List<SummaryMetric>, preview: LibraryPreview?, compact: Boolean) {
+internal fun SummaryValues(item: LibraryItem, metrics: List<SummaryMetric>, preview: LibraryPreview?, compact: Boolean) {
     val workout = item as? Workout
     val running = workout?.sport == Sport.RUNNING
     val alignColumns = !compact && LocalDensity.current.fontScale <= 1.15f

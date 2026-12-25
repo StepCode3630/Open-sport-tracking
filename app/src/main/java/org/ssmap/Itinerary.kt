@@ -64,6 +64,9 @@ internal interface ItineraryDao {
     @Query("SELECT id, departure, arrival, profile, distanceMeters, name, description, favorite FROM SavedItinerary ORDER BY id DESC")
     fun observeList(): Flow<List<ItinerarySummary>>
 
+    @Query("SELECT id, substr(geometry, 1, 512) AS prefix FROM SavedItinerary")
+    suspend fun routePrefixes(): List<RoutePrefix>
+
     @Query("SELECT * FROM SavedItinerary WHERE id = :id")
     suspend fun find(id: Long): SavedItinerary?
 

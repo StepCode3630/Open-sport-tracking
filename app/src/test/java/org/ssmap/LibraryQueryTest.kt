@@ -61,4 +61,21 @@ class LibraryQueryTest {
         assertEquals(listOf(walk, route), routes(LibraryQuery(sort = LibrarySort.DISTANCE)))
         assertEquals(listOf(route, walk), routes(LibraryQuery(sort = LibrarySort.DISTANCE, ascending = true)))
     }
+
+    @Test fun suggestionsPrioritizeNearbyFavoritesAndPreserveDistinctSources() {
+        val recent = run.copy(id = 4, favorite = false)
+        val items = listOf(recent, run, ride, walk, route, route)
+        val distances = mapOf(run.key to 5001.0, walk.key to 100.0, route.key to 5000.0)
+        assertEquals(listOf(route, walk, run, recent), suggestions(items, Sport.RUNNING, distances))
+        assertEquals(listOf(run, route, recent, walk), suggestions(items, Sport.RUNNING, emptyMap()))
+        assertEquals(listOf(route, ride), suggestions(items, Sport.CYCLING, distances))
+        assertEquals(10, suggestions((1L..20L).map { run.copy(id = it) }, Sport.RUNNING, emptyMap()).size)
+    }
+
+    @Test fun readRouteStartsFromStoredGeometryPrefixes() {
+        for (coordinates in listOf("[[6.6,46.5],", "[[[6.6,46.5,540],")) {
+            assertEquals(RouteStart(1, 46.5, 6.6), RoutePrefix(1, """{"coordinates":$coordinates""").start())
+        }
+        assertEquals(null, RoutePrefix(2, "{}").start())
+    }
 }

@@ -52,6 +52,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
+import org.ssmap.design.screens.profile.SummaryValues
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -59,7 +61,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -183,14 +184,37 @@ internal fun StartControls(sport: Sport, onOpenPicker: () -> Unit, onStart: (Spo
 
 @Composable
 internal fun RecordingSetup(
-    itinerary: String?, sport: Sport, metrics: List<RecordingMetric>, chooseItinerary: () -> Unit, editMetrics: () -> Unit,
+    route: RecordingRoute?, sport: Sport, metrics: List<RecordingMetric>, chooseItinerary: () -> Unit, editMetrics: () -> Unit,
+    meters: Double? = null, clear: () -> Unit = {}, frame: () -> Unit = {},
 ) {
     Column {
-        TextButton(onClick = chooseItinerary, modifier = Modifier.heightIn(min = 48.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalAlignment = Alignment.CenterVertically) {
+        if (route == null) {
+            TextButton(onClick = chooseItinerary, modifier = Modifier.heightIn(min = 48.dp)) {
                 Icon(painterResource(R.drawable.ic_track), null, Modifier.size(20.dp))
-                Text(itinerary?.let { stringResource(R.string.recording_itinerary_selected, it) }
-                    ?: stringResource(R.string.recording_choose_itinerary), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.recording_choose_itinerary), Modifier.padding(start = Spacing.small))
+            }
+        } else Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            val item = route.item
+            Column {
+                Row(Modifier.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val title = if (item is Workout && item.name.isBlank()) {
+                        val detail = if (item.activityTimeMillis == null) stringResource(R.string.gpx_source)
+                            else workoutDateLabel(item)
+                        stringResource(R.string.recording_status, stringResource(item.sport.label), detail)
+                    } else item.title(LocalContext.current)
+                    Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    IconButton(onClick = clear) {
+                        Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.gpx_remove))
+                    }
+                }
+                val metricsToShow = listOf(SummaryMetric.DISTANCE, SummaryMetric.GAIN, SummaryMetric.LOSS)
+                SummaryValues(item, item.summary(metricsToShow, route.preview, false), route.preview, true)
+                if (meters != null) Text(departureDistance(meters), Modifier.padding(start = 14.dp),
+                    style = MaterialTheme.typography.bodyMedium)
+                Row(Modifier.fillMaxWidth()) {
+                    TextButton(onClick = frame, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.route_show)) }
+                    TextButton(onClick = chooseItinerary, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.route_change)) }
+                }
             }
         }
         TextButton(onClick = editMetrics, modifier = Modifier.heightIn(min = 48.dp)) {

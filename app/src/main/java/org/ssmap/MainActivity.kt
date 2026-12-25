@@ -83,11 +83,15 @@ class MainActivity : ComponentActivity() {
                 onRecordingMetricsChanged = { sport, metrics ->
                     preferences.edit { putString("recording-metrics-${sport.name}", metrics.joinToString(",") { it.name }) }
                 },
-                initialRecordingItinerary = preferences.getLong(RECORDING_ITINERARY, 0L).takeIf { it > 0 },
+                initialRecordingItinerary = preferences.getString("recording-route-key", null)
+                    ?: preferences.getLong(RECORDING_ITINERARY, 0L).takeIf { it > 0 }?.let { "route-$it" },
                 onRecordingItineraryChanged = { id ->
-                    preferences.edit { if (id == null) remove(RECORDING_ITINERARY) else putLong(RECORDING_ITINERARY, id) }
+                    preferences.edit {
+                        remove(RECORDING_ITINERARY)
+                        putString("recording-route-key", id)
+                    }
                 },
-                findItinerary = app.database.itineraries()::find,
+                database = app.database,
                 onStart = { sport ->
                     requestRecording(serviceIntent(RecordingService.START).putExtra(RecordingService.SPORT, sport.name))
                 },

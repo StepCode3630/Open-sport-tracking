@@ -12,11 +12,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -56,7 +58,9 @@ import org.ssmap.design.screens.recording.AutoPauseOption
 import org.ssmap.design.screens.recording.CurrentWorkoutContent
 import org.ssmap.design.screens.recording.DepartureHeader
 import org.ssmap.design.screens.recording.FavoriteSports
-import org.ssmap.design.screens.recording.RecordingItineraryPicker
+import org.ssmap.design.screens.recording.RoutePicker
+import org.ssmap.design.screens.recording.routeTabs
+import org.ssmap.design.screens.profile.ImportProgressDialog
 import org.ssmap.design.screens.recording.RecordingMap
 import org.ssmap.design.components.MapSettingsDialog
 import org.ssmap.design.screens.recording.RecordingMetricPicker
@@ -78,9 +82,9 @@ internal fun TrackerScreen(
     onFavoritesChanged: (Set<Sport>) -> Unit,
     initialRecordingMetrics: Map<Sport, List<RecordingMetric>>,
     onRecordingMetricsChanged: (Sport, List<RecordingMetric>) -> Unit,
-    initialRecordingItinerary: Long?,
-    onRecordingItineraryChanged: (Long?) -> Unit,
-    findItinerary: suspend (Long) -> SavedItinerary?,
+    initialRecordingItinerary: String?,
+    onRecordingItineraryChanged: (String?) -> Unit,
+    database: WorkoutDatabase,
     onStart: (Sport) -> Unit,
     initialAutoPause: Map<Sport, Boolean>,
     onAutoPauseChanged: (Sport, Boolean) -> Unit,
@@ -121,7 +125,7 @@ internal fun TrackerScreen(
     var showItineraryPicker by rememberSaveable { mutableStateOf(false) }
     var editMetricsFor by rememberSaveable { mutableStateOf<Sport?>(null) }
     var recordingMetrics by remember { mutableStateOf(initialRecordingMetrics) }
-    var itineraryId by rememberSaveable { mutableStateOf(initialRecordingItinerary) }
+    var routeKey by rememberSaveable { mutableStateOf(initialRecordingItinerary) }
     var panelSize by rememberSaveable { mutableStateOf(RecordingPanelSize.STANDARD) }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
     var finishingId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -153,15 +157,22 @@ internal fun TrackerScreen(
         derivedStateOf { lastFix != null && now.value - lastFix < RECORDING_FIX_VALIDITY_MILLIS }
     }
     val mapBanner = visibleGpsSignal(mapGpsSignalFound)
-    val routeRead by key(itineraryId) {
+    var frameRequest by remember { mutableIntStateOf(0) }
+    fun chooseRoute(item: LibraryItem?) {
+        routeKey = item?.key
+        onRecordingItineraryChanged(routeKey)
+        showItineraryPicker = false
+        frameRequest++
+    }
+    val routeRead by key(routeKey, tab == AppTab.RECORD) {
         produceState<Result<RecordingRoute>?>(null) {
-            val id = itineraryId ?: return@produceState
+            if (tab != AppTab.RECORD) return@produceState
+            val selectedKey = routeKey ?: return@produceState
             value = withContext(Dispatchers.Default) {
                 try {
-                    val route = checkNotNull(findItinerary(id))
-                    val segments = route.routeSegments().filter { it.size >= 2 }
-                    check(segments.isNotEmpty())
-                    Result.success(RecordingRoute(route, segments))
+                    val route = database.recordingRoute(selectedKey)
+                    check(route.segments.any { it.size >= 2 })
+                    Result.success(route)
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: RuntimeException) {
@@ -227,16 +238,13 @@ internal fun TrackerScreen(
                         if (open == null) {
                             val canStart = saved != null && saved?.readFailed != true
                             val position = (departureGps as? RecordingGps.Ready)?.let { Point.fromLngLat(it.longitude, it.latitude) }
-                            val itineraryTitle = route?.itinerary?.let { itinerary ->
-                                itinerary.name.ifBlank {
-                                    if (itinerary.profile == ItineraryProfile.GPX) itinerary.departure
-                                    else stringResource(R.string.itinerary_between, itinerary.departure, itinerary.arrival)
-                                }
-                            }
+                            val start = route?.segments?.firstOrNull { it.size >= 2 }?.first()
+                            val meters = if (position != null && start != null) routeDistance(position.latitude(),
+                                position.longitude(), start.latitude(), start.longitude()) else null
                             val failedRoute = routeRead?.isFailure == true
                             RecordingMap(insets, map = { offset ->
                                 WorkoutMap(null, WorkoutTrack(emptyList(), position), false, position != null,
-                                    mapInsets = insets, bottomOverlay = offset, plannedSegments = route?.segments.orEmpty(),
+                                    mapInsets = insets, bottomOverlay = offset, plannedSegments = route?.segments.orEmpty(), frameRequest = frameRequest,
                                     onMapSettings = { showMapSettings = true })
                             }, header = {
                                 DepartureHeader(departureGps.takeUnless {
@@ -247,12 +255,15 @@ internal fun TrackerScreen(
                                 {
                                     showWarning()
                                     if (failedRoute) RecordingWarning(R.string.itinerary_open_error, dismiss = {
-                                        itineraryId = null
-                                        onRecordingItineraryChanged(null)
+                                        chooseRoute(null)
                                     }, openSettings = {})
                                     if (departureExpanded) {
-                                        RecordingSetup(itineraryTitle, sport, recordingMetrics.getValue(sport),
-                                            { showItineraryPicker = true }, { editMetricsFor = sport })
+                                        RecordingSetup(route, sport, recordingMetrics.getValue(sport),
+                                            { showItineraryPicker = true }, { editMetricsFor = sport },
+                                            meters, { chooseRoute(null) }, {
+                                                departureExpanded = false
+                                                frameRequest++
+                                            })
                                         AutoPauseOption(sport, autoPause.getValue(sport)) {
                                             autoPause = autoPause + (sport to it)
                                             onAutoPauseChanged(sport, it)
@@ -311,14 +322,8 @@ internal fun TrackerScreen(
             })
         }
         if (tab == AppTab.RECORD && showItineraryPicker && saved?.open == null) {
-            var failed by remember { mutableStateOf(false) }
-            val routes by remember(itineraries) { itineraries.catch { failed = true } }
-                .collectAsStateWithLifecycle(initialValue = null)
-            RecordingItineraryPicker(routes, failed, itineraryId, dismiss = { showItineraryPicker = false }) { id ->
-                itineraryId = id
-                onRecordingItineraryChanged(id)
-                showItineraryPicker = false
-            }
+            RecordingLibrary(database, saved, itineraries, sport, departureGps as? RecordingGps.Ready,
+                routeKey, { showItineraryPicker = false }, ::chooseRoute)
         }
         if (tab == AppTab.RECORD) editMetricsFor?.let { editing ->
             RecordingMetricPicker(editing, recordingMetrics.getValue(editing), dismiss = { editMetricsFor = null }) {
@@ -342,7 +347,51 @@ private fun visibleGpsSignal(found: Boolean?): Boolean? {
     return found.takeUnless { it == true && !showConfirmation }
 }
 
-private data class RecordingRoute(val itinerary: SavedItinerary, val segments: List<List<Point>>)
+@Composable
+private fun RecordingLibrary(database: WorkoutDatabase, saved: SavedWorkouts?, itineraries: Flow<List<ItinerarySummary>>,
+                             sport: Sport, gps: RecordingGps.Ready?, selected: String?, back: () -> Unit,
+                             choose: (LibraryItem?) -> Unit) {
+    val context = LocalContext.current
+    val display = remember { LibraryDisplay(context.getSharedPreferences("profile", android.content.Context.MODE_PRIVATE)) }
+    val maps = remember { LibraryMaps() }
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    val pages = rememberSaveableStateHolder()
+    var failed by remember { mutableStateOf(false) }
+    val routes by remember(itineraries) { itineraries.catch { failed = true } }.collectAsStateWithLifecycle(null)
+    val starts by produceState<Map<String, RouteStart>?>(null, routes?.size, saved?.history?.size) {
+        if (routes == null || saved == null) return@produceState
+        try {
+            value = withContext(Dispatchers.Default) { database.routeStarts() }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: RuntimeException) {
+            failed = true
+        }
+    }
+    val distances = remember(starts, gps) {
+        if (gps == null) emptyMap() else starts.orEmpty().mapValues { it.value.distanceFrom(gps) }
+    }
+    val history = remember(saved, starts) { saved?.copy(history = saved.history.filter { it.key in starts.orEmpty() }) }
+    var importing by remember { mutableStateOf(false) }
+    val importRoute = rememberRouteImport(database) { importing = it }
+    RoutePicker(page, { page = it }, back, { choose(null) }) {
+        val section = routeTabs[page]
+        when {
+            failed || saved?.readFailed == true -> Text(stringResource(R.string.itinerary_open_error))
+            starts == null || history == null || routes == null -> Text(stringResource(R.string.loading))
+            else -> pages.SaveableStateProvider(section.name) {
+                val picks = remember(history, routes, distances, sport, section) {
+                    if (section == ProfileSection.FAVORITES) suggestions(history.history + routes.orEmpty(), sport, distances)
+                    else null
+                }
+                ProfileLibrary(section, history, routes, database, display, maps,
+                    onImport = importRoute.takeIf { section == ProfileSection.ROUTES }, onOpen = choose,
+                    distances = distances, selectedKey = selected, suggested = picks)
+            }
+        }
+        if (importing) ImportProgressDialog()
+    }
+}
 
 private data class RecordingTrack(val track: WorkoutTrack, val altitude: Double?, val gain: Double?)
 
@@ -442,6 +491,10 @@ internal fun WorkoutDetails(workout: Workout, observeTrack: (Long) -> Flow<List<
         MemoryGallery(workout, points) { gallery = false }
     }
 }
+
+@Composable
+internal fun departureDistance(meters: Double) = stringResource(R.string.route_start_distance,
+    if (meters < 1000) stringResource(R.string.route_meters, Math.round(meters)) else distance(meters))
 
 @Composable
 internal fun distance(meters: Double): String = stringResource(R.string.distance_value, decimal(meters / 1000, 2))

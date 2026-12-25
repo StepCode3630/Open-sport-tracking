@@ -40,13 +40,16 @@ internal fun ProfileLibrary(
     database: WorkoutDatabase,
     display: LibraryDisplay,
     maps: LibraryMaps,
-    onImport: () -> Unit,
+    onImport: (() -> Unit)?,
     onOpen: (LibraryItem) -> Unit,
+    distances: Map<String, Double>? = null,
+    selectedKey: String? = null,
+    suggested: List<LibraryItem>? = null,
 ) {
     val context = LocalContext.current
     val favorites = section == ProfileSection.FAVORITES
-    val showWorkouts = section != ProfileSection.ROUTES
-    val showRoutes = section != ProfileSection.WORKOUTS
+    val showWorkouts = section != ProfileSection.ROUTES && suggested == null
+    val showRoutes = section != ProfileSection.WORKOUTS && suggested == null
     var query by rememberSaveable { mutableStateOf(LibraryQuery(favorites = favorites)) }
     val zone = ZoneId.systemDefault()
     val (dated, undated) = remember(saved?.history, query, zone) {
@@ -103,7 +106,8 @@ internal fun ProfileLibrary(
             produceState<LibraryPreview?>(null, item.key) { value = database.preview(item, showMap) }.value
         } else null
         LibraryCard(item, mode, showMap, item.summary(selected, preview, showMap), preview,
-            onOpen = { onOpen(item) }, onEdit = { editing = item.key },
+            onOpen = { onOpen(item) }, onEdit = if (distances != null) null else ({ editing = item.key }),
+            departureMeters = distances?.get(item.key), chosen = selectedKey == item.key,
             onExpand = { expanded = if (showMap) null else item.key },
             onFavorite = {
                 write({
@@ -117,6 +121,6 @@ internal fun ProfileLibrary(
 
     val options = LibraryOptions(display.mode(showWorkouts), display.metrics, { display.select(section, it) }, display::save)
     ActivityList(section, query, { query = it }, options, onImport, dated, undated, months, itineraries,
-        failed = showWorkouts && saved?.readFailed == true,
+        suggestions = suggested, failed = showWorkouts && saved?.readFailed == true,
         loading = (showWorkouts && saved == null) || (showRoutes && routes == null)) { Entry(it) }
 }

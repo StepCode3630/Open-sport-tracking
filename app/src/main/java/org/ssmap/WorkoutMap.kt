@@ -54,6 +54,7 @@ internal fun WorkoutMap(
     analysis: Boolean = false,
     overlay: WorkoutOverlay? = null,
     plannedSegments: List<List<Point>> = emptyList(),
+    frameRequest: Int = 0,
     onMapSettings: (() -> Unit)? = null,
 ) {
     if (androidx.compose.ui.platform.LocalInspectionMode.current) {
@@ -101,7 +102,7 @@ internal fun WorkoutMap(
     var style by remember(mapView) { mutableStateOf<Style?>(null) }
     var follow by rememberSaveable(workoutId) { mutableStateOf(live) }
     var centered by remember(mapView) { mutableStateOf(false) }
-    var plannedFramed by remember(map, plannedBounds) { mutableStateOf(false) }
+    var plannedFramed by remember(map, plannedBounds, frameRequest) { mutableStateOf(false) }
 
     DisposableEffect(mapView, lifecycle) {
         val observer = object : DefaultLifecycleObserver {
@@ -165,9 +166,10 @@ internal fun WorkoutMap(
     if (overlay != null) TrackColors(style, overlay)
     LaunchedEffect(style, track.position, freshFix) { style?.drawPosition(track.position.takeIf { freshFix }) }
     val routeOverview = plannedBounds != null && (workoutId == null || location == null)
-    LaunchedEffect(map, plannedBounds, routeOverview, mapInsets, bottomOverlay) {
+    LaunchedEffect(map, plannedBounds, routeOverview, mapInsets, bottomOverlay, frameRequest, location != null) {
         val ready = map ?: return@LaunchedEffect
-        val bounds = plannedBounds ?: return@LaunchedEffect
+        val planned = plannedBounds ?: return@LaunchedEffect
+        val bounds = if (workoutId == null && location != null) planned.include(location) else planned
         if (!routeOverview || (plannedFramed && !follow)) return@LaunchedEffect
         withFrameNanos { }
         val framing = with(density) {

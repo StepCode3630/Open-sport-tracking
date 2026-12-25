@@ -110,6 +110,18 @@ internal interface WorkoutDao {
     @Insert
     suspend fun retain(records: List<RetainedRecord>)
 
+    @Query("""SELECT p.workoutId AS id, p.latitude, p.longitude FROM Workout w
+        JOIN TrackPoint p ON p.id = (
+            SELECT a.id FROM TrackPoint a JOIN TrackPoint b ON b.id = (
+                SELECT MIN(id) FROM TrackPoint WHERE workoutId = a.workoutId AND id > a.id
+            )
+            WHERE a.workoutId = w.id AND a.segment = b.segment
+              AND (w.imported OR b.activeMillis - a.activeMillis <= :maxGap)
+              AND (a.latitude != b.latitude OR a.longitude != b.longitude)
+            ORDER BY a.id LIMIT 1
+        ) WHERE w.status = 'FINISHED'""")
+    suspend fun routeStarts(maxGap: Long): List<RouteStart>
+
     @Query("SELECT * FROM TrackPoint WHERE workoutId = :workoutId ORDER BY id")
     fun observeTrackPoints(workoutId: Long): Flow<List<TrackPoint>>
 

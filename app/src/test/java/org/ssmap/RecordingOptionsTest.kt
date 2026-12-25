@@ -5,6 +5,19 @@ import org.junit.Test
 
 class RecordingOptionsTest {
     @Test
+    fun sportPausePreferenceOverridesLegacySettingForThatSportOnly() {
+        val stored = mutableMapOf("auto-pause" to true, autoPauseKey(Sport.WALKING) to false)
+        fun read(key: String, fallback: Boolean) = stored[key] ?: fallback
+        assertEquals(true, autoPauseEnabled(Sport.CYCLING, ::read))
+        assertEquals(false, autoPauseEnabled(Sport.WALKING, ::read))
+        stored.clear()
+        assertEquals(false, autoPauseEnabled(Sport.RUNNING, ::read))
+        stored[autoPauseKey(Sport.RUNNING)] = true
+        assertEquals(true, autoPauseEnabled(Sport.RUNNING, ::read))
+        assertEquals(false, autoPauseEnabled(Sport.CYCLING, ::read))
+    }
+
+    @Test
     fun restoresThreeDistinctMetricsWithSportDefaults() {
         assertEquals(listOf(RecordingMetric.DISTANCE, RecordingMetric.TIME, RecordingMetric.CURRENT),
             RecordingMetric.restore(Sport.WALKING, null))

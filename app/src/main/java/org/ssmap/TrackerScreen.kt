@@ -54,10 +54,11 @@ import org.ssmap.design.components.AppTab
 import org.ssmap.design.components.SportPicker
 import org.ssmap.design.screens.recording.AutoPauseOption
 import org.ssmap.design.screens.recording.CurrentWorkoutContent
+import org.ssmap.design.screens.recording.DepartureHeader
 import org.ssmap.design.screens.recording.FavoriteSports
-import org.ssmap.design.screens.recording.RecordingGpsStatus
 import org.ssmap.design.screens.recording.RecordingItineraryPicker
 import org.ssmap.design.screens.recording.RecordingMap
+import org.ssmap.design.screens.recording.RecordingMapSettings
 import org.ssmap.design.screens.recording.RecordingMetricPicker
 import org.ssmap.design.screens.recording.RecordingSetup
 import org.ssmap.design.screens.recording.RecordingTouchLock
@@ -81,8 +82,10 @@ internal fun TrackerScreen(
     onRecordingItineraryChanged: (Long?) -> Unit,
     findItinerary: suspend (Long) -> SavedItinerary?,
     onStart: (Sport) -> Unit,
-    initialAutoPause: Boolean,
-    onAutoPauseChanged: (Boolean) -> Unit,
+    initialAutoPause: Map<Sport, Boolean>,
+    onAutoPauseChanged: (Sport, Boolean) -> Unit,
+    initialMapAppearance: RecordingMapAppearance,
+    onMapAppearanceChanged: (RecordingMapAppearance) -> Unit,
     onRequestLocation: () -> Unit,
     onResume: () -> Unit,
     onPause: () -> Unit,
@@ -102,6 +105,9 @@ internal fun TrackerScreen(
     val live by liveRecording.collectAsStateWithLifecycle()
     val error by recordingError.collectAsStateWithLifecycle()
     var autoPause by remember { mutableStateOf(initialAutoPause) }
+    var mapAppearance by remember { mutableStateOf(initialMapAppearance) }
+    var showMapSettings by rememberSaveable { mutableStateOf(false) }
+    var departureExpanded by rememberSaveable { mutableStateOf(true) }
     var lockedWorkout by rememberSaveable { mutableStateOf<Long?>(null) }
     val view = LocalView.current
     var previousLive by remember { mutableStateOf(live) }
@@ -221,26 +227,34 @@ internal fun TrackerScreen(
                                     else stringResource(R.string.itinerary_between, itinerary.departure, itinerary.arrival)
                                 }
                             }
+                            val failedRoute = routeRead?.isFailure == true
                             RecordingMap(insets, map = { offset ->
                                 WorkoutMap(null, WorkoutTrack(emptyList(), position), false, position != null,
-                                    mapInsets = insets, bottomOverlay = offset, plannedSegments = route?.segments.orEmpty())
-                            }, details = {
-                                showWarning()
-                                if (routeRead?.isFailure == true) RecordingWarning(R.string.itinerary_open_error,
-                                    dismiss = {
+                                    mapInsets = insets, bottomOverlay = offset, plannedSegments = route?.segments.orEmpty(),
+                                    mapAppearance = mapAppearance, onMapSettings = { showMapSettings = true })
+                            }, header = {
+                                DepartureHeader(gps.takeUnless {
+                                    warning == R.string.location_required || warning == R.string.location_disabled
+                                }, departureExpanded, { departureExpanded = !departureExpanded },
+                                    onRequestLocation) { onOpenSettings(R.string.location_disabled) }
+                            }, details = if (departureExpanded || warning != null || failedRoute) {
+                                {
+                                    showWarning()
+                                    if (failedRoute) RecordingWarning(R.string.itinerary_open_error, dismiss = {
                                         itineraryId = null
                                         onRecordingItineraryChanged(null)
                                     }, openSettings = {})
-                                AutoPauseOption(autoPause) {
-                                    autoPause = it
-                                    onAutoPauseChanged(it)
+                                    if (departureExpanded) {
+                                        RecordingSetup(itineraryTitle, sport, recordingMetrics.getValue(sport),
+                                            { showItineraryPicker = true }, { editMetricsFor = sport })
+                                        AutoPauseOption(sport, autoPause.getValue(sport)) {
+                                            autoPause = autoPause + (sport to it)
+                                            onAutoPauseChanged(sport, it)
+                                        }
+                                        FavoriteSports(sport, favorites, { sport = it }, canStart)
+                                    }
                                 }
-                                FavoriteSports(sport, favorites, { sport = it }, canStart)
-                            }) {
-                                if (warning != R.string.location_required && warning != R.string.location_disabled) {
-                                    RecordingGpsStatus(gps, onRequestLocation) { onOpenSettings(R.string.location_disabled) }
-                                }
-                                RecordingSetup(itineraryTitle, { showItineraryPicker = true }, { editMetricsFor = sport })
+                            } else null) {
                                 StartControls(sport, { showSportPicker = true }, onStart, canStart)
                             }
                         } else {
@@ -248,6 +262,7 @@ internal fun TrackerScreen(
                                 CurrentWorkout(open, activeRecording, now.value, freshFix, observeTrack, insets,
                                     recordingMetrics.getValue(open.sport), panelSize, { panelSize = it },
                                     { editMetricsFor = open.sport }, route?.segments.orEmpty(),
+                                    mapAppearance, { showMapSettings = true },
                                     finishing = finishingId == open.id, onPause, onResume, { lockedWorkout = open.id },
                                     warning = showWarning.takeIf { warning != null }) {
                                     if (finishingId == null) {
@@ -277,6 +292,12 @@ internal fun TrackerScreen(
             }
         }
         if (locked) RecordingTouchLock { lockedWorkout = null }
+        if (tab == AppTab.RECORD && showMapSettings && !locked) {
+            RecordingMapSettings(mapAppearance, change = {
+                mapAppearance = it
+                onMapAppearanceChanged(it)
+            }, dismiss = { showMapSettings = false })
+        }
         if (showSportPicker && saved?.open == null && tab == AppTab.RECORD) {
             SportPicker(sport, favorites, onDismiss = { showSportPicker = false }, onSelect = {
                 sport = it
@@ -335,6 +356,8 @@ private fun CurrentWorkout(
     resize: (RecordingPanelSize) -> Unit,
     editMetrics: () -> Unit,
     plannedSegments: List<List<Point>>,
+    mapAppearance: RecordingMapAppearance,
+    onMapSettings: () -> Unit,
     finishing: Boolean,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -388,7 +411,8 @@ private fun CurrentWorkout(
         elapsed, distance, values, panelSize, resize, editMetrics, onPause, onResume, onFinish, warning, finishing,
         lock, autoPaused = live?.autoPaused == true) { offset ->
         WorkoutMap(workout.id, recordingTrack?.track ?: WorkoutTrack(emptyList(), null), trackReadFailed, freshFix,
-            mapInsets = insets, bottomOverlay = offset, plannedSegments = plannedSegments)
+            mapInsets = insets, bottomOverlay = offset, plannedSegments = plannedSegments,
+            mapAppearance = mapAppearance, onMapSettings = onMapSettings)
     }
 }
 

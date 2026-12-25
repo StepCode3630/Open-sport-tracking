@@ -4,4 +4,17 @@
     <color name="sunflower_gold">#FFD400</color>
     <color name="strawberry_red">#FF4225</color>
     <color name="platinum">#EADEDA</color>
+    <color name="recording_map_night">#191D32</color>
+    <color name="recording_map_night_contrast">#101526</color>
+    <color name="recording_map_water">#164F78</color>
+    <color name="recording_map_forest">#183D36</color>
+    <color name="recording_map_park">#214A40</color>
+    <color name="recording_map_building">#30384E</color>
+    <color name="recording_map_major_road">#829CC1</color>
+    <color name="recording_map_secondary_road">#6F8EB8</color>
+    <color name="recording_map_minor_road">#5F7EA6</color>
+    <color name="recording_map_path">#8994AA</color>
+    <color name="recording_map_label">#DDE5F0</color>
+    <color name="recording_map_route_night">#55CFFF</color>
+    <color name="recording_map_position">#1269BD</color>
 </resources>

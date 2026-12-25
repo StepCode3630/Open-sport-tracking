@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -58,10 +59,12 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.ssmap.*
+import org.ssmap.design.components.ActionLabel
 import org.ssmap.design.components.AppLayout
 import org.ssmap.design.components.AppTab
 import org.ssmap.design.components.Metric
@@ -92,8 +95,9 @@ internal fun RecordingMap(
             modifier = Modifier.align(Alignment.BottomCenter).padding(insets).padding(horizontal = 12.dp)
                 .padding(bottom = 8.dp).widthIn(max = 500.dp).fillMaxWidth()
                 .onSizeChanged { dockHeight = it.height }.animateContentSize(tween(220)),
-            shape = MaterialTheme.shapes.large,
+            shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             shadowElevation = 4.dp,
         ) {
             Column(Modifier.padding(Spacing.panel), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
@@ -112,18 +116,22 @@ internal fun RecordingMap(
 }
 
 @Composable
-internal fun RecordingGpsStatus(gps: RecordingGps?, requestLocation: () -> Unit, openLocationSettings: () -> Unit) {
+internal fun RecordingGpsStatus(gps: RecordingGps?, requestLocation: () -> Unit, openLocationSettings: () -> Unit,
+                                modifier: Modifier = Modifier) {
     if (gps == null) return
     val label = when (gps) {
         RecordingGps.Searching -> R.string.waiting_for_gps
         RecordingGps.PermissionNeeded -> R.string.recording_gps_permission
         RecordingGps.Disabled -> R.string.recording_gps_disabled
-        is RecordingGps.Ready -> R.string.recording_gps_ready
+        is RecordingGps.Ready -> if (gps.accuracyMeters <= PRECISE_RECORDING_ACCURACY_METERS)
+            R.string.recording_gps_ready else R.string.recording_gps_limited
     }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        Icon(painterResource(R.drawable.ic_locate), null, Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(stringResource(label), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.labelLarge)
+            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
         when (gps) {
             RecordingGps.PermissionNeeded -> TextButton(onClick = requestLocation) {
                 Text(stringResource(R.string.recording_allow_location))
@@ -132,8 +140,26 @@ internal fun RecordingGpsStatus(gps: RecordingGps?, requestLocation: () -> Unit,
                 Text(stringResource(R.string.settings))
             }
             is RecordingGps.Ready -> Text(stringResource(R.string.recording_gps_accuracy, gps.accuracyMeters),
-                style = MaterialTheme.typography.bodyMedium)
+                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
             RecordingGps.Searching -> Unit
+        }
+    }
+}
+
+@Composable
+internal fun DepartureHeader(
+    gps: RecordingGps?, expanded: Boolean, toggle: () -> Unit,
+    requestLocation: () -> Unit, openLocationSettings: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        RecordingGpsStatus(gps, requestLocation, openLocationSettings, Modifier.weight(1f))
+        if (gps == null) Text(stringResource(R.string.recording_departure), Modifier.weight(1f),
+            style = MaterialTheme.typography.titleSmall)
+        IconButton(onClick = toggle) {
+            Icon(painterResource(R.drawable.ic_chevron_right),
+                stringResource(if (expanded) R.string.recording_hide_setup else R.string.recording_show_setup),
+                Modifier.rotate(if (expanded) 90f else -90f))
         }
     }
 }
@@ -153,22 +179,35 @@ internal fun StartControls(sport: Sport, onOpenPicker: () -> Unit, onStart: (Spo
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun RecordingSetup(itinerary: String?, chooseItinerary: () -> Unit, editMetrics: () -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        TextButton(onClick = chooseItinerary) {
-            Text(itinerary?.let { stringResource(R.string.recording_itinerary_selected, it) }
-                ?: stringResource(R.string.recording_choose_itinerary), maxLines = 2, overflow = TextOverflow.Ellipsis)
+internal fun RecordingSetup(
+    itinerary: String?, sport: Sport, metrics: List<RecordingMetric>, chooseItinerary: () -> Unit, editMetrics: () -> Unit,
+) {
+    Column {
+        TextButton(onClick = chooseItinerary, modifier = Modifier.heightIn(min = 48.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_track), null, Modifier.size(20.dp))
+                Text(itinerary?.let { stringResource(R.string.recording_itinerary_selected, it) }
+                    ?: stringResource(R.string.recording_choose_itinerary), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
         }
-        TextButton(onClick = editMetrics) { Text(stringResource(R.string.recording_metrics)) }
+        TextButton(onClick = editMetrics, modifier = Modifier.heightIn(min = 48.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_settings), null, Modifier.size(20.dp))
+                Column {
+                    Text(stringResource(R.string.recording_metrics))
+                    Text(metrics.map { stringResource(it.label(sport)) }.joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FavoriteSports(sport: Sport, favorites: Set<Sport>, onSelect: (Sport) -> Unit, enabled: Boolean) {
-    if (favorites.isEmpty()) return
+    if (favorites.isEmpty() || favorites == setOf(sport)) return
     Text(stringResource(R.string.favorite_sports), style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap),
         verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
@@ -176,7 +215,8 @@ internal fun FavoriteSports(sport: Sport, favorites: Set<Sport>, onSelect: (Spor
             FilterChip(selected = sport == choice, onClick = { onSelect(choice) }, enabled = enabled,
                 label = { Text(stringResource(choice.label)) }, modifier = Modifier.heightIn(min = 48.dp),
                 border = FilterChipDefaults.filterChipBorder(enabled, sport == choice,
-                    borderColor = MaterialTheme.colorScheme.outline),
+                    borderColor = MaterialTheme.colorScheme.outline,
+                    selectedBorderColor = MaterialTheme.colorScheme.primary, selectedBorderWidth = 2.dp),
                 leadingIcon = { SportIcon(choice) },
                 trailingIcon = if (sport == choice) {
                     { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp)) }
@@ -198,7 +238,7 @@ private fun PrimaryRecordingButton(label: Int, onClick: () -> Unit, modifier: Mo
         border = if (enabled) BorderStroke(1.dp, colors.primary) else null,
     ) {
         AnimatedContent(targetState = label, label = "recording action") { currentLabel ->
-            Text(stringResource(currentLabel))
+            Text(stringResource(currentLabel), fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -225,7 +265,9 @@ internal fun CurrentWorkoutContent(
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 (if (paused) metrics else metrics.drop(1)).forEach { (label, value) -> Metric(label, value) }
             }
-            if (expanded) TextButton(onClick = editMetrics) { Text(stringResource(R.string.recording_metrics)) }
+            if (expanded) TextButton(onClick = editMetrics) {
+                ActionLabel(R.drawable.ic_settings, R.string.recording_metrics)
+            }
         }
     }, header = { RecordingPanelHeader(sport, state, size, resize, lock) }, expanded = expanded) {
         PrimaryRecordingButton(
@@ -315,12 +357,13 @@ internal fun RecordingWarning(warning: Int, dismiss: () -> Unit, openSettings: (
 @Composable
 private fun StartRecordingPreview() = DesignPreview {
     AppLayout(AppTab.RECORD, null, { 1f }, {}) { insets ->
-        RecordingMap(insets, { PreviewBackdrop() }, details = {
-            AutoPauseOption(true) {}
+        RecordingMap(insets, { PreviewBackdrop() }, header = {
+            DepartureHeader(RecordingGps.Ready(5, 46.948, 7.447), true, {}, {}, {})
+        }, details = {
+            RecordingSetup(null, Sport.CYCLING, RecordingMetric.restore(Sport.CYCLING, null), {}, {})
+            AutoPauseOption(Sport.CYCLING, true) {}
             FavoriteSports(Sport.CYCLING, Sport.entries.toSet(), {}, true)
         }) {
-            RecordingGpsStatus(RecordingGps.Ready(5, 46.948, 7.447), {}, {})
-            RecordingSetup(null, {}, {})
             StartControls(Sport.CYCLING, {}, {}, true)
         }
     }
@@ -376,12 +419,24 @@ private fun FinishRecordingDialogPreview() = DesignPreview {
 }
 
 @Composable
-internal fun AutoPauseOption(enabled: Boolean, change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().toggleable(enabled, role = Role.Switch, onValueChange = change),
-        verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.auto_pause), Modifier.weight(1f))
-        Switch(checked = enabled, onCheckedChange = null)
+internal fun AutoPauseOption(sport: Sport, enabled: Boolean, change: (Boolean) -> Unit) {
+    var showHelp by rememberSaveable { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).heightIn(min = 48.dp).toggleable(enabled, role = Role.Switch, onValueChange = change),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.auto_pause), style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold)
+                Text(stringResource(sport.label), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(checked = enabled, onCheckedChange = null)
+        }
+        IconButton(onClick = { showHelp = true }) {
+            Icon(painterResource(R.drawable.ic_info), stringResource(R.string.auto_pause_info))
+        }
     }
+    if (showHelp) AutoPauseHelp { showHelp = false }
 }
 
 @Composable

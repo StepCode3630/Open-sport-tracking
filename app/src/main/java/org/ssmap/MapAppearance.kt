@@ -68,11 +68,22 @@ internal fun MapView.enableNightIcons() {
 }
 
 // Recolor the loaded style without changing its sources, preserving downloaded tiles.
-internal fun Style.applyDarkMap(context: Context) {
-    val base = context.getColor(R.color.prussian_blue)
-    val light = context.getColor(R.color.platinum)
+internal fun recordingNightBackground(highContrast: Boolean): Int =
+    if (highContrast) R.color.recording_map_night_contrast else R.color.recording_map_night
+
+internal fun Style.applyDarkMap(context: Context, recording: Boolean = false, highContrast: Boolean = false) {
+    val base = context.getColor(if (recording) recordingNightBackground(highContrast) else R.color.prussian_blue)
+    val light = context.getColor(if (recording) R.color.recording_map_label else R.color.platinum)
     val lavender = context.getColor(R.color.wisteria_blue)
     fun blend(color: Int, alpha: Int) = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(color, alpha), base)
+    val forestPaper = if (recording) context.getColor(R.color.recording_map_forest) else blend(lavender, 26)
+    val building = if (recording) context.getColor(R.color.recording_map_building) else blend(light, 31)
+    val water = if (recording) context.getColor(R.color.recording_map_water) else blend(lavender, 77)
+    fun road(id: Int): Int {
+        val color = context.getColor(id)
+        return if (highContrast) ColorUtils.blendARGB(color, Color.WHITE, 0.36f) else color
+    }
+    val path = road(R.color.recording_map_path)
     // Liberty's road shields have a baked-in white background.
     val shield = createBitmap(48, 32)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -85,8 +96,8 @@ internal fun Style.applyDarkMap(context: Context) {
     addImage("night-shield", shield)
     val forest = createBitmap(16, 16)
     Canvas(forest).apply {
-        drawColor(blend(lavender, 26))
-        paint.color = blend(lavender, 49)
+        drawColor(forestPaper)
+        paint.color = if (recording) context.getColor(R.color.recording_map_park) else blend(lavender, 49)
         drawCircle(4f, 4f, 1.4f, paint)
         drawCircle(12f, 12f, 1.4f, paint)
     }
@@ -96,14 +107,14 @@ internal fun Style.applyDarkMap(context: Context) {
         when (layer) {
             is RasterLayer -> layer.setProperties(rasterOpacity(0f))
             is BackgroundLayer -> layer.setProperties(backgroundColor(base))
-            is FillExtrusionLayer -> layer.setProperties(fillExtrusionColor(blend(light, 31)))
+            is FillExtrusionLayer -> layer.setProperties(fillExtrusionColor(building))
             is FillLayer -> if (layer.sourceLayer == "building") {
-                layer.setProperties(fillColor(blend(light, 31)), fillOutlineColor(blend(light, 46)))
+                layer.setProperties(fillColor(building), fillOutlineColor(blend(light, 46)))
             } else {
                 val fill = when (layer.sourceLayer) {
-                    "water" -> blend(lavender, 77)
-                    "park" -> blend(lavender, 38)
-                    "landcover" -> blend(lavender, 26)
+                    "water" -> water
+                    "park" -> if (recording) context.getColor(R.color.recording_map_park) else blend(lavender, 38)
+                    "landcover" -> forestPaper
                     "landuse" -> blend(light, 13)
                     else -> blend(light, 24)
                 }
@@ -112,17 +123,26 @@ internal fun Style.applyDarkMap(context: Context) {
             }
             // Keep Liberty's zoom-dependent widths and distinguish road classes across bridges and tunnels.
             is LineLayer -> when {
-                layer.sourceLayer == "waterway" -> layer.setProperties(lineColor(blend(lavender, 95)))
+                layer.sourceLayer == "waterway" -> layer.setProperties(
+                    lineColor(if (recording) ColorUtils.blendARGB(water, light, 0.24f) else blend(lavender, 95)))
                 layer.sourceLayer == "boundary" -> layer.setProperties(lineColor(blend(light, 51)))
                 layer.sourceLayer != "transportation" -> layer.setProperties(lineColor(blend(lavender, 85)))
                 name.endsWith("_casing") -> layer.setProperties(lineColor(base))
                 name.endsWith("_path_pedestrian") -> layer.setProperties(
                     lineColor(match(get("subclass"),
-                        literal("cycleway"), color(blend(light, 166)),
-                        literal("path"), color(blend(light, 77)),
-                        color(blend(light, 115)))),
+                        literal("cycleway"), color(if (recording) road(R.color.recording_map_major_road) else blend(light, 166)),
+                        literal("path"), color(if (recording) path else blend(light, 77)),
+                        color(if (recording) path else blend(light, 115)))),
                     lineDasharray(arrayOf(1.4f, 1f)),
                 )
+                recording -> {
+                    val roadColor = when {
+                        "motorway" in name || "primary" in name -> R.color.recording_map_major_road
+                        "secondary" in name || "link" in name -> R.color.recording_map_secondary_road
+                        else -> R.color.recording_map_minor_road
+                    }
+                    layer.setProperties(lineColor(road(roadColor)))
+                }
                 else -> {
                     val alpha = when {
                         "motorway" in name -> 191
@@ -136,13 +156,19 @@ internal fun Style.applyDarkMap(context: Context) {
             }
             is SymbolLayer -> {
                 val label = when {
+                    recording && highContrast -> Color.WHITE
+                    recording && (layer.sourceLayer == "water_name" || layer.sourceLayer == "waterway") ->
+                        context.getColor(R.color.recording_map_route_night)
+                    recording && layer.sourceLayer == "poi" -> blend(light, 200)
+                    recording -> light
                     "shield" in name -> light
                     layer.sourceLayer == "water_name" || layer.sourceLayer == "waterway" -> lavender
                     layer.sourceLayer == "poi" -> blend(light, 180)
                     layer.sourceLayer == "transportation_name" || name == "label_other" -> blend(light, 200)
                     else -> light
                 }
-                layer.setProperties(textColor(label), textHaloColor(base), textHaloWidth(1.2f))
+                layer.setProperties(textColor(label), textHaloColor(base),
+                    textHaloWidth(if (highContrast) 2f else if (recording) 1.6f else 1.2f))
                 if (layer.sourceLayer == "poi") layer.iconImage.expression?.let { sprite ->
                     layer.setProperties(iconImage(nightPoiIcon(sprite)))
                 }
@@ -150,5 +176,21 @@ internal fun Style.applyDarkMap(context: Context) {
                     iconTextFit("both"), iconTextFitPadding(arrayOf(3f, 5f, 3f, 5f)))
             }
         }
+    }
+}
+
+internal fun Style.increaseDayMapContrast(context: Context) {
+    val ink = context.getColor(R.color.prussian_blue)
+    val roads = context.getColor(R.color.recording_map_minor_road)
+    for (layer in layers) when (layer) {
+        is LineLayer -> if (layer.sourceLayer == "transportation") {
+            layer.setProperties(lineColor(when {
+                layer.id.endsWith("_casing") -> Color.WHITE
+                "motorway" in layer.id || "primary" in layer.id -> ink
+                else -> roads
+            }))
+        }
+        is SymbolLayer -> layer.setProperties(textColor(ink), textHaloColor(Color.WHITE), textHaloWidth(2f))
+        else -> Unit
     }
 }

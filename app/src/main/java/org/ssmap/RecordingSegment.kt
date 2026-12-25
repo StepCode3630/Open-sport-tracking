@@ -7,6 +7,7 @@ import kotlin.math.sqrt
 
 internal const val MAX_GPS_GAP_MILLIS = 30_000L
 internal const val MAX_RECORDING_ACCURACY_METERS = 50f
+internal const val PRECISE_RECORDING_ACCURACY_METERS = 20
 internal const val RECORDING_FIX_VALIDITY_MILLIS = 15_000L
 
 internal fun recordingFixValidityMillis(fixAt: Long, now: Long): Long {
@@ -44,7 +45,7 @@ internal class AutoPause(private val startedAt: Long) {
         if (previous == null || at - previous > 3_000L) candidateSince = null
         val speed = fix.speedMetersPerSecond
         // Use measured speed only. Position drift can look like movement at a stop.
-        if (fix.accuracyMeters !in 0f..20f || fix.latitude !in -90.0..90.0 ||
+        if (fix.accuracyMeters !in 0f..PRECISE_RECORDING_ACCURACY_METERS.toFloat() || fix.latitude !in -90.0..90.0 ||
             fix.longitude !in -180.0..180.0 || speed == null || !speed.isFinite() ||
             (if (paused) speed < 0.8 else speed !in 0.0..0.3)) {
             candidateSince = null

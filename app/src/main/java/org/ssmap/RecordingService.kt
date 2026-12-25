@@ -137,7 +137,7 @@ class RecordingService : Service(), LocationListener {
 
         val startedAt = SystemClock.elapsedRealtime()
         activeWorkout = workout
-        autoPause = if (getSharedPreferences(RECORDING_OPTIONS, MODE_PRIVATE).getBoolean(AUTO_PAUSE, false))
+        autoPause = if (autoPauseEnabled(workout.sport, getSharedPreferences(RECORDING_OPTIONS, MODE_PRIVATE)::getBoolean))
             AutoPause(startedAt) else null
         segment = RecordingSegment(startedAt, workout.activeMillis, workout.distanceMeters)
         app.liveRecording.value = LiveRecording(workout.id, workout.activeMillis, startedAt)
@@ -288,7 +288,6 @@ class RecordingService : Service(), LocationListener {
 
     companion object {
         internal const val RECORDING_OPTIONS = "recording-options"
-        internal const val AUTO_PAUSE = "auto-pause"
         const val START = "org.ssmap.recording.START"
         const val RESUME = "org.ssmap.recording.RESUME"
         const val PAUSE = "org.ssmap.recording.PAUSE"

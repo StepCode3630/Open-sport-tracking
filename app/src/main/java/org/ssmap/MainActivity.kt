@@ -91,9 +91,20 @@ class MainActivity : ComponentActivity() {
                 onStart = { sport ->
                     requestRecording(serviceIntent(RecordingService.START).putExtra(RecordingService.SPORT, sport.name))
                 },
-                initialAutoPause = recordingOptions.getBoolean(RecordingService.AUTO_PAUSE, false),
-                onAutoPauseChanged = { enabled ->
-                    recordingOptions.edit { putBoolean(RecordingService.AUTO_PAUSE, enabled) }
+                initialAutoPause = Sport.entries.associateWith { autoPauseEnabled(it, recordingOptions::getBoolean) },
+                onAutoPauseChanged = { sport, enabled ->
+                    recordingOptions.edit { putBoolean(autoPauseKey(sport), enabled) }
+                },
+                initialMapAppearance = RecordingMapAppearance(
+                    Appearance.entries.firstOrNull { it.name == recordingOptions.getString("map-theme", null) }
+                        ?: Appearance.SYSTEM,
+                    recordingOptions.getBoolean("map-high-contrast", false),
+                ),
+                onMapAppearanceChanged = { appearance ->
+                    recordingOptions.edit {
+                        putString("map-theme", appearance.theme.name)
+                        putBoolean("map-high-contrast", appearance.highContrast)
+                    }
                 },
                 onRequestLocation = ::requestLocation,
                 onResume = { requestRecording(serviceIntent(RecordingService.RESUME)) },

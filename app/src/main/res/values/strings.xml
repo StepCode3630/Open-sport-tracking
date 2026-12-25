@@ -169,6 +169,9 @@
     <string name="start_recording">Démarrer</string>
     <string name="pause_recording">Mettre en pause</string>
     <string name="auto_pause">Pause automatique</string>
+    <string name="auto_pause_info">Comprendre la pause automatique</string>
+    <string name="auto_pause_explanation">Avec un signal GPS fiable, le chrono se met en pause après environ 10 secondes à l’arrêt et reprend après environ 3 secondes de mouvement. Le réglage est enregistré pour le sport sélectionné.</string>
+    <string name="auto_pause_manual_explanation">Une pause manuelle reste active jusqu’à ce que tu appuies sur Reprendre.</string>
     <string name="auto_paused">En pause automatique</string>
     <string name="manual_pause">Passer en pause manuelle</string>
     <string name="touch_lock">Verrouiller l’écran tactile</string>
@@ -178,11 +181,12 @@
     <string name="recording_finish_title">Terminer la sortie ?</string>
     <string name="recording_finish_summary">Distance : %1$s\nTemps actif : %2$s</string>
     <string name="recording_gps_ready">GPS prêt</string>
+    <string name="recording_gps_limited">GPS peu précis</string>
     <string name="recording_gps_accuracy">± %1$d m</string>
     <string name="recording_gps_permission">Localisation précise requise</string>
     <string name="recording_gps_disabled">GPS désactivé</string>
     <string name="recording_allow_location">Autoriser</string>
-    <string name="recording_metrics">Statistiques</string>
+    <string name="recording_metrics">Personnaliser les statistiques</string>
     <string name="recording_metrics_title">Statistiques · %1$s</string>
     <string name="recording_metric_primary">Statistique principale</string>
     <string name="recording_metric_secondary">Deuxième statistique</string>
@@ -190,6 +194,13 @@
     <string name="recording_clock">Heure</string>
     <string name="recording_panel_expand">Agrandir le panneau</string>
     <string name="recording_panel_collapse">Réduire le panneau</string>
+    <string name="recording_departure">Avant le départ</string>
+    <string name="recording_show_setup">Afficher les réglages de départ</string>
+    <string name="recording_hide_setup">Replier les réglages de départ</string>
+    <string name="recording_map_appearance">Apparence de la carte</string>
+    <string name="recording_map_match_app">Comme l’application</string>
+    <string name="recording_map_high_contrast">Contraste renforcé</string>
+    <string name="recording_map_high_contrast_description">Routes et noms de lieux plus visibles.</string>
     <string name="recording_choose_itinerary">Choisir un itinéraire</string>
     <string name="recording_no_itinerary">Sans itinéraire</string>
     <string name="recording_itinerary_selected">Itinéraire · %1$s</string>

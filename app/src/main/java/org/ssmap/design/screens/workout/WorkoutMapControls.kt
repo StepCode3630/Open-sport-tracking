@@ -38,6 +38,7 @@ internal fun WorkoutMapContent(
     header: (@Composable (Boolean) -> Unit)?, constantSpeedReplay: Boolean,
     mapInsets: PaddingValues, bottomOverlay: Dp, analysis: Boolean, overlay: WorkoutOverlay?,
     compass: @Composable (Modifier) -> Unit, showBasemap: Boolean, follow: Boolean, onFollow: (Boolean) -> Unit,
+    onMapSettings: (() -> Unit)? = null,
     background: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
 ) {
     val preview = onOpenReplay != null
@@ -54,12 +55,20 @@ internal fun WorkoutMapContent(
             }
             Box(Modifier.matchParentSize().padding(mapInsets).padding(bottom = bottomOverlay)) {
                 compass(compassPosition())
+                if (onMapSettings != null) {
+                    MapIconButton(R.drawable.ic_layers, R.string.recording_map_appearance, onMapSettings,
+                        Modifier.align(Alignment.TopEnd).padding(Spacing.gap), floating = true)
+                }
                 if (overlay != null && !trackReadFailed && track.segments.isNotEmpty()) {
                     TrackMenu(overlay, Modifier.align(Alignment.TopEnd).padding(6.dp))
                 }
                 if (warning != null) {
                     Surface(shape = MaterialTheme.shapes.small, modifier = Modifier.align(Alignment.TopStart)
-                        .padding(Spacing.gap).then(if (overlay == null) Modifier else Modifier.fillMaxWidth(.55f))) {
+                        .padding(Spacing.gap).then(when {
+                            overlay != null -> Modifier.fillMaxWidth(.55f)
+                            onMapSettings != null -> Modifier.fillMaxWidth(.65f)
+                            else -> Modifier
+                        })) {
                         Text(stringResource(warning), modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                             style = MaterialTheme.typography.bodySmall)
                     }

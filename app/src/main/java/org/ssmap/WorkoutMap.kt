@@ -54,10 +54,13 @@ internal fun WorkoutMap(
     analysis: Boolean = false,
     overlay: WorkoutOverlay? = null,
     plannedSegments: List<List<Point>> = emptyList(),
+    mapAppearance: RecordingMapAppearance? = null,
+    onMapSettings: (() -> Unit)? = null,
 ) {
     if (androidx.compose.ui.platform.LocalInspectionMode.current) {
         WorkoutMapContent(track, trackReadFailed, onOpenReplay, header, constantSpeedReplay, mapInsets,
-            bottomOverlay, analysis, overlay, { CompassButton(0f, false, it) {} }, true, false, {}) { PreviewBackdrop() }
+            bottomOverlay, analysis, overlay, { CompassButton(0f, false, it) {} }, true, false, {},
+            onMapSettings) { PreviewBackdrop() }
         return
     }
     val context = LocalContext.current
@@ -88,8 +91,18 @@ internal fun WorkoutMap(
     }
     var failedBasemap by remember { mutableStateOf(false) }
     val showBasemap = useBasemap && !failedBasemap
-    val darkMap = useDarkAppearance()
-    val background = "#" + context.rgbHex(if (darkMap) R.color.prussian_blue else R.color.platinum)
+    val darkApp = useDarkAppearance()
+    val darkMap = when (mapAppearance?.theme) {
+        Appearance.DARK -> true
+        Appearance.LIGHT -> false
+        else -> darkApp
+    }
+    val highContrast = mapAppearance?.highContrast == true
+    val background = "#" + context.rgbHex(when {
+        !darkMap -> R.color.platinum
+        mapAppearance != null -> recordingNightBackground(highContrast)
+        else -> R.color.prussian_blue
+    })
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember(context) { trackMapView(context).apply { onCreate(null); enableNightIcons() } }
@@ -126,16 +139,19 @@ internal fun WorkoutMap(
     }
 
     LaunchedEffect(useBasemap) { if (!useBasemap) failedBasemap = false }
-    LaunchedEffect(map, showBasemap, background) {
+    LaunchedEffect(map, showBasemap, background, highContrast) {
         val ready = map ?: return@LaunchedEffect
         style = null
         val builder = Style.Builder()
         if (showBasemap) builder.fromUri(MAP_STYLE_URL)
         else builder.fromJson("""{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"$background"}}]}""")
         ready.setStyle(builder) { loaded ->
-            if (darkMap && showBasemap) loaded.applyDarkMap(context)
-            if (live) loaded.addPlannedRouteLayer(context)
-            loaded.addTrackLayers(context)
+            if (showBasemap) {
+                if (darkMap) loaded.applyDarkMap(context, recording = mapAppearance != null, highContrast = highContrast)
+                else if (highContrast) loaded.increaseDayMapContrast(context)
+            }
+            if (live) loaded.addPlannedRouteLayer(context, darkMap)
+            loaded.addTrackLayers(context, recording = mapAppearance != null)
             style = loaded
         }
     }
@@ -201,7 +217,7 @@ internal fun WorkoutMap(
         bottomOverlay, analysis, overlay, { MapCompass(map, it) }, showBasemap, follow, onFollow = {
             if (analysis && follow) centered = false
             follow = it
-        }) {
+        }, onMapSettings = onMapSettings) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
         if (overlay != null) map?.let { LandmarkPins(it, overlay, location.takeIf { analysis }, Modifier.matchParentSize()) }
     }

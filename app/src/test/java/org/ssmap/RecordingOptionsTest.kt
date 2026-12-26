@@ -58,6 +58,16 @@ class RecordingOptionsTest {
     }
 
     @Test
+    fun handleSettlesAtNearestHeightOrFlingsToAnEnd() {
+        assertEquals(RecordingPanelSize.COMPACT, panelDestination(49f, 100f, 280f, 0f))
+        assertEquals(RecordingPanelSize.STANDARD, panelDestination(189f, 100f, 280f, 0f))
+        assertEquals(RecordingPanelSize.EXPANDED, panelDestination(191f, 100f, 280f, 0f))
+        assertEquals(RecordingPanelSize.COMPACT, panelDestination(270f, 100f, 280f, 1000f))
+        assertEquals(RecordingPanelSize.EXPANDED, panelDestination(10f, 100f, 280f, -1000f))
+        assertEquals(RecordingPanelSize.STANDARD, panelDestination(10f, 100f, null, -1000f))
+    }
+
+    @Test
     fun panelStepsBetweenAdjacentSizesAndStopsAtEitherEnd() {
         val compact = RecordingPanelSize.COMPACT
         val standard = RecordingPanelSize.STANDARD

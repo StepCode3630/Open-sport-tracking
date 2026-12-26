@@ -167,7 +167,7 @@ internal fun RecordingMetricPicker(
                 }
                 Box(Modifier.weight(1f)) {
                     CurrentWorkoutContent(PaddingValues(0.dp), sport, R.string.metrics_preview, false, false,
-                        "", "", selected.visibleMetrics(size).map { it.label(sport) to values.getValue(it) },
+                        "", "", selected.visibleMetrics(RecordingPanelSize.EXPANDED).map { it.label(sport) to values.getValue(it) },
                         size, { size = it }, {}, {}, {}, {}, editor = editor, map = map)
                 }
                 Row(Modifier.padding(horizontal = Spacing.panel, vertical = Spacing.small),

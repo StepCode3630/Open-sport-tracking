@@ -40,3 +40,16 @@ internal fun List<RecordingMetric>.visibleMetrics(size: RecordingPanelSize, paus
         RecordingPanelSize.STANDARD -> this
         RecordingPanelSize.EXPANDED -> this + (RecordingMetric.entries - toSet())
     }.filterNot { paused && it == RecordingMetric.CURRENT }
+
+internal const val PANEL_FLING_DP_PER_SECOND = 550f
+
+internal fun panelDestination(height: Float, standard: Float, expanded: Float?, velocityDp: Float): RecordingPanelSize {
+    val high = if (expanded == null) RecordingPanelSize.STANDARD else RecordingPanelSize.EXPANDED
+    return when {
+        velocityDp <= -PANEL_FLING_DP_PER_SECOND -> high
+        velocityDp >= PANEL_FLING_DP_PER_SECOND -> RecordingPanelSize.COMPACT
+        height < standard / 2 -> RecordingPanelSize.COMPACT
+        expanded != null && height > (standard + expanded) / 2 -> high
+        else -> RecordingPanelSize.STANDARD
+    }
+}

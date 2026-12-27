@@ -59,7 +59,7 @@ internal fun DashboardContent(
     blocks: List<DashboardBlock>, period: StatisticsPeriod, sports: Set<Sport>, sportLabel: String,
     results: Map<StatisticsPeriod, Result<PeriodStatistics>?>, historyFailed: Boolean,
     retry: () -> Unit, show: (DashboardDialog) -> Unit, select: (DashboardFocus) -> Unit,
-    summary: @Composable (ProfileSection, Set<Sport>) -> Unit,
+    summary: @Composable (ProfileSection, Set<Sport>, String) -> Unit,
     loadLayout: (Sport?) -> List<DashboardBlock>, preview: (List<DashboardBlock>) -> Unit,
     save: (List<DashboardBlock>) -> Unit,
 ) {
@@ -101,7 +101,7 @@ internal fun DashboardContent(
         when {
             section != null -> {
                 HorizontalDivider()
-                Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) { summary(section, sports) }
+                Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) { summary(section, sports, block.title) }
             }
             historyFailed || stats?.isFailure == true -> Text(stringResource(R.string.dashboard_error))
             stats == null -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 16.dp))
@@ -192,7 +192,7 @@ internal fun DashboardSample() {
     val period = StatisticsPeriod.Last7Days
     DashboardContent(listOf(Samples.block, Samples.calendar), period, allSports,
         stringResource(R.string.dashboard_sports), mapOf(period to Result.success(Samples.stats)),
-        false, {}, {}, {}, { _, _ -> }, { defaultDashboard }, {}, {})
+        false, {}, {}, {}, { _, _, _ -> }, { defaultDashboard }, {}, {})
 }
 
 @ScreenPreview

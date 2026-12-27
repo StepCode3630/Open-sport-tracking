@@ -82,7 +82,9 @@ internal fun DashboardValue.caption(sport: Sport?) = when {
 internal fun DashboardSection(block: DashboardBlock, stats: PeriodStatistics, open: (DashboardFocus) -> Unit) {
     val family = block.family
     val single = block.figures.singleOrNull()
-    val inline = single != null && single.label == family.label
+    val title = block.title.ifBlank { stringResource(family.label) }
+    val inline = single != null && (single.label == family.label ||
+        block.supportsHalf && title == stringResource(single.label))
     val noData = stats.activities.isEmpty() && (stats.undatedDistances.isEmpty() || family != BlockFamily.DISTANCE)
     HorizontalDivider()
     Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -91,7 +93,7 @@ internal fun DashboardSection(block: DashboardBlock, stats: PeriodStatistics, op
             .heightIn(min = 48.dp) else Modifier
         FlowRow(header.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             itemVerticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(family.label), Modifier.semantics { heading() }.padding(end = 8.dp),
+            Text(title, Modifier.semantics { heading() }.padding(end = 8.dp),
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             if (inline && !noData) {
                 Text(single.format(stats.figure(single, family), family), style = MaterialTheme.typography.headlineSmall,

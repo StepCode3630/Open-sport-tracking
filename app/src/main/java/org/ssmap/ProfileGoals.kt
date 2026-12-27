@@ -35,7 +35,7 @@ internal fun MonthlyGoal.scheduledChange(goals: List<GoalProgress>, current: Yea
 
 @Composable
 internal fun ProfileGoals(store: MonthlyGoalStore, workouts: List<Workout>, openWorkout: (Long) -> Unit,
-    summary: Set<Sport>?, showAll: () -> Unit) {
+    summary: Set<Sport>?, title: String = "", showAll: () -> Unit) {
     val calendar = localCalendar()
     val current = YearMonth.from(calendar.second)
     var attempt by remember { mutableIntStateOf(0) }
@@ -50,7 +50,7 @@ internal fun ProfileGoals(store: MonthlyGoalStore, workouts: List<Workout>, open
     var failed by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    if (summary != null) SummaryHeading(R.string.goals, R.string.goals_all, showAll)
+    if (summary != null) SummaryHeading(R.string.goals, R.string.goals_all, showAll, title)
     if (goals == null) {
         ProgressStatus(loaded == null, R.string.goals_error) { attempt++ }
         return

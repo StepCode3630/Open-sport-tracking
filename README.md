@@ -79,7 +79,11 @@ Tap the pencil or hold a block to start editing. Keep dragging to move it, or dr
 
 Tap an ordinary block to preview changes to its figures, chart and period. Changes save immediately. The undo button reverses the last change, including a whole drag, until you leave editing with **Terminé** or Back. To compare weekly and monthly distances, leave the global period on **Cette semaine**, duplicate **Distance** and set the copy to **Ce mois**. To show only the chart, enable it before clearing the last figure.
 
-The bottom menu offers **Vue compacte**, copy and reset. Preview the replacement with the active filters before confirming. Only the current layout changes. Copying creates an independent layout. Missing measurements leave gaps in charts. See the [calculation rules](docs/profile-spec.md#calculation-rules) for GPX eligibility, averages and streaks.
+Use **Renommer** in the block menu to set a title. Clear it to restore the original label. **Commencer une section** adds a heading before that block and groups everything up to the next heading. Tap the heading outside editing to collapse or expand it. In the editor, move the first block to move the boundary or clear its section title to remove the boundary.
+
+Choose **Demi-largeur** on adjacent figure-only blocks to place them side by side. Charts, per-sport performance, distributions and summaries stay full width. The editor keeps one block per row for reordering. Narrow screens and large text automatically use one column.
+
+The bottom menu offers **Vue compacte**, **Modèles**, copy and reset. Choose **Essentiel**, **Performance**, **Régularité** or **Multisport** to start from an editable preset. Preview the replacement with the active filters before confirming. Only the current layout changes. Copying creates an independent layout. Missing measurements leave gaps in charts. See the [calculation rules](docs/profile-spec.md#calculation-rules) for GPX eligibility, averages and streaks.
 
 Tap a figure, chart point, pie slice or distribution row to open full-screen analysis. Even figures without a chart open with a graph. Drag across the graph or use the arrows to inspect individual values. The circular arrow restores the period summary. Tap a contributing workout to see its details and go back to resume the analysis. Swiping across the dashboard itself still changes tabs.
 

@@ -102,12 +102,15 @@ internal fun ProfilePages(
 }
 
 @Composable
-internal fun ProfileBackTitle(@StringRes label: Int, back: () -> Unit) {
+internal fun ProfileBackTitle(@StringRes label: Int, back: () -> Unit) = ProfileBackTitle(stringResource(label), back)
+
+@Composable
+internal fun ProfileBackTitle(label: String, back: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = back) {
             Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.profile_back))
         }
-        Heading(stringResource(label), compact = true)
+        Heading(label, compact = true)
     }
 }
 

@@ -51,6 +51,8 @@ Tap the pencil or long-press a block to edit the live dashboard. Keep the same d
 
 Add blocks at the end or after another block from an illustrated catalog. Remove, duplicate, hide, restore and reorder blocks. Keep hidden blocks in the saved order and show them only in the editor. Save changes immediately and size blocks from content. Choose multiple figures and an optional chart of one measure per block. Allow figures alone or a chart alone. Support bars, lines and pie charts for distributions. Offer individual and cumulative values where meaningful. Copy a layout from another sport or the general layout and reset each independently.
 
+Allow optional custom block titles and section headings. Each heading starts a collapsible group through the next boundary. Remember folds with the layout and expose all groups while editing. Simple figure blocks can share a row in pairs when space and text size allow. Keep the original default and offer Essential, Performance, Regularity and Multisport layouts through the same preview, confirmation and undo flow as copying.
+
 Tap a figure or chart value for full-screen analysis with a summary, an appropriate chart even for figure-only blocks, and the contributing workouts. Keep horizontal swipes on the dashboard for tab navigation. In analysis, allow taps and dragging to select a point, bar, pie slice or calendar day. Return from workout details to the same analysis and keep the selection on rotation.
 
 - A single point identifies one departure even if several workouts start together. A cumulative point includes every eligible contributor through that point. A daily count, calendar cell or distribution bucket includes the workouts contributing to that day or group for the selected measure.

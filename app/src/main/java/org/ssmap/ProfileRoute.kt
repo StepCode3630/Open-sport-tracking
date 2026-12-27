@@ -137,17 +137,17 @@ internal fun ProfileScreen(
                     openedFrom = section
                     onSelect(id)
                 }
-                @Composable fun progress(target: ProfileSection, sports: Set<Sport>?) {
+                @Composable fun progress(target: ProfileSection, sports: Set<Sport>?, title: String = "") {
                     val history = saved?.history.orEmpty()
                     if (target == ProfileSection.RECORDS) {
-                        ProfileRecords(records, statistics, history, ::openWorkout, { attempt++ }, sports) { navigate(target) }
+                        ProfileRecords(records, statistics, history, ::openWorkout, { attempt++ }, sports, title) { navigate(target) }
                     } else {
-                        ProfileGoals(monthlyGoals, history, ::openWorkout, sports) { navigate(target) }
+                        ProfileGoals(monthlyGoals, history, ::openWorkout, sports, title) { navigate(target) }
                     }
                 }
                 if (section == ProfileSection.STATISTICS) {
-                    StatisticsDashboard(preferences, statistics, ::openWorkout, { attempt++ }) { target, sports ->
-                        progress(target, sports)
+                    StatisticsDashboard(preferences, statistics, ::openWorkout, { attempt++ }) { target, sports, title ->
+                        progress(target, sports, title)
                     }
                     return@SaveableStateProvider
                 }

@@ -3,6 +3,7 @@ package org.ssmap
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import java.time.LocalDate
+import java.util.Base64
 import org.ssmap.DashboardValue.*
 
 internal enum class DashboardValue(val label: Int) {
@@ -73,7 +74,13 @@ internal data class DashboardBlock(
     val group: DistributionGroup = DistributionGroup.SPORT,
     val period: StatisticsPeriod? = null,
     val hidden: Boolean = false,
+    val title: String = "",
+    val heading: String = "",
+    val collapsed: Boolean = false,
+    val half: Boolean = false,
 ) {
+    val supportsHalf get() = family.section == null && chart == DashboardChart.NONE &&
+        family != BlockFamily.PERFORMANCE && !distribution
     val distribution get() = family == BlockFamily.DISTRIBUTION
     val canAccumulate get() = family in listOf(BlockFamily.DURATION, BlockFamily.DISTANCE,
         BlockFamily.ACTIVITIES, BlockFamily.ELEVATION, BlockFamily.TERRAIN)
@@ -88,7 +95,10 @@ internal data class DashboardBlock(
         figures = if (mode == DashboardChart.NONE && figures.isEmpty()) family.figures.toSet() else figures)
 
     fun encode(): String {
-        val prefix = if (hidden) "hidden:" else ""
+        fun text(value: String) = Base64.getEncoder().encodeToString(value.toByteArray())
+        val visibility = if (hidden) "hidden:" else ""
+        val prefix = if (title.isEmpty() && heading.isEmpty() && !half && !collapsed) visibility
+            else "${visibility}v2:${text(title)}:${text(heading)}:$collapsed:$half:"
         if (family.section != null) return "$prefix$id|$family"
         return prefix + listOf(id, family.name, figures.joinToString(","), chart.name, series.name,
             cumulative, group.name, period.encodePeriod()).joinToString("|")
@@ -96,11 +106,22 @@ internal data class DashboardBlock(
 
     companion object {
         fun decode(row: String): DashboardBlock? = runCatching {
-            val fields = row.removePrefix("hidden:").split('|')
+            val raw = row.removePrefix("hidden:")
+            val parts = raw.split(':', limit = 6)
+            val base = decodeBlock(parts.last())
+            if (parts.size == 1) return@runCatching base.copy(hidden = raw != row)
+            require(parts.size == 6 && parts.first() == "v2")
+            fun text(value: String) = Base64.getDecoder().decode(value).decodeToString()
+            base.copy(hidden = raw != row, title = text(parts[1]), heading = text(parts[2]),
+                collapsed = parts[3].toBooleanStrict(), half = parts[4].toBooleanStrict())
+        }.getOrNull()
+
+        private fun decodeBlock(raw: String): DashboardBlock {
+            val fields = raw.split('|')
             val family = BlockFamily.valueOf(fields[1])
             if (family.section != null) {
                 require(fields.size == 2 && fields[0].toInt() >= 0)
-                return@runCatching DashboardBlock(fields[0].toInt(), family)
+                return DashboardBlock(fields[0].toInt(), family)
             }
             require(fields.size == 8)
             val figures = fields[2].split(',').filter(String::isNotEmpty).map(DashboardValue::valueOf).toSet()
@@ -114,8 +135,8 @@ internal data class DashboardBlock(
             require(block.series in family.series)
             require(!block.cumulative || block.canAccumulate)
             require(fields[7].isEmpty() || block.period != null)
-            block
-        }.getOrNull()?.copy(hidden = row.startsWith("hidden:"))
+            return block
+        }
     }
 }
 
@@ -132,7 +153,7 @@ internal fun List<DashboardBlock>.move(from: Int, to: Int) = toMutableList().app
 internal fun List<DashboardBlock>.insert(family: BlockFamily, duplicate: Int? = null): List<DashboardBlock> {
     val id = (maxOfOrNull { it.id } ?: -1) + 1
     if (duplicate == null) return this + DashboardBlock(id, family)
-    return toMutableList().apply { add(duplicate + 1, get(duplicate).copy(id = id)) }
+    return toMutableList().apply { add(duplicate + 1, get(duplicate).copy(id = id, heading = "", collapsed = false)) }
 }
 
 internal fun restoreDashboard(raw: String?): List<DashboardBlock> {
@@ -147,4 +168,24 @@ internal fun SharedPreferences.dashboard(sport: Sport?) = restoreDashboard(getSt
 
 internal fun SharedPreferences.saveDashboard(sport: Sport?, blocks: List<DashboardBlock>) {
     edit { putString(dashboardKey(sport), blocks.joinToString("\n") { it.encode() }) }
+}
+
+internal enum class DashboardTemplate(val label: Int) {
+    ESSENTIAL(R.string.dashboard_essential), PERFORMANCE(R.string.dashboard_performance_template),
+    REGULARITY(R.string.dashboard_regularity), MULTISPORT(R.string.dashboard_multisport);
+
+    fun blocks(): List<DashboardBlock> = when (this) {
+        ESSENTIAL -> defaultDashboard.take(4)
+        PERFORMANCE -> listOf(
+            DashboardBlock(0, BlockFamily.PERFORMANCE, chart = DashboardChart.LINE),
+            DashboardBlock(1, BlockFamily.RECORDS),
+            DashboardBlock(2, BlockFamily.DISTANCE, setOf(DISTANCE), DashboardChart.LINE, cumulative = true))
+        REGULARITY -> listOf(
+            DashboardBlock(0, BlockFamily.STREAKS, chart = DashboardChart.HEATMAP),
+            DashboardBlock(1, BlockFamily.ACTIVITIES, setOf(DAYS, FREQUENCY)),
+            DashboardBlock(2, BlockFamily.GOALS))
+        MULTISPORT -> listOf(TIME, DISTANCE, COUNT).mapIndexed { id, metric ->
+            DashboardBlock(id, BlockFamily.DISTRIBUTION, setOf(metric), DashboardChart.PIE, metric)
+        }
+    }
 }

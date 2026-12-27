@@ -58,7 +58,7 @@ internal enum class DashboardDialog { SPORTS, PERIOD }
 @Composable
 internal fun StatisticsDashboard(preferences: SharedPreferences, source: StateFlow<Result<StatisticsHistory>?>,
     openWorkout: (Long) -> Unit, retry: () -> Unit,
-    summary: @Composable (ProfileSection, Set<Sport>) -> Unit) {
+    summary: @Composable (ProfileSection, Set<Sport>, String) -> Unit) {
     var sports by remember {
         val saved = preferences.getStringSet("dashboardSports", null).orEmpty()
         mutableStateOf(allSports.filter { it.name in saved }.toSet().ifEmpty { allSports })

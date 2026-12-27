@@ -58,7 +58,7 @@ internal fun RecordHistory.recent() = values.map { it.last() }.sortedByDescendin
 @Composable
 internal fun ProfileRecords(settings: RecordSettings, source: StateFlow<Result<StatisticsHistory>?>,
     workouts: List<Workout>, openWorkout: (Long) -> Unit, retry: () -> Unit,
-    summary: Set<Sport>? = null, showAll: () -> Unit = {}) {
+    summary: Set<Sport>? = null, title: String = "", showAll: () -> Unit = {}) {
     val history by source.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableStateOf(settings.initialSport()) }
     if (summary == null) LaunchedEffect(selected) { settings.select(selected) }
@@ -87,7 +87,7 @@ internal fun ProfileRecords(settings: RecordSettings, source: StateFlow<Result<S
         detailSport = record.sport
         detailKey = recordCodec.encode(record.event)
     }
-    if (summary != null) SummaryHeading(R.string.records, R.string.records_all, showAll)
+    if (summary != null) SummaryHeading(R.string.records, R.string.records_all, showAll, title)
     if (results == null) {
         ProgressStatus(data == null, R.string.dashboard_error) {
             if (history?.isFailure == true) retry() else attempt++

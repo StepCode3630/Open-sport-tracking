@@ -26,7 +26,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -78,7 +84,7 @@ import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.Samples
 import org.ssmap.design.preview.ScreenPreview
 
-private enum class EditorAction { ADD, COPY, REPLACE, RESET, DELETE, CONFIGURE }
+private enum class EditorAction { ADD, COPY, REPLACE, RESET, DELETE, CONFIGURE, RENAME, SECTION, TEMPLATES, APPLY_TEMPLATE }
 
 @Composable
 private fun layoutName(sport: Sport?) = stringResource(sport?.label ?: R.string.dashboard_general)
@@ -94,13 +100,14 @@ internal fun DashboardEditor(
     var compact by rememberSaveable { mutableStateOf(false) }
     var undo by rememberSaveable(layout) { mutableStateOf<String?>(null) }
     var action by rememberSaveable { mutableStateOf<EditorAction?>(null) }
+    var template by rememberSaveable { mutableStateOf(DashboardTemplate.ESSENTIAL) }
     var source by rememberSaveable { mutableStateOf<Sport?>(null) }
     var selected by rememberSaveable { mutableIntStateOf(-1) }
     var options by remember { mutableStateOf(false) }
     val cancel = { action = null }
     val block = blocks.getOrNull(selected)
     val name = layoutName(layout)
-    val list = rememberLazyListState()
+    val list = rememberLazyGridState()
     val haptic = LocalHapticFeedback.current
     var moving by remember { mutableStateOf<Int?>(null) }
     var finger by remember { mutableFloatStateOf(0f) }
@@ -118,7 +125,7 @@ internal fun DashboardEditor(
         dragged = false
         original = latest
         grab = y
-        finger = item.offset + y
+        finger = item.offset.y + y
         moving = id
         editing = true
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -141,7 +148,7 @@ internal fun DashboardEditor(
             val current = info.visibleItemsInfo.find { it.key == id } ?: run { stop(); return@LaunchedEffect }
             val from = latest.indexOfFirst { it.id == id }
             val target = info.visibleItemsInfo.firstOrNull {
-                val center = it.offset + it.size / 2
+                val center = it.offset.y + it.size.height / 2
                 it.key is Int && if (it.index < current.index) finger < center
                     else it.index > current.index && finger > center
             }
@@ -179,93 +186,126 @@ internal fun DashboardEditor(
         selected = at
         action = EditorAction.ADD
     }
+    val density = LocalDensity.current
+    val columns = if (LocalWindowInfo.current.containerSize.width >= with(density) { 360.dp.roundToPx() } &&
+        density.fontScale <= 1.15f) 2 else 1
     Column(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list,
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
-            item {
+        LazyVerticalGrid(GridCells.Fixed(columns), Modifier.weight(1f).fillMaxWidth(), state = list,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 if (!editing) Column { header { editing = true } }
                 else Text(stringResource(R.string.dashboard_layout, name), style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(vertical = 12.dp))
             }
-            itemsIndexed(blocks, key = { _, item -> item.id }) { index, item ->
-                if (!editing && (item.hidden || skipRegular && item.family.section == null)) return@itemsIndexed
-                val active = moving == item.id
-                val scale by animateFloatAsState(if (active) 1.03f else 1f, label = "lift")
-                val shape = MaterialTheme.shapes.medium
-                val color = MaterialTheme.colorScheme
-                val label = stringResource(item.family.label)
-                val configure = { selected = index; action = EditorAction.CONFIGURE }
-
-                Box(Modifier.fillMaxWidth()
-                    .pointerInput(item.id) {
-                        detectDragGesturesAfterLongPress(
-                            onDragStart = { start(item.id, it.y) }, onDragEnd = ::stop, onDragCancel = ::stop,
-                        ) { event, amount -> event.consume(); drag(amount.y) }
-                    }
-                    .then(if (active) Modifier else Modifier.animateItem())
-                    .zIndex(if (active) 1f else 0f)
-                    .then(if (active) Modifier.background(color.secondaryContainer, shape) else Modifier)
-                    .graphicsLayer {
-                        if (active) {
-                            val offset = list.layoutInfo.visibleItemsInfo.find { it.key == item.id }?.offset
-                            if (offset != null) translationY = finger - grab - offset
-                            shadowElevation = 8.dp.toPx()
+            var folded = false
+            blocks.forEachIndexed { index, item ->
+                if (!editing && item.heading.isNotEmpty()) {
+                    folded = item.collapsed
+                    item(key = "section-${item.id}", span = { GridItemSpan(maxLineSpan) }) {
+                        Row(Modifier.fillMaxWidth().clickable {
+                            save(blocks.toMutableList().apply { set(index, item.copy(collapsed = !item.collapsed)) })
+                        }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(item.heading, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                            Icon(painterResource(R.drawable.ic_chevron_right),
+                                stringResource(if (item.collapsed) R.string.dashboard_expand else R.string.dashboard_fold, item.heading),
+                                Modifier.rotate(if (item.collapsed) 0f else 90f))
                         }
-                        scaleX = scale
-                        scaleY = scale
-                        rotationZ = shake.value
-                        this.shape = shape
-                    }) {
-                    Column(if (editing) Modifier.fillMaxWidth().background(color.surface, shape)
-                        .border(1.dp, if (active) color.primary else color.outlineVariant, shape) else Modifier) {
-                        if (editing) {
-                            var menu by remember { mutableStateOf(false) }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(onClick = { menu = true }, modifier = Modifier.draggable(
-                                    rememberDraggableState { drag(it) }, Orientation.Vertical,
-                                    onDragStarted = { start(item.id, it.y) }, onDragStopped = { stop() })) {
-                                    Icon(painterResource(R.drawable.ic_drag), stringResource(R.string.dashboard_move, label))
-                                }
-                                Column(Modifier.weight(1f).then(if (item.family.section == null)
-                                    Modifier.clickable(onClick = configure) else Modifier)) {
-                                    Text(if (compact || item.hidden || item.family.section != null) label
-                                        else stringResource(R.string.dashboard_customize), color = color.primary)
-                                    if (item.hidden) Text(stringResource(R.string.dashboard_hidden))
-                                    if (compact || item.hidden) BlockCaption(item)
-                                }
-                                if (compact) Miniature(item)
-                                else if (item.family.section == null) IconButton(onClick = configure) {
-                                    Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.dashboard_modify, label))
-                                }
-                                Box {
-                                    IconButton(onClick = { menu = true }) {
-                                        Icon(painterResource(R.drawable.ic_more), stringResource(R.string.dashboard_more) + " · " + label)
+                    }
+                }
+                if (!editing && (folded || item.hidden || skipRegular && item.family.section == null)) return@forEachIndexed
+                val narrow = !editing && item.supportsHalf && item.half
+                item(key = item.id, span = { GridItemSpan(if (narrow) 1 else maxLineSpan) }) {
+                    val active = moving == item.id
+                    val scale by animateFloatAsState(if (active) 1.03f else 1f, label = "lift")
+                    val shape = MaterialTheme.shapes.medium
+                    val color = MaterialTheme.colorScheme
+                    val label = item.title.ifBlank { stringResource(item.family.label) }
+                    val configure = { selected = index; action = EditorAction.CONFIGURE }
+
+                    Box(Modifier.fillMaxWidth()
+                        .pointerInput(item.id) {
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = { start(item.id, it.y) }, onDragEnd = ::stop, onDragCancel = ::stop,
+                            ) { event, amount -> event.consume(); drag(amount.y) }
+                        }
+                        .then(if (active) Modifier else Modifier.animateItem())
+                        .zIndex(if (active) 1f else 0f)
+                        .then(if (active) Modifier.background(color.secondaryContainer, shape) else Modifier)
+                        .graphicsLayer {
+                            if (active) {
+                                val offset = list.layoutInfo.visibleItemsInfo.find { it.key == item.id }?.offset?.y
+                                if (offset != null) translationY = finger - grab - offset
+                                shadowElevation = 8.dp.toPx()
+                            }
+                            scaleX = scale
+                            scaleY = scale
+                            rotationZ = shake.value
+                            this.shape = shape
+                        }) {
+                        Column(if (editing) Modifier.fillMaxWidth().background(color.surface, shape)
+                            .border(1.dp, if (active) color.primary else color.outlineVariant, shape) else Modifier) {
+                            if (editing) {
+                                if (item.heading.isNotEmpty()) Text(item.heading, Modifier.padding(8.dp),
+                                    style = MaterialTheme.typography.titleMedium)
+                                var menu by remember { mutableStateOf(false) }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(onClick = { menu = true }, modifier = Modifier.draggable(
+                                        rememberDraggableState { drag(it) }, Orientation.Vertical,
+                                        onDragStarted = { start(item.id, it.y) }, onDragStopped = { stop() })) {
+                                        Icon(painterResource(R.drawable.ic_drag), stringResource(R.string.dashboard_move, label))
                                     }
-                                    DropdownMenu(menu, { menu = false }) {
-                                        @Composable fun entry(title: String, run: () -> Unit) {
-                                            DropdownMenuItem(text = { Text(title) }, onClick = { menu = false; run() })
+                                    Column(Modifier.weight(1f).then(if (item.family.section == null)
+                                        Modifier.clickable(onClick = configure) else Modifier)) {
+                                        Text(if (compact || item.hidden || item.family.section != null) label
+                                            else stringResource(R.string.dashboard_customize), color = color.primary)
+                                        if (item.half && item.supportsHalf) Text(stringResource(R.string.dashboard_half),
+                                            style = MaterialTheme.typography.labelSmall)
+                                        if (item.hidden) Text(stringResource(R.string.dashboard_hidden))
+                                        if (compact || item.hidden) BlockCaption(item)
+                                    }
+                                    if (compact) Miniature(item)
+                                    else if (item.family.section == null) IconButton(onClick = configure) {
+                                        Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.dashboard_modify, label))
+                                    }
+                                    Box {
+                                        IconButton(onClick = { menu = true }) {
+                                            Icon(painterResource(R.drawable.ic_more), stringResource(R.string.dashboard_more) + " · " + label)
                                         }
-                                        if (item.family.section == null) entry(stringResource(R.string.dashboard_customize), configure)
-                                        entry(stringResource(R.string.dashboard_duplicate, label)) { change(blocks.insert(item.family, index)) }
-                                        entry(stringResource(if (item.hidden) R.string.dashboard_restore else R.string.dashboard_hide)) {
-                                            change(blocks.toMutableList().apply { set(index, item.copy(hidden = !item.hidden)) })
+                                        DropdownMenu(menu, { menu = false }) {
+                                            @Composable fun entry(title: String, run: () -> Unit) {
+                                                DropdownMenuItem(text = { Text(title) }, onClick = { menu = false; run() })
+                                            }
+                                            if (item.family.section == null) entry(stringResource(R.string.dashboard_customize), configure)
+                                            entry(stringResource(R.string.dashboard_rename)) { selected = index; action = EditorAction.RENAME }
+                                            entry(stringResource(if (item.heading.isEmpty()) R.string.dashboard_section else R.string.dashboard_edit_section)) {
+                                                selected = index
+                                                action = EditorAction.SECTION
+                                            }
+                                            if (item.supportsHalf) entry(stringResource(if (item.half) R.string.dashboard_wide else R.string.dashboard_half)) {
+                                                change(blocks.toMutableList().apply { set(index, item.copy(half = !item.half)) })
+                                            }
+                                            entry(stringResource(R.string.dashboard_duplicate, label)) { change(blocks.insert(item.family, index)) }
+                                            entry(stringResource(if (item.hidden) R.string.dashboard_restore else R.string.dashboard_hide)) {
+                                                change(blocks.toMutableList().apply { set(index, item.copy(hidden = !item.hidden)) })
+                                            }
+                                            if (index > 0) entry(stringResource(R.string.profile_move_up, label)) { change(blocks.move(index, index - 1)) }
+                                            if (index < blocks.lastIndex) entry(stringResource(R.string.profile_move_down, label)) { change(blocks.move(index, index + 1)) }
+                                            entry(stringResource(R.string.dashboard_after)) { add(index + 1) }
+                                            entry(stringResource(R.string.dashboard_remove, label)) { selected = index; action = EditorAction.DELETE }
                                         }
-                                        if (index > 0) entry(stringResource(R.string.profile_move_up, label)) { change(blocks.move(index, index - 1)) }
-                                        if (index < blocks.lastIndex) entry(stringResource(R.string.profile_move_down, label)) { change(blocks.move(index, index + 1)) }
-                                        entry(stringResource(R.string.dashboard_after)) { add(index + 1) }
-                                        entry(stringResource(R.string.dashboard_remove, label)) { selected = index; action = EditorAction.DELETE }
                                     }
                                 }
                             }
+                            if (!editing) render(item)
+                            else if (!compact && !item.hidden) ReadOnlyBlock(item,
+                                if (item.family.section == null) configure else null
+                            ) { render(item) }
                         }
-                        if (!editing) render(item)
-                        else if (!compact && !item.hidden) ReadOnlyBlock(item,
-                            if (item.family.section == null) configure else null
-                        ) { render(item) }
                     }
                 }
             }
-            if (editing) item {
+            if (editing) item(span = { GridItemSpan(maxLineSpan) }) {
                 PrimaryButton(onClick = { add(blocks.size) }, Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.dashboard_add))
                 }
@@ -286,6 +326,8 @@ internal fun DashboardEditor(
                 DropdownMenu(options, { options = false }) {
                     DropdownMenuItem(text = { Text(stringResource(if (compact) R.string.dashboard_full else R.string.dashboard_compact)) },
                         onClick = { options = false; compact = !compact })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.dashboard_templates)) },
+                        onClick = { options = false; action = EditorAction.TEMPLATES })
                     DropdownMenuItem(text = { Text(stringResource(R.string.dashboard_copy)) },
                         onClick = { options = false; action = EditorAction.COPY })
                     DropdownMenuItem(text = { Text(stringResource(R.string.dashboard_reset)) },
@@ -297,6 +339,31 @@ internal fun DashboardEditor(
         }
     }
     when (action) {
+        EditorAction.RENAME, EditorAction.SECTION -> if (block != null) {
+            val section = action == EditorAction.SECTION
+            var text by rememberSaveable(block.id, section) { mutableStateOf(if (section) block.heading else block.title) }
+            AlertDialog(onDismissRequest = cancel,
+                title = { Text(stringResource(if (section) R.string.dashboard_edit_section else R.string.dashboard_rename)) },
+                text = {
+                    OutlinedTextField(text, { text = it }, singleLine = true,
+                        placeholder = { Text(stringResource(block.family.label)) },
+                        supportingText = { Text(stringResource(if (section) R.string.dashboard_hint_section else R.string.dashboard_hint_title)) })
+                }, confirmButton = {
+                    TextButton(onClick = {
+                        val value = text.trim()
+                        val updated = if (section) block.copy(heading = value, collapsed = value.isNotEmpty() && block.collapsed)
+                            else block.copy(title = value)
+                        change(blocks.toMutableList().apply { set(selected, updated) })
+                        cancel()
+                    }) { Text(stringResource(R.string.dashboard_done)) }
+                }, dismissButton = { Cancel(cancel) })
+        }
+        EditorAction.TEMPLATES -> Choices(stringResource(R.string.dashboard_templates), cancel) {
+            for (option in DashboardTemplate.entries) TextButton(onClick = {
+                template = option
+                action = EditorAction.APPLY_TEMPLATE
+            }, Modifier.fillMaxWidth()) { Text(stringResource(option.label)) }
+        }
         EditorAction.ADD -> Choices(stringResource(R.string.dashboard_add), cancel) {
             Text(stringResource(R.string.dashboard_sample), style = MaterialTheme.typography.labelMedium)
             for (family in BlockFamily.entries) TextButton(onClick = {
@@ -314,9 +381,16 @@ internal fun DashboardEditor(
                 action = EditorAction.REPLACE
             }, Modifier.fillMaxWidth()) { SportLabel(sport) { Text(layoutName(sport)) } }
         }
-        EditorAction.REPLACE, EditorAction.RESET -> {
+        EditorAction.REPLACE, EditorAction.RESET, EditorAction.APPLY_TEMPLATE -> {
             val reset = action == EditorAction.RESET
-            val next = remember(source, reset) { if (reset) defaultDashboard else loadLayout(source) }
+            val preset = action == EditorAction.APPLY_TEMPLATE
+            val next = remember(source, action, template) {
+                when {
+                    reset -> defaultDashboard
+                    preset -> template.blocks()
+                    else -> loadLayout(source)
+                }
+            }
             androidx.compose.runtime.DisposableEffect(next) {
                 preview(next)
                 onDispose { preview(emptyList()) }
@@ -326,12 +400,13 @@ internal fun DashboardEditor(
                     LazyColumn {
                         item {
                             Text(if (reset) stringResource(R.string.dashboard_replace_default)
-                                else stringResource(R.string.dashboard_replace_copy, layoutName(source)))
+                                else stringResource(R.string.dashboard_replace_copy, if (preset) stringResource(template.label) else layoutName(source)))
                             Text(stringResource(R.string.dashboard_preview_filters), style = MaterialTheme.typography.labelMedium)
                             if (next.isEmpty()) Text(stringResource(R.string.dashboard_empty_layout))
                         }
                         itemsIndexed(next) { _, item ->
-                            if (item.hidden) Text(stringResource(item.family.label) + " · " + stringResource(R.string.dashboard_hidden))
+                            if (item.heading.isNotEmpty()) Text(item.heading, style = MaterialTheme.typography.titleLarge)
+                            if (item.hidden) Text(item.title.ifBlank { stringResource(item.family.label) } + " · " + stringResource(R.string.dashboard_hidden))
                             else ReadOnlyBlock(item) { render(item) }
                         }
                     }
@@ -340,7 +415,7 @@ internal fun DashboardEditor(
                 }, dismissButton = { Cancel(cancel) })
         }
         EditorAction.DELETE -> if (block != null) AlertDialog(onDismissRequest = cancel,
-            title = { Text(stringResource(R.string.dashboard_confirm_remove, stringResource(block.family.label))) },
+            title = { Text(stringResource(R.string.dashboard_confirm_remove, block.title.ifBlank { stringResource(block.family.label) })) },
             confirmButton = {
                 TextButton(onClick = { change(blocks - block); cancel() }) { Text(stringResource(R.string.dashboard_delete)) }
             }, dismissButton = { Cancel(cancel) })
@@ -354,7 +429,7 @@ internal fun DashboardEditor(
 @Composable
 private fun ReadOnlyBlock(block: DashboardBlock, configure: (() -> Unit)? = null, content: @Composable () -> Unit) {
     Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-        val title = stringResource(block.family.label)
+        val title = block.title.ifBlank { stringResource(block.family.label) }
         Column(Modifier.clearAndSetSemantics { contentDescription = title }) { content() }
         // Keep chart gestures and analysis links out of the editor.
         Box(Modifier.matchParentSize().then(if (configure == null) Modifier.pointerInput(Unit) {}

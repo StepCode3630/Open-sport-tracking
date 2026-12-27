@@ -125,8 +125,8 @@ private fun ProfileTargetsPreview() = DesignPreview {
 }
 
 @Composable
-internal fun SummaryHeading(title: Int, action: Int, showAll: () -> Unit) {
-    ProgressHeading(stringResource(title)) {
+internal fun SummaryHeading(title: Int, action: Int, showAll: () -> Unit, custom: String) {
+    ProgressHeading(custom.ifBlank { stringResource(title) }) {
         TextButton(onClick = showAll) { Text(stringResource(action)) }
     }
 }

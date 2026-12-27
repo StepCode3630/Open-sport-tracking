@@ -1,4 +1,18 @@
 <resources>
+    <string name="dashboard_essential">Essentiel</string>
+    <string name="dashboard_performance_template">Performance</string>
+    <string name="dashboard_regularity">Régularité</string>
+    <string name="dashboard_multisport">Multisport</string>
+    <string name="dashboard_templates">Modèles</string>
+    <string name="dashboard_rename">Renommer</string>
+    <string name="dashboard_section">Commencer une section</string>
+    <string name="dashboard_edit_section">Modifier la section</string>
+    <string name="dashboard_hint_title">Laisser vide pour retrouver le titre initial.</string>
+    <string name="dashboard_hint_section">Cette section ira jusqu’au prochain titre. Effacer le titre pour retirer la section.</string>
+    <string name="dashboard_half">Demi-largeur</string>
+    <string name="dashboard_wide">Pleine largeur</string>
+    <string name="dashboard_fold">Replier %1$s</string>
+    <string name="dashboard_expand">Déplier %1$s</string>
     <string name="dashboard_done">Terminé</string>
     <string name="dashboard_undo">Annuler la dernière modification</string>
     <string name="dashboard_compact">Vue compacte</string>

@@ -100,7 +100,7 @@ internal fun DashboardAnalysis(block: DashboardBlock, stats: PeriodStatistics, s
     Dialog(onDismissRequest = { change(null) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
-                ProfileBackTitle(block.family.label) { change(null) }
+                ProfileBackTitle(block.title.ifBlank { stringResource(block.family.label) }) { change(null) }
                 LazyColumn(Modifier.fillMaxSize()) {
                     item {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp),

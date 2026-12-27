@@ -21,6 +21,30 @@ class DashboardTest {
         assertEquals(blocks, restored.map { it.copy(hidden = false) })
     }
 
+    @Test
+    fun personalizedLayoutsKeepUnicodeTitlesSectionsAndWidthAcrossReloads() {
+        val first = defaultDashboard[2].copy(title = "Sorties | été : 🚲", heading = "Semaine\n1", collapsed = true, half = true)
+        val summary = DashboardBlock(8, BlockFamily.RECORDS, title = "Mes records", hidden = true)
+        val blocks = listOf(first, summary)
+        assertEquals(blocks, restoreDashboard(blocks.joinToString("\n") { it.encode() }))
+        assertTrue(first.supportsHalf)
+        assertFalse(first.display(DashboardChart.LINE).supportsHalf)
+        assertFalse(summary.supportsHalf)
+        assertEquals(first.copy(id = 9, heading = "", collapsed = false), blocks.insert(first.family, 0)[1])
+        assertNull(DashboardBlock.decode("v2:!:!:true:true:0|GOALS"))
+        assertEquals("8|RECORDS", DashboardBlock(8, BlockFamily.RECORDS).encode())
+    }
+
+    @Test
+    fun templatesRoundTripWithoutDroppingAnyBlocks() {
+        for (template in DashboardTemplate.entries) {
+            val blocks = template.blocks()
+            assertTrue(blocks.isNotEmpty())
+            assertEquals(blocks, restoreDashboard(blocks.joinToString("\n") { it.encode() }))
+        }
+        assertEquals(listOf(TIME, DISTANCE, COUNT), DashboardTemplate.MULTISPORT.blocks().map { it.series })
+    }
+
     private val today = LocalDate.of(2026, 3, 4)
     private val month = StatisticsPeriod.ThisMonth
     private val fixed = StatisticsPeriod.Custom(today.minusDays(7), today)

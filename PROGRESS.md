@@ -119,3 +119,23 @@ The 100,000-point fixture remained below the proposed 30 renders/s target. Its l
 JavaScript syntax and simulated trace and video tests passed. Debug APK built with the verified replay asset. Gradle reused 169 passing unit tests. Lint reported 0 errors and 12 warnings. No full MP4 retest.
 
 P3 reproduction on the 4.96 km fixture near Pont-de-Nant, default Auto follow. Both original and P2 screenshots showed stretched terrain at 0.85 km and a blank-looking map at 1.08 km. The marker was still missing near 1.4 km and visible after double-tap zoom. The overview and zoomed trace rendered in both versions. Rendering rates include these frames. Check camera height and terrain visibility separately. Removed the temporary app and verified the original package remained installed.
+
+## P3 · Terrain-aware interactive camera · 2026-12-27
+
+Reproduced the P2 Pont-de-Nant failure on the Samsung SM-S947B. The automatic target stayed at 0 m at fractional zoom while displayed terrain reached 2035 m. The camera fell as much as 745 m below terrain in the samples. All 55 baseline samples put the marker above the visible area.
+
+Interactive follow now sets the target elevation from the displayed terrain, including after seeks and terrain updates. Ten samples toward the camera limit pitch for ridges. The existing 550 ms lookahead anticipates changes, with a gradual return and an overhead fallback. Free exploration and the video camera remain independent. Sampling cannot guarantee detection of narrow ridges or missing terrain tiles.
+
+Used the P1 fixtures in an isolated instrumented debug app on the same phone. Checked projected marker position during follow, excluding transitions and overviews. Recorded camera and ground height about every 180 ms, plus any marker outside the map area. Rates use the first nine seconds of movement as in P2.
+
+| GPX km | Follow coverage | Marker outside / samples | Minimum sampled camera clearance (m) | Renders/s |
+|---:|---|---:|---:|---:|
+| 4.96 | Full playback | 0 / 114 | 1003 | 115.39 |
+| 5.17 | Full switchback playback | 0 / 117 | 345 | 52.32 |
+| 49.92 | Opening | 0 / 54 | 5003 | 75.85 |
+| 149.81 | Opening | 0 / 54 | 6810 | 66.96 |
+| 299.74 | Opening | 0 / 51 | 13604 | 29.26 |
+
+The switchback GPX omitted altitudes. For t = i/1200, i from 0 through 1200, latitude = 46.25 − 0.018t and longitude = 7.119 + 0.003 cos(10πt). Tilt reached overhead and recovered. Pont-de-Nant screenshots confirmed visible terrain and marker at 0.85, 1.19 and 1.59 km and after zoom. A transient 202 m center elevation difference immediately after the 300 km intro kept the marker within the viewport. These are synthetic routes and single runs. Removed the test app and verified the original package remained installed.
+
+JS syntax, simulated camera, trace and video checks, debug build and packaged JS comparison passed. Gradle reused 169 passing unit tests. Lint reported 0 errors and 12 warnings. The temporary emulator crashed at startup. Device checks used the Samsung. No full MP4 retest.

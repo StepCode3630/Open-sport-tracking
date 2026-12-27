@@ -89,6 +89,47 @@ function cameraTarget(center, behind, ahead, section, time, last) {
   return { center, bearing, zoom, section, time };
 }
 
+// Limit tilt to the sightline above the steepest ridge behind the marker.
+function clearPitch(center, elevation, bearing, zoom) {
+  const cosLat = Math.cos(center[1] * Math.PI / 180);
+  const radians = bearing * Math.PI / 180;
+  const maxTilt = Math.min(pitch, map.getMaxPitch());
+  const focalLength = innerHeight / (2 * Math.tan(map.getVerticalFieldOfView() * Math.PI / 360));
+  const reach = focalLength * 40075017 * cosLat / (512 * 2 ** zoom) * Math.sin(maxTilt * Math.PI / 180);
+  const east = Math.sin(radians) / (111320 * cosLat);
+  const north = Math.cos(radians) / 111320;
+  let limit = maxTilt;
+  // Denser sampling near the marker, where a small rise can obscure the route.
+  for (let i = 1; i <= 10; i++) {
+    const distance = reach * (i / 10) ** 2;
+    const height = map.queryTerrainElevation([center[0] - distance * east, center[1] - distance * north]);
+    if (!Number.isFinite(height)) return 0;
+    const clearance = Math.min(30, distance * 0.1);
+    limit = Math.min(limit, Math.atan2(distance, height - elevation + clearance) * 180 / Math.PI);
+  }
+  return limit < 20 ? 0 : limit;
+}
+
+function followCamera(center, bearing, zoom, elapsed) {
+  const camera = { center, bearing, zoom, pitch: 0 };
+  if (!pitch) return camera;
+  // At fractional zoom the automatic center can stay at sea level under loaded terrain.
+  const elevation = map.queryTerrainElevation(center);
+  if (!Number.isFinite(elevation)) return camera;
+  camera.elevation = elevation;
+  if (overhead) return camera;
+  const limit = clearPitch(center, elevation, bearing, zoom);
+  camera.pitch = limit;
+  if (elapsed) {
+    const desired = Math.min(limit, target.preview?.pitch ?? limit);
+    const previous = map.getPitch();
+    const tau = desired < previous ? 160 : 650;
+    camera.pitch = Math.min(limit, previous + (desired - previous) * (1 - Math.exp(-elapsed / tau)));
+    if (Math.abs(camera.pitch - desired) < 0.1) camera.pitch = desired;
+  }
+  return camera;
+}
+
 function followFrame(now) {
   animation = undefined;
   if (overview || !following || transitioning || !ready || !target) return;
@@ -103,13 +144,13 @@ function followFrame(now) {
   current = current.map((value, i) => value + (target.center[i] - value) * fraction);
   const settled = !remaining && Math.abs(turn) < 0.1 && Math.abs(zoomDelta) < 0.005;
   const maxTurn = elapsed * 0.09;
-  map.jumpTo({
-    center: current,
-    bearing: settled ? bearing : map.getBearing() +
+  const camera = followCamera(current,
+    settled ? bearing : map.getBearing() +
       Math.max(-maxTurn, Math.min(maxTurn, turn * (1 - Math.exp(-elapsed / 240)))),
-    zoom: settled ? target.zoom : map.getZoom() + zoomDelta * (1 - Math.exp(-elapsed / 550)),
-  });
-  if (!settled) animation = requestAnimationFrame(followFrame);
+    settled ? target.zoom : map.getZoom() + zoomDelta * (1 - Math.exp(-elapsed / 550)), elapsed);
+  const tilting = Math.abs(camera.pitch - map.getPitch()) > 0.001;
+  map.jumpTo(camera);
+  if (!settled || tilting) animation = requestAnimationFrame(followFrame);
 }
 
 function startFollowing() {
@@ -120,6 +161,7 @@ function startFollowing() {
 
 window.updateReplayPosition = (center, behind, ahead, section, time, routeProgress, showOverview = false) => {
   const cut = !target || section !== target.section || time < target.time || time - target.time > 300;
+  const preview = !cut && target.preview;
   target = cameraTarget(center, behind, ahead, section, time, target);
   target.progress = routeProgress;
   target.arrival = performance.now() + (cut ? 0 : 55);
@@ -137,9 +179,18 @@ window.updateReplayPosition = (center, behind, ahead, section, time, routeProgre
     progress = routeProgress;
     current = center;
     if (overview || !ready || !following || transitioning) map?.triggerRepaint();
-    else if (!window.replayMotionEnabled) map.jumpTo({ center });
-    else map.jumpTo({ center, bearing: overhead ? 0 : target.bearing, zoom: target.zoom });
+    else if (!window.replayMotionEnabled) map.jumpTo(followCamera(center, map.getBearing(), map.getZoom()));
+    else map.jumpTo(followCamera(center, overhead ? 0 : target.bearing, target.zoom));
     return;
+  }
+  if (pitch && !overhead) {
+    // Hold the lowest predicted tilt until we reach the 550 ms lookahead from ReplayActivity.
+    const elevation = map.queryTerrainElevation(ahead);
+    if (preview && preview.until > time) target.preview = preview;
+    if (Number.isFinite(elevation)) {
+      const tilt = clearPitch(ahead, elevation, target.bearing, target.zoom);
+      if (tilt < (target.preview?.pitch ?? pitch)) target.preview = { pitch: tilt, until: time + 550 };
+    }
   }
   startFollowing();
 };
@@ -165,8 +216,9 @@ function frameRoute(duration) {
   map.once('moveend', () => {
     transitioning = false;
     if (motion) startFollowing();
+    else if (following && !overview) map.jumpTo(followCamera(current, bearing, zoom));
   });
-  map.easeTo({ center: current, bearing, zoom, pitch: overhead ? 0 : pitch, duration: motion ? duration : 0 });
+  map.easeTo({ ...followCamera(current, bearing, zoom), duration: motion ? duration : 0 });
 }
 
 function releaseCamera() {
@@ -508,6 +560,11 @@ async function loadReplayMap() {
   if (!exporting) {
     map.getCanvas().after(trace);
     map.on('rotate', reportBearing);
+    map.on('sourcedata', event => {
+      if (event.sourceId !== terrainSource || !ready || !following || overview || transitioning) return;
+      if (window.replayMotionEnabled) startFollowing();
+      else map.jumpTo(followCamera(current, map.getBearing(), map.getZoom()));
+    });
     reportBearing();
   }
   applyPadding();

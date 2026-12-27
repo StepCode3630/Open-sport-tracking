@@ -68,7 +68,7 @@ Respect Android's reduced-animation setting and verify map and 3D performance on
 
 Items 1–9 are available in the interactive player. Item 10 builds on the [foreground prototype](replay-video.md) introduced in commit `6bbc562`.
 
-1. **Smooth cinematic camera.** Follow the route with smooth movement, anticipate turns, and adjust framing as the route changes.
+1. **Smooth cinematic camera.** Follow the route with smooth movement and anticipate turns. Anchor the view to the displayed terrain at the marker. Check for intervening ridges, tilt toward an overhead view to keep the marker visible, then gradually restore the usual angle. Leave free exploration under user control.
 2. **Progressive route line.** Distinguish the completed section from the remaining route and mark the start and finish.
 3. **Interactive elevation chart.** Sync the chart with playback and let users scrub to a point on the route.
 4. **Player layout.** Group live metrics, the timeline, and playback controls while keeping the map visible and the speed mode clear.

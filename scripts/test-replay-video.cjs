@@ -87,6 +87,68 @@ const context = vm.createContext({
 const source = path.join(__dirname, '../app/src/main/assets/replay/replay.js');
 const script = fs.readFileSync(source, 'utf8');
 
+function checkTerrainFollow() {
+  let ground = () => 1750;
+  let view = { bearing: 0, pitch: 60, zoom: 15 };
+  const test = vm.createContext({
+    ...context, window: { location, addEventListener() {} }, requestAnimationFrame: () => 1,
+    terrainMap: {
+      ...context.testMap,
+      getMaxPitch: () => 60, getVerticalFieldOfView: () => 36.87,
+      getPitch: () => view.pitch, getZoom: () => view.zoom, getBearing: () => view.bearing,
+      queryTerrainElevation: coord => ground(coord),
+      jumpTo(camera) { view = camera; },
+    },
+  });
+  vm.runInContext(script, test);
+  vm.runInContext('map = terrainMap; ready = true; overview = false; pitch = 62', test);
+  const update = (time, section = 1) =>
+    test.window.updateReplayPosition(point, point, north, section, time, 0);
+  update(0);
+  assert.equal(view.elevation, 1750);
+  assert.equal(view.pitch, 60);
+
+  // A ridge between the marker and camera must matter even when both ends are clear.
+  ground = ([, lat]) => lat < 45.998 && lat > 45.996 ? 2200 : 1750;
+  const protectedView = test.followCamera(point, 0, 15);
+  assert.ok(protectedView.pitch > 20 && protectedView.pitch < 45);
+  assert.equal(test.followCamera(point, 180, 15).pitch, 60);
+  ground = ([, lat]) => lat < 46 ? 3000 : 1750;
+  assert.equal(test.followCamera(point, 0, 15).pitch, 0);
+  ground = () => null;
+  assert.equal(test.followCamera(point, 0, 15).pitch, 0);
+
+  // An upcoming drop is visible to the preview before it affects the current position.
+  ground = ([, lat]) => lat > 46 ? 1600 : 1750;
+  update(50);
+  test.followFrame(performance.now() + 60);
+  const lowered = view.pitch;
+  assert.ok(lowered > 0 && lowered < 60);
+  ground = () => 1750;
+  update(100);
+  test.followFrame(performance.now() + 60);
+  assert.ok(view.pitch <= lowered);
+  const held = view.pitch;
+  update(350);
+  update(610);
+  test.followFrame(performance.now() + 140);
+  assert.ok(view.pitch > held && view.pitch < 60);
+  update(120, 2);
+  assert.equal(view.pitch, 60);
+  test.window.replayMotionEnabled = false;
+  ground = () => 2130;
+  update(150, 2);
+  assert.equal(view.elevation, 2130);
+  vm.runInContext('overhead = true', test);
+  update(180, 2);
+  assert.equal(view.pitch, 0);
+  test.window.setReplayCamera('FREE');
+  ground = () => 900;
+  update(200, 2);
+  assert.equal(view.elevation, 2130);
+}
+checkTerrainFollow();
+
 function checkTrace(test, exporting) {
   const strokes = [];
   let marker, projections = 0, zoom = 9;

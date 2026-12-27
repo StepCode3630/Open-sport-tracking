@@ -82,3 +82,19 @@ V12-B completed. Verified tap, long press, checked mode, estimates, switching du
 Completed by the lead in WorkoutStatistics, TrackerScreen, WorkoutMap, WorkoutReplay and ReplayTimeline. The user chose a three-sample median for maximum speed and filtered altitude with a 3 m reversal threshold for the workout, replay and video. Recorded points and masked segment boundaries remain intact. No change to rendering or export settings.
 
 Debug build and 51 unit tests passed, including spike, reversal, gap and pause cases. Lint reported 0 errors and 11 existing warnings. JS syntax and simulated video checks passed. Checked the summary, overflow menu, chart cursor, distance and time axes, dark untimed GPX view and play button opening the flyover on a disposable 360 dp emulator. The emulator stopped after the player screenshot. No phone, full MP4 export or end-to-end video editor retest.
+
+## P1 · Interactive GPX preview baseline · 2026-12-27
+
+Samsung SM-S947B, Android 17, 1080 × 2340. Built da54042 offline as a temporary separate debug app with timing probes and direct ReplayActivity launch. Removed it after testing. No changes to the installed app. Online, Auto, constant speed, default camera, fresh process per run, retained disk cache. Synthetic single-segment GPX with no timestamps. For nominal distance D and N points, t = iD/N for i from 0 through N−1. Latitude 46.25 + 0.006 sin(t), longitude 7.1 + 0.0115t (7 decimals), elevation 800 + 200 sin(t/4) m (1 decimal).
+
+| km | Points | Data ready ms | First trace ms | Render intervals / elapsed ms | Renders/s | Longest gap ms | drawTrace share |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 4.96 | 500 | 268 | 909 | 300 / 9006 | 33.31 | 81 | 91.2% |
+| 4.96 repeat | 500 | 237 | 742 | 185 / 9009 | 20.54 | 81 | 90.3% |
+| 49.92 | 5000 | 478 | 1066 | 43 / 9107 | 4.72 | 267 | 93.5% |
+| 149.81 | 30000 | 912 | 2254 | 10 / 9359 | 1.07 | 1502 | 97.3% |
+| 299.74 | 100000 | 1550 | 4725 | 4 / 11796 | 0.34 | 4145 | 98.8% |
+
+Android log times from onCreate through route preparation and receipt of the first completed trace draw. After tapping Lire, timed MapLibre render callbacks with performance.now() from first positive progress until the first callback at least 9 s later. Summed drawTrace wall time over completed intervals, excluding the last callback. This includes possible waits. Display presentation, tile completion and gesture latency were not measured.
+
+Prioritize profiling projection and canvas work inside drawTrace before changing playback timing. Distance, point density and camera coverage vary together. Repeat runs varied substantially. Compare identical routes over multiple runs before claiming gains. No MP4 test.

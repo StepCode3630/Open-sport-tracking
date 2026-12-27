@@ -86,10 +86,81 @@ const context = vm.createContext({
 });
 const source = path.join(__dirname, '../app/src/main/assets/replay/replay.js');
 const script = fs.readFileSync(source, 'utf8');
+
+function checkTrace(test, exporting) {
+  const strokes = [];
+  let marker, projections = 0, zoom = 9;
+  const pen = {
+    setTransform() {}, clearRect() {}, beginPath() {}, fill() {}, fillRect() {},
+    stroke(path) { if (path) strokes.push(path); },
+    arc(x, y) { marker = [x, y]; },
+  };
+  test.window.devicePixelRatio = 2;
+  test.document = { ...document, getElementById: () => ({
+    clientWidth: 360, clientHeight: 640, getContext: () => pen,
+  }) };
+  test.Path2D = class extends Array {
+    moveTo(x, y) { this.push(['M', x, y]); }
+    lineTo(x, y) { this.push(['L', x, y]); }
+  };
+  test.maplibregl = { LngLatBounds: class {
+    west = Infinity; east = -Infinity; south = Infinity; north = -Infinity;
+    extend([x, y]) {
+      this.west = Math.min(this.west, x);
+      this.east = Math.max(this.east, x);
+      this.south = Math.min(this.south, y);
+      this.north = Math.max(this.north, y);
+    }
+    getWest() { return this.west; } getEast() { return this.east; }
+    getSouth() { return this.south; } getNorth() { return this.north; }
+  } };
+  const visible = new test.maplibregl.LngLatBounds();
+  visible.extend([-180, -90]);
+  visible.extend([180, 90]);
+  test.traceMap = {
+    getCenter: () => ({ lng: 0, lat: 0 }), getBearing: () => 90, getPitch: () => 62,
+    getBounds: () => visible, getZoom: () => zoom,
+    project([x, y]) { projections++; return { x, y }; },
+  };
+  vm.runInContext(script, test);
+  const line = Array.from({ length: 1001 }, (_, i) => [i / 10000, i === 200 ? 0.01 : 0]);
+  const chunks = test.routeChunks([line, [north, east]]);
+  test.bands = '1'.repeat(400) + '3'.repeat(601);
+  vm.runInContext("map = traceMap; current = [0, 0]; routeData = { GRADE: bands }; coloring = 'GRADE'", test);
+  function draw(progress) {
+    strokes.length = projections = 0;
+    vm.runInContext('progress = ' + progress, test);
+    test.drawTrace(chunks);
+  }
+  draw(512.5);
+  const [route, , completed, slow, fast] = strokes;
+  assert.ok(route.some(([, x, y]) => x === 0.02 && y === 0.01));
+  assert.deepEqual(route.at(-2), ['M', ...north]);
+  assert.deepEqual(slow.at(-1), ['L', 0.04, 0]);
+  assert.deepEqual(fast[0], ['M', 0.04, 0]);
+  assert.ok(Math.abs(marker[0] - 0.05125) < 1e-10);
+  assert.deepEqual(fast.at(-1), ['L', ...marker]);
+  assert.deepEqual(completed.at(-1), fast.at(-1));
+  if (exporting) assert.equal(route.filter(([op]) => op === 'L').length, 1001);
+  else assert.ok(projections < 50);
+  draw(10.5);
+  assert.equal(strokes[4].length, 0);
+  assert.ok(Math.abs(marker[0] - 0.00105) < 1e-10);
+  if (!exporting) {
+    const zoomFor = test.traceZoom();
+    assert.equal(zoomFor(chunks[0].bounds), zoom);
+    assert.ok(zoomFor(chunks.at(-1).bounds) < zoom);
+  }
+  test.traceMap.getPitch = () => 0;
+  zoom = 18;
+  draw(10.5);
+  assert.ok(projections >= 1001);
+}
+
 for (const exporting of [true, false]) {
   const location = { search: '?' + palette + '&dark=1&outdoor=1&export=' + exporting };
   const test = vm.createContext({ ...context, location, window: { location, addEventListener() {} } });
-  vm.runInContext(script, test);
+  checkTrace(test, exporting);
   const style = { sources: {}, layers: [
     { type: 'background' },
     { type: 'line', 'source-layer': 'transportation' },

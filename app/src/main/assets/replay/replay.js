@@ -221,12 +221,12 @@ window.setReplayInsets = (top, bottom, left, right) => {
   }
 };
 
-function routeChunks(lines) {
+function routeChunks(lines, edges = exporting ? 63 : 512) {
   const chunks = [];
   let firstEdge = 0;
   for (const line of lines) {
-    for (let offset = 0; offset < line.length - 1; offset += 63) {
-      const points = line.slice(offset, offset + 64);
+    for (let offset = 0; offset < line.length - 1; offset += edges) {
+      const points = line.slice(offset, offset + edges + 1);
       const bounds = new maplibregl.LngLatBounds();
       points.forEach(point => bounds.extend(point));
       chunks.push({ points, bounds, firstEdge });
@@ -234,6 +234,62 @@ function routeChunks(lines) {
     }
   }
   return chunks;
+}
+
+// A tilted view compresses distant terrain. Estimate depth at the nearest corner
+// so chunks containing the camera target always retain the full zoom level.
+function traceZoom() {
+  const zoom = map.getZoom();
+  const center = map.getCenter();
+  const heading = map.getBearing() * Math.PI / 180;
+  const scale = 512 * 2 ** zoom / 360;
+  const east = scale * Math.sin(heading);
+  const north = scale * Math.cos(heading) / Math.cos(center.lat * Math.PI / 180);
+  const tilt = Math.sin(map.getPitch() * Math.PI / 180) / (1.5 * Math.max(1, innerHeight));
+  return bounds => {
+    const lng = east > 0 ? bounds.getWest() : bounds.getEast();
+    const lat = north > 0 ? bounds.getSouth() : bounds.getNorth();
+    const ahead = (lng - center.lng) * east + (lat - center.lat) * north;
+    return Math.round(zoom - Math.log2(1 + Math.max(0, ahead) * tilt));
+  };
+}
+
+// Simplify in approximate map pixels, retaining original indices for progress and color bands.
+function traceDetail(chunk, zoom) {
+  if (chunk.zoom === zoom) return chunk.keep;
+  const { points } = chunk;
+  const keep = new Uint8Array(points.length);
+  const scale = 512 * 2 ** zoom / 360;
+  const latitudeScale = scale / Math.cos(points[0][1] * Math.PI / 180);
+  function split(a, b) {
+    if (b <= a + 1) return;
+    const [lng, lat] = points[a];
+    const dx = (points[b][0] - lng) * scale;
+    const dy = (points[b][1] - lat) * latitudeScale;
+    const length2 = dx * dx + dy * dy;
+    // Sample long straight sections too, so the line still follows the relief.
+    let pivot = length2 > 32 * 32 ? (a + b) >> 1 : -1;
+    let maxError = 1; // Squared distance in CSS pixels at this level of detail.
+    for (let i = a + 1; i < b; i++) {
+      const x = (points[i][0] - lng) * scale;
+      const y = (points[i][1] - lat) * latitudeScale;
+      const t = length2 ? Math.max(0, Math.min(1, (x * dx + y * dy) / length2)) : 0;
+      const error = (x - t * dx) ** 2 + (y - t * dy) ** 2;
+      if (error > maxError) {
+        maxError = error;
+        pivot = i;
+      }
+    }
+    if (pivot < 0) return;
+    keep[pivot] = 1;
+    split(a, pivot);
+    split(pivot, b);
+  }
+  keep[0] = keep[points.length - 1] = 1;
+  split(0, points.length - 1);
+  chunk.zoom = zoom;
+  chunk.keep = keep;
+  return keep;
 }
 
 function drawTrace(chunks) {
@@ -250,19 +306,27 @@ function drawTrace(chunks) {
   const bands = routeData[coloring];
   const slow = new Path2D();
   const fast = new Path2D();
-  let position = map.project(current);
-  for (const { points, bounds, firstEdge } of chunks) {
+  const zoomFor = exporting ? null : traceZoom();
+  let position, lastCoordinate, lastProjection;
+  for (const chunk of chunks) {
+    const { points, bounds, firstEdge } = chunk;
     if (bounds.getEast() < visible.getWest() || bounds.getWest() > visible.getEast() ||
         bounds.getNorth() < visible.getSouth() || bounds.getSouth() > visible.getNorth()) continue;
     const done = progress - firstEdge;
+    const keep = zoomFor && traceDetail(chunk, zoomFor(bounds));
     let previousPoint;
     points.forEach((coordinate, index) => {
-      const projected = map.project(coordinate);
+      if (keep && !keep[index] && Math.abs(index - done) > 1) {
+        if (!bands || index >= done || bands[firstEdge + index - 1] === bands[firstEdge + index]) return;
+      }
+      const projected = coordinate === lastCoordinate ? lastProjection : map.project(coordinate);
+      lastCoordinate = coordinate;
+      lastProjection = projected;
       const { x, y } = projected;
       if (index === 0) {
         previousPoint = projected;
         route.moveTo(x, y);
-        completed.moveTo(x, y);
+        if (done > 0) completed.moveTo(x, y);
         return;
       }
       route.lineTo(x, y);
@@ -310,7 +374,7 @@ function drawTrace(chunks) {
   const light = video ? '#fff' : platinum;
   drawDot(start, 10, video ? light : wisteriaBlue, outline);
   drawFinish(finish, outline, light);
-  drawDot(position, outdoor ? 10 : 7, outline, light);
+  drawDot(position ?? map.project(current), outdoor ? 10 : 7, outline, light);
 }
 
 function drawDot({ x, y }, radius, fill, outline) {
@@ -458,7 +522,13 @@ async function loadReplayMap() {
   const chunks = routeChunks(route.coordinates);
   routeBounds = new maplibregl.LngLatBounds();
   chunks.forEach(chunk => routeBounds.extend(chunk.bounds));
-  map.on('render', () => drawTrace(chunks));
+  // Keep offscreen points out of the projection loop when inspecting a small area.
+  let closeChunks;
+  map.on('render', () => {
+    const close = !exporting && map.getZoom() >= 14;
+    if (close) closeChunks ??= routeChunks(route.coordinates, 63);
+    drawTrace(close ? closeChunks : chunks);
+  });
   map.on('error', ({ sourceId }) => {
     if (sourceId === terrainSource || sourceId === 'replay-shading') showFailure('Relief indisponible.');
     else if (sourceId === 'openmaptiles') showFailure('Fond de carte indisponible.');

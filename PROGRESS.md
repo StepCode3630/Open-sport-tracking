@@ -98,3 +98,24 @@ Samsung SM-S947B, Android 17, 1080 × 2340. Built da54042 offline as a temporary
 Android log times from onCreate through route preparation and receipt of the first completed trace draw. After tapping Lire, timed MapLibre render callbacks with performance.now() from first positive progress until the first callback at least 9 s later. Summed drawTrace wall time over completed intervals, excluding the last callback. This includes possible waits. Display presentation, tile completion and gesture latency were not measured.
 
 Prioritize profiling projection and canvas work inside drawTrace before changing playback timing. Distance, point density and camera coverage vary together. Repeat runs varied substantially. Compare identical routes over multiple runs before claiming gains. No MP4 test.
+
+## P2 · Interactive trace projection · 2026-12-27
+
+Repeated P1 on the same Samsung using a separate instrumented debug app. Wrapped each trace call to MapLibre project with performance.now() and counted calls. The original renderer spent 99.2–99.4% of drawTrace wall time inside those calls across the four fixtures. This includes waits and probe overhead. The remaining work includes canvas submission, not GPU completion.
+
+The interactive renderer caches a Douglas–Peucker selection of original vertex indices per visible chunk and estimated zoom level. It samples straight stretches for terrain, keeps the active edge and completed color transitions, and reduces distant detail with pitch. The one CSS pixel tolerance is approximate in map space. The underlying geometry, sampling, statistics, camera and export resolution are unchanged.
+
+Same Auto playback window as P1. One fresh baseline run per route, then two final passes in ascending and descending distance order with disk cache retained. Projections are mean calls per render rounded to the nearest integer. Times run from onCreate to the first trace draw. Rates count MapLibre render intervals, not screen refreshes.
+
+| km | Baseline renders/s | P2 renders/s | Projections before → P2 | First trace ms P2 | Longest gap ms P2 |
+|---:|---:|---:|---:|---:|---:|
+| 4.96 | 30.82 | 87.20 / 88.54 | 469 → 63 | 578 / 586 | 38 / 35 |
+| 49.92 | 4.36 | 62.32 / 67.26 | 2438 → 100 | 839 / 825 | 38 / 45 |
+| 149.81 | 0.95 | 51.14 / 50.29 | 9812 → 118 | 1404 / 1387 | 58 / 54 |
+| 299.74 | 0.32 | 29.33 / 28.38 | 45898 → 135 | 2146 / 2190 | 60 / 58 |
+
+The 100,000-point fixture remained below the proposed 30 renders/s target. Its longest gap dropped from 4500 ms, based on only three baseline intervals. Results cover the beginning of synthetic routes. Network, thermal state and tile cache were uncontrolled. Mountain camera occlusion remains a separate P3 issue.
+
+JavaScript syntax and simulated trace and video tests passed. Debug APK built with the verified replay asset. Gradle reused 169 passing unit tests. Lint reported 0 errors and 12 warnings. No full MP4 retest.
+
+P3 reproduction on the 4.96 km fixture near Pont-de-Nant, default Auto follow. Both original and P2 screenshots showed stretched terrain at 0.85 km and a blank-looking map at 1.08 km. The marker was still missing near 1.4 km and visible after double-tap zoom. The overview and zoomed trace rendered in both versions. Rendering rates include these frames. Check camera height and terrain visibility separately. Removed the temporary app and verified the original package remained installed.

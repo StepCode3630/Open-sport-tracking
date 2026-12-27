@@ -174,6 +174,8 @@ Each replay opens in **Auto**. Tap the mode to cycle through **Auto → Rapide �
 
 For GPX tracks without usable timestamps, **Voir le survol 3D** moves along the track at a constant estimated speed (5 km/h walking, 10 km/h running or 20 km/h cycling in Réel). It shows distance and available elevation gain. The workout details and the player label the playback mode.
 
+The interactive player simplifies distant sections of the line to keep long routes responsive. Zoom in to see more detail. The marker follows the original track, and the display adjustment leaves statistics and MP4 exports unchanged.
+
 The route stays on the device. An internet connection loads the basemap and terrain. The player bundles MapLibre GL JS 5.24.1 under its [upstream license](app/src/main/assets/replay/vendor/LICENSE.txt). [OpenFreeMap basemap](https://openfreemap.org/quick_start/) · [Mapterhorn terrain and data credits](https://mapterhorn.com/attribution/)
 
 ### Add memories to a workout

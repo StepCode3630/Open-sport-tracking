@@ -33,7 +33,7 @@ node --check app/src/main/assets/replay/replay.js
 node scripts/test-replay-video.cjs
 ```
 
-Unit tests cover timing, transitions, memory holds and placement, filters and masking. The Node suite uses a simulated map for camera, overlay and readiness checks across the nine format and quality combinations. Use the [synthetic route](#recreate-the-synthetic-route) and the default Équilibré mode for these checks. Follow the README export steps and save to Downloads. With FFmpeg tools installed, replace SERIAL with the test device ID.
+Unit tests cover timing, transitions, memory holds and placement, filters and masking. The Node suite uses a simulated map for camera, overlay and readiness checks across the nine format and quality combinations. It also checks that interactive trace simplification preserves segment breaks, color changes and marker progress, and that export draws the full geometry. Use the [synthetic route](#recreate-the-synthetic-route) and the default Équilibré mode for these checks. Follow the README export steps and save to Downloads. With FFmpeg tools installed, replace SERIAL with the test device ID.
 
 ```sh
 adb -s SERIAL pull /sdcard/Download/survol.mp4 /tmp/survol.mp4

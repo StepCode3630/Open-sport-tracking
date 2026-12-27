@@ -75,9 +75,11 @@ Open **Paramètres → Informations personnelles** to fill any optional profile 
 
 Open **Profil → Statistiques** and use the two selectors to change the period and sports. The app remembers both. Each sport has its own layout. Selecting two or more sports uses **Général**.
 
-Tap the pencil to edit blocks. Drag a handle to reorder or tap it for move actions. Tap the pencil beside a block to choose its figures, chart and period. Changes save immediately. To compare weekly and monthly distances, leave the global period on **Cette semaine**, duplicate **Distance** and set the copy to **Ce mois**. To show only the chart, enable it before clearing the last figure.
+Tap the pencil or hold a block to start editing. Keep dragging to move it, or drag its handle. Tap the handle or the block menu for move actions, duplication, hiding, **Ajouter après** and removal. Hidden blocks stay in the editor in their original position. Choose **Afficher** to restore them. Use **+** for the illustrated catalog.
 
-The copy and reset icons at the top replace only the current layout after confirmation. Copying creates an independent layout. Missing measurements leave gaps in charts. See the [calculation rules](docs/profile-spec.md#calculation-rules) for GPX eligibility, averages and streaks.
+Tap an ordinary block to preview changes to its figures, chart and period. Changes save immediately. The undo button reverses the last change, including a whole drag, until you leave editing with **Terminé** or Back. To compare weekly and monthly distances, leave the global period on **Cette semaine**, duplicate **Distance** and set the copy to **Ce mois**. To show only the chart, enable it before clearing the last figure.
+
+The bottom menu offers **Vue compacte**, copy and reset. Preview the replacement with the active filters before confirming. Only the current layout changes. Copying creates an independent layout. Missing measurements leave gaps in charts. See the [calculation rules](docs/profile-spec.md#calculation-rules) for GPX eligibility, averages and streaks.
 
 Tap a figure, chart point, pie slice or distribution row to open full-screen analysis. Even figures without a chart open with a graph. Drag across the graph or use the arrows to inspect individual values. The circular arrow restores the period summary. Tap a contributing workout to see its details and go back to resume the analysis. Swiping across the dashboard itself still changes tabs.
 

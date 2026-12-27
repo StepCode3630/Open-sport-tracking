@@ -47,7 +47,9 @@ Add Records and Objectifs on demand. These summaries have fixed scopes, independ
 - Records shows the three most recently established current personal bests per selected sport across all time.
 - Objectifs shows the current month for selected sports and every combined goal. Preserve all contributions to a combined goal even when the dashboard filters out some sports.
 
-Add, remove, duplicate and reorder blocks by drag and drop in the editor. Save changes immediately and size blocks from content. Choose multiple figures and an optional chart of one measure per block. Allow figures alone or a chart alone. Support bars, lines and pie charts for distributions. Offer individual and cumulative values where meaningful. Copy a layout from another sport or the general layout and reset each independently.
+Tap the pencil or long-press a block to edit the live dashboard. Keep the same drag active on entry. Provide brief motion and haptic feedback, edge scrolling, a compact ordering view and tap alternatives. Show the current rendering while changing settings. Support one-step undo within the editor and preview layout replacements with the current filters.
+
+Add blocks at the end or after another block from an illustrated catalog. Remove, duplicate, hide, restore and reorder blocks. Keep hidden blocks in the saved order and show them only in the editor. Save changes immediately and size blocks from content. Choose multiple figures and an optional chart of one measure per block. Allow figures alone or a chart alone. Support bars, lines and pie charts for distributions. Offer individual and cumulative values where meaningful. Copy a layout from another sport or the general layout and reset each independently.
 
 Tap a figure or chart value for full-screen analysis with a summary, an appropriate chart even for figure-only blocks, and the contributing workouts. Keep horizontal swipes on the dashboard for tab navigation. In analysis, allow taps and dragging to select a point, bar, pie slice or calendar day. Return from workout details to the same analysis and keep the selection on rotation.
 

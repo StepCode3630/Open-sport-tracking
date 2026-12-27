@@ -4,6 +4,8 @@ Read the [confirmed scope](profile-spec.md) and [deferred features](profile-spec
 
 ## Resume here
 
+The [live dashboard editor](../README.md#customize-statistics) shares the dashboard list and statistics. Hidden preferences use a `hidden:` prefix on individual rows. Existing rows and Room are unchanged. The debug APK built, all 167 tests passed and lint reported 0 errors and 12 warnings. On a temporary Pixel 10 Pro XL with five synthetic runs, checked long-press entry and reorder, handle dragging, undo, compact mode, inserting Records after a block, saved order after restart, cumulative bars, hiding and restoring, copy and reset previews, and opening analysis after editing. Check physical haptics, TalkBack, large text and Android Studio previews separately.
+
 Record reuses the Profile library for [route selection](../README.md#set-up-a-recording). On a temporary Pixel 10 Pro XL emulator, verified GPX route import, favorites, selecting a previous imported workout, simulated distance to the start, restoration after APK replacement, folding and clearing. Debug build, unit tests and lint passed. Physical-device and Android Studio preview checks remain open.
 
 Profile settings now share map preferences with Map and Record. Check large text, outdoor mode and cached preview readability on device before release. Debug assembly, 161 unit tests and simulated replay checks passed. Android Lint reported 0 errors and 17 warnings. The emulator stayed offline, so visual verification remains open.

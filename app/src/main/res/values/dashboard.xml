@@ -1,4 +1,16 @@
 <resources>
+    <string name="dashboard_done">Terminé</string>
+    <string name="dashboard_undo">Annuler la dernière modification</string>
+    <string name="dashboard_compact">Vue compacte</string>
+    <string name="dashboard_full">Vue détaillée</string>
+    <string name="dashboard_hide">Masquer</string>
+    <string name="dashboard_restore">Afficher</string>
+    <string name="dashboard_more">Options</string>
+    <string name="dashboard_sample">Exemples</string>
+    <string name="dashboard_after">Ajouter après</string>
+    <string name="dashboard_customize">Personnaliser</string>
+    <string name="dashboard_hidden">Masqué</string>
+    <string name="dashboard_preview_filters">Aperçu avec les filtres actuels</string>
     <string name="dashboard_title">Statistiques</string>
     <string name="dashboard_general">Général</string>
     <string name="dashboard_sports">Tous les sports</string>

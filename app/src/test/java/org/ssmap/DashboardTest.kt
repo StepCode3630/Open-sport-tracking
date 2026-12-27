@@ -12,6 +12,15 @@ import org.junit.Test
 import org.ssmap.DashboardValue.*
 
 class DashboardTest {
+    @Test
+    fun hidingPreservesSettingsAndOrderForFiguresAndSummaries() {
+        val blocks = defaultDashboard.insert(BlockFamily.RECORDS).insert(BlockFamily.GOALS)
+        val hidden = blocks.map { it.copy(hidden = true) }
+        val restored = restoreDashboard(hidden.joinToString("\n") { it.encode() })
+        assertEquals(hidden, restored)
+        assertEquals(blocks, restored.map { it.copy(hidden = false) })
+    }
+
     private val today = LocalDate.of(2026, 3, 4)
     private val month = StatisticsPeriod.ThisMonth
     private val fixed = StatisticsPeriod.Custom(today.minusDays(7), today)

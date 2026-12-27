@@ -26,7 +26,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
 import org.ssmap.design.screens.statistics.DashboardAnalysis
 import org.ssmap.design.screens.statistics.DashboardContent
-import org.ssmap.design.screens.statistics.DashboardEditor
 import org.ssmap.design.screens.statistics.PeriodSelection
 import org.ssmap.design.screens.statistics.SportSelection
 import org.ssmap.design.screens.statistics.periodLabel
@@ -54,7 +53,7 @@ internal fun localCalendar(): Pair<ZoneId, LocalDate> {
     return calendar
 }
 
-internal enum class DashboardDialog { SPORTS, PERIOD, EDIT }
+internal enum class DashboardDialog { SPORTS, PERIOD }
 
 @Composable
 internal fun StatisticsDashboard(preferences: SharedPreferences, source: StateFlow<Result<StatisticsHistory>?>,
@@ -82,17 +81,14 @@ internal fun StatisticsDashboard(preferences: SharedPreferences, source: StateFl
             preferences.edit { putString("dashboardPeriod", period.encodePeriod()) }
             dismiss()
         }
-        DashboardDialog.EDIT -> DashboardEditor(layout, blocks, preferences::dashboard, dismiss) {
-            blocks = it
-            preferences.saveDashboard(layout, it)
-        }
         null -> Unit
     }
 
     var attempt by remember { mutableIntStateOf(0) }
     val history by source.collectAsStateWithLifecycle()
     val (zone, today) = localCalendar()
-    val regular = blocks.filter { it.family.section == null }
+    var preview by remember { mutableStateOf(emptyList<DashboardBlock>()) }
+    val regular = (blocks + preview).filter { it.family.section == null }
     val results = regular.map { it.period ?: period }.distinct().associateWith { range ->
         key(history, sports, zone, today, range, attempt) {
             val stats by produceState<Result<PeriodStatistics>?>(null) {
@@ -121,5 +117,9 @@ internal fun StatisticsDashboard(preferences: SharedPreferences, source: StateFl
         }
     }
     DashboardContent(blocks, period, sports, sportLabel, results, history?.isFailure == true,
-        { if (history?.isFailure == true) retry() else attempt++ }, { dialog = it }, { focus = it }, summary)
+        { if (history?.isFailure == true) retry() else attempt++ }, { dialog = it }, { focus = it }, summary,
+        preferences::dashboard, { preview = it }) {
+        blocks = it
+        preferences.saveDashboard(layout, it)
+    }
 }

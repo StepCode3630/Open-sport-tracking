@@ -3,14 +3,11 @@ package org.ssmap.design.screens.statistics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -63,49 +60,52 @@ internal fun DashboardContent(
     results: Map<StatisticsPeriod, Result<PeriodStatistics>?>, historyFailed: Boolean,
     retry: () -> Unit, show: (DashboardDialog) -> Unit, select: (DashboardFocus) -> Unit,
     summary: @Composable (ProfileSection, Set<Sport>) -> Unit,
+    loadLayout: (Sport?) -> List<DashboardBlock>, preview: (List<DashboardBlock>) -> Unit,
+    save: (List<DashboardBlock>) -> Unit,
 ) {
-    val regular = blocks.filter { it.family.section == null }
-    val empty = results.values.all { result ->
+    val visible = blocks.filterNot { it.hidden }
+    val regular = visible.filter { it.family.section == null }
+    val empty = regular.all { block ->
+        val result = results[block.period ?: period]
         val stats = result?.getOrNull()
         stats != null && stats.activities.isEmpty() && stats.undatedDistances.isEmpty()
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
-        item {
+    val failed = historyFailed || regular.any { results[it.period ?: period]?.isFailure == true }
+    DashboardEditor(sports.singleOrNull(), blocks, loadLayout, preview, save, empty || failed,
+        header = { edit ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                    if (regular.isNotEmpty() || blocks.isEmpty()) FilterButton(periodLabel(period)) { show(DashboardDialog.PERIOD) }
+                    if (regular.isNotEmpty() || visible.isEmpty()) FilterButton(periodLabel(period)) { show(DashboardDialog.PERIOD) }
                     FilterButton(sportLabel, sports.singleOrNull()) { show(DashboardDialog.SPORTS) }
                 }
-                FilledTonalIconButton(onClick = { show(DashboardDialog.EDIT) }) {
+                FilledTonalIconButton(onClick = edit) {
                     Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.dashboard_edit))
                 }
             }
-        }
-        if (blocks.isEmpty()) item {
-            Text(stringResource(R.string.dashboard_empty_layout))
-            TextButton(onClick = { show(DashboardDialog.EDIT) }) { Text(stringResource(R.string.dashboard_add)) }
-        }
-        val failed = historyFailed || results.values.any { it?.isFailure == true }
-        if (regular.isNotEmpty() && failed) item {
-            Text(stringResource(R.string.dashboard_error))
-            TextButton(onClick = { retry() }) {
-                Text(stringResource(R.string.dashboard_retry))
+            if (visible.isEmpty()) {
+                Text(stringResource(R.string.dashboard_empty_layout))
+                TextButton(onClick = edit) { Text(stringResource(R.string.dashboard_add)) }
             }
-        } else if (regular.isNotEmpty() && empty) item {
-            Text(stringResource(if (regular.size == blocks.size) R.string.dashboard_empty else R.string.dashboard_empty_periods),
-                Modifier.padding(vertical = 24.dp))
-        }
-        items(blocks, key = { it.id }) { block ->
-            val section = block.family.section
-            if (section != null) {
+            if (regular.isNotEmpty() && failed) {
+                Text(stringResource(R.string.dashboard_error))
+                TextButton(onClick = { retry() }) {
+                    Text(stringResource(R.string.dashboard_retry))
+                }
+            } else if (regular.isNotEmpty() && empty) {
+                Text(stringResource(if (regular.size == visible.size) R.string.dashboard_empty else R.string.dashboard_empty_periods),
+                    Modifier.padding(vertical = 24.dp))
+            }
+        }) { block ->
+        val section = block.family.section
+        val stats = results[block.period ?: period]
+        when {
+            section != null -> {
                 HorizontalDivider()
                 Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) { summary(section, sports) }
-                return@items
             }
-            if (failed || empty) return@items
-            val stats = results[block.period ?: period]?.getOrNull()
-            if (stats == null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 16.dp))
-            else DashboardSection(block, stats) { select(it) }
+            historyFailed || stats?.isFailure == true -> Text(stringResource(R.string.dashboard_error))
+            stats == null -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 16.dp))
+            else -> DashboardSection(block, stats.getOrThrow(), select)
         }
     }
 }
@@ -192,7 +192,7 @@ internal fun DashboardSample() {
     val period = StatisticsPeriod.Last7Days
     DashboardContent(listOf(Samples.block, Samples.calendar), period, allSports,
         stringResource(R.string.dashboard_sports), mapOf(period to Result.success(Samples.stats)),
-        false, {}, {}, {}) { _, _ -> }
+        false, {}, {}, {}, { _, _ -> }, { defaultDashboard }, {}, {})
 }
 
 @ScreenPreview

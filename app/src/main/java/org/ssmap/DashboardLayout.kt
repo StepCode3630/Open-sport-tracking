@@ -72,6 +72,7 @@ internal data class DashboardBlock(
     val cumulative: Boolean = false,
     val group: DistributionGroup = DistributionGroup.SPORT,
     val period: StatisticsPeriod? = null,
+    val hidden: Boolean = false,
 ) {
     val distribution get() = family == BlockFamily.DISTRIBUTION
     val canAccumulate get() = family in listOf(BlockFamily.DURATION, BlockFamily.DISTANCE,
@@ -86,12 +87,16 @@ internal data class DashboardBlock(
     fun display(mode: DashboardChart) = copy(chart = mode,
         figures = if (mode == DashboardChart.NONE && figures.isEmpty()) family.figures.toSet() else figures)
 
-    fun encode() = if (family.section != null) "$id|$family" else listOf(id, family.name, figures.joinToString(","), chart.name, series.name,
-        cumulative, group.name, period.encodePeriod()).joinToString("|")
+    fun encode(): String {
+        val prefix = if (hidden) "hidden:" else ""
+        if (family.section != null) return "$prefix$id|$family"
+        return prefix + listOf(id, family.name, figures.joinToString(","), chart.name, series.name,
+            cumulative, group.name, period.encodePeriod()).joinToString("|")
+    }
 
     companion object {
         fun decode(row: String): DashboardBlock? = runCatching {
-            val fields = row.split('|')
+            val fields = row.removePrefix("hidden:").split('|')
             val family = BlockFamily.valueOf(fields[1])
             if (family.section != null) {
                 require(fields.size == 2 && fields[0].toInt() >= 0)
@@ -110,7 +115,7 @@ internal data class DashboardBlock(
             require(!block.cumulative || block.canAccumulate)
             require(fields[7].isEmpty() || block.period != null)
             block
-        }.getOrNull()
+        }.getOrNull()?.copy(hidden = row.startsWith("hidden:"))
     }
 }
 

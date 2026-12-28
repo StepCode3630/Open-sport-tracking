@@ -149,6 +149,25 @@ function checkTerrainFollow() {
 }
 checkTerrainFollow();
 
+function checkQuality() {
+  const ratios = [];
+  const test = vm.createContext({ ...context, window: { location, devicePixelRatio: 3, addEventListener() {} },
+    qualityMap: { setPixelRatio: value => ratios.push(value), triggerRepaint() {} } });
+  vm.runInContext(script, test);
+  vm.runInContext('map = qualityMap; clock = {}', test);
+  for (let t = 0; t <= 1600; t += 40) test.adaptQuality(t);
+  assert.deepEqual(ratios, [2.25]);
+  for (let t = 1625; t <= 4700; t += 25) test.adaptQuality(t);
+  assert.deepEqual(ratios, [2.25]);
+  for (let t = 4710; t <= 7900; t += 10) test.adaptQuality(t);
+  assert.deepEqual(ratios, [2.25, 3]);
+  for (let t = 7950; t <= 11500; t += 50) test.adaptQuality(t);
+  vm.runInContext('clock = null', test);
+  test.adaptQuality(11510);
+  assert.deepEqual(ratios, [2.25, 3, 2.25, 3]);
+}
+checkQuality();
+
 function checkPlayback() {
   let now = 0;
   const test = vm.createContext({

@@ -196,6 +196,33 @@ window.syncReplay = (time, rate, until, showOverview, memory, seek) => {
   if (clock) startFollowing();
 };
 
+let qualityStart;
+let qualityFrames = 0;
+let reducedDetail = false;
+
+function adaptQuality(now) {
+  if (exporting) return;
+  const moving = clock && !transitioning;
+  let reduce = false;
+  if (moving) {
+    qualityStart ??= now;
+    const span = now - qualityStart;
+    // Require sustained headroom before restoring detail to avoid rapid switches.
+    if (span < (reducedDetail ? 3000 : 1500)) {
+      qualityFrames++;
+      return;
+    }
+    reduce = qualityFrames * 1000 / span < (reducedDetail ? 50 : 35);
+  }
+  qualityStart = undefined;
+  qualityFrames = 0;
+  if (reduce === reducedDetail) return;
+  reducedDetail = reduce;
+  const native = window.devicePixelRatio;
+  map.setPixelRatio(reduce ? Math.max(1, native * 0.75) : native);
+  map.triggerRepaint();
+}
+
 function followFrame(now) {
   if (clock) {
     const { rate, end } = clock;
@@ -203,6 +230,7 @@ function followFrame(now) {
     positionAt(next, rate, false);
     if (next >= end) clock = null;
   }
+  adaptQuality(now);
   animation = clock ? requestAnimationFrame(followFrame) : undefined;
   if (overview || !following || transitioning || !ready || !target) return;
   const elapsed = Math.max(1, Math.min(80, now - lastFrame));
@@ -375,7 +403,7 @@ function traceZoom() {
     const lng = east > 0 ? bounds.getWest() : bounds.getEast();
     const lat = north > 0 ? bounds.getSouth() : bounds.getNorth();
     const ahead = (lng - center.lng) * east + (lat - center.lat) * north;
-    return Math.round(zoom - Math.log2(1 + Math.max(0, ahead) * tilt));
+    return Math.round(zoom - Math.log2(1 + Math.max(0, ahead) * tilt)) - (reducedDetail ? 1 : 0);
   };
 }
 

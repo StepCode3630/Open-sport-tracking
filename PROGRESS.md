@@ -174,3 +174,9 @@ Spread drift below 100 ms of playback over the next 300 ms instead of resetting 
 On the same emulator, two 5 km runs recorded 11 / 493 and 5 / 531 intervals without movement. The 300 km run recorded 1 / 234. Each window lasted about nine seconds. All 128 projected marker checks stayed inside the viewport. The 300 km run averaged 25.9 renders/s, below 30. Remaining repeats may include independent map redraws. Screenshots confirmed a pause at 0.69 km and resumed playback in Rapide at 1.64 km. Stopped the disposable emulator. The locked Samsung was not modified.
 
 Final JS syntax, simulated tests, debug assembly and packaged JS comparison passed. Gradle reused the 170 passing tests. Lint reported 0 errors and 12 warnings. No physical-device comparison or MP4 retest.
+
+## P6–P8 · Interactive replay · 2026-12-28
+
+P6 adjusts rendering load during playback. P7 anticipates tight turns in cinematic follow while preserving terrain clearance. Confirm P8 visual changes separately. Use the unlocked Samsung and an isolated instrumented app for synthetic route checks. Keep MP4 output unchanged.
+
+P6 reduces the WebGL pixel ratio by 25% and the interactive trace detail by one zoom level below 35 animation callbacks/s over 1.5 seconds. The marker and native controls retain their resolution. Restore full detail when stopped or after three seconds with at least 50 callbacks/s. JS syntax, simulated quality transitions, replay and export tests and isolated debug build passed. P8 confirmed as a collapsible bottom panel and camera shortcut in the existing style.

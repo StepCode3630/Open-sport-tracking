@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -79,14 +80,31 @@ internal fun ReplayControls(
     modifier: Modifier, sport: Sport?, replay: WorkoutReplay, finished: Boolean,
     panelLimit: Dp, panelHeight: Int, onHeader: (Int) -> Unit, onPanel: (Int) -> Unit,
     back: () -> Unit, options: () -> Unit, edit: () -> Unit, mapReady: Boolean, recenter: () -> Unit,
+    camera: ReplayCamera, onCamera: (ReplayCamera) -> Unit,
     memory: WorkoutMemory?, highlight: ReplayHighlight?, details: @Composable () -> Unit,
     buttons: @Composable BoxScope.() -> Unit,
 ) {
     Box(modifier.padding(Spacing.panel)) {
         val edge = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
         val iconEdge = Modifier.border(edge, CircleShape)
-        ReplayHeader(Modifier.align(Alignment.TopCenter), sport, replay, finished, edge,
-            iconEdge, onHeader, back, options, edit)
+        Column(Modifier.align(Alignment.TopCenter).widthIn(max = 500.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+            ReplayHeader(Modifier.fillMaxWidth(), sport, replay, finished, edge, iconEdge, onHeader, back, options, edit)
+            Box {
+                var choosing by remember { mutableStateOf(false) }
+                MapIconButton(R.drawable.ic_layers, R.string.replay_camera, { choosing = true }, iconEdge)
+                DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {
+                    ReplayCamera.entries.forEach { mode ->
+                        DropdownMenuItem(
+                            modifier = Modifier.semantics { selected = mode == camera },
+                            text = { Text(stringResource(mode.label)) },
+                            leadingIcon = { if (mode == camera) Icon(painterResource(R.drawable.ic_check), null) },
+                            onClick = { choosing = false; onCamera(mode) },
+                        )
+                    }
+                }
+            }
+        }
         val panelBottom = with(LocalDensity.current) { panelHeight.toDp() }
         MapIconButton(R.drawable.ic_locate, R.string.live_map_recenter, recenter,
             Modifier.align(Alignment.BottomEnd).padding(bottom = panelBottom + 8.dp).then(iconEdge), enabled = mapReady)
@@ -121,9 +139,16 @@ internal fun BoxScope.ShareButton(compact: Boolean, enabled: Boolean, share: () 
 }
 
 @Composable
-internal fun BoxScope.ResetButton(enabled: Boolean, reset: () -> Unit) {
-    IconButton(onClick = reset, enabled = enabled, modifier = Modifier.align(Alignment.CenterStart)) {
-        Icon(painterResource(R.drawable.ic_replay_restart), stringResource(R.string.replay_reset))
+internal fun BoxScope.ReplayPanelButtons(enabled: Boolean, collapsed: Boolean, toggle: () -> Unit, reset: () -> Unit) {
+    Row(Modifier.align(Alignment.CenterStart)) {
+        IconButton(onClick = reset, enabled = enabled) {
+            Icon(painterResource(R.drawable.ic_replay_restart), stringResource(R.string.replay_reset))
+        }
+        IconButton(onClick = toggle) {
+            Icon(painterResource(R.drawable.ic_chevron_right),
+                stringResource(if (collapsed) R.string.replay_expand else R.string.replay_collapse),
+                Modifier.rotate(if (collapsed) -90f else 90f))
+        }
     }
 }
 
@@ -132,7 +157,7 @@ private fun ReplayHeader(modifier: Modifier, sport: Sport?, replay: WorkoutRepla
     edge: BorderStroke, iconEdge: Modifier, onHeight: (Int) -> Unit, back: () -> Unit,
     options: () -> Unit, edit: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
-    Row(modifier.widthIn(max = 500.dp).fillMaxWidth()
+    Row(modifier
         .onSizeChanged { onHeight(it.height) }, horizontalArrangement = Arrangement.spacedBy(Spacing.gap),
         verticalAlignment = Alignment.CenterVertically) {
         MapIconButton(R.drawable.ic_arrow_back, R.string.replay_back, back, iconEdge)
@@ -252,12 +277,12 @@ private fun ReplayPlayerPreview() = DesignPreview {
         PreviewBackdrop("Survol 3D")
         var height by remember { mutableIntStateOf(0) }
         ReplayControls(Modifier.matchParentSize(), Sport.CYCLING, replay, false, maxHeight * 0.45f,
-            height, {}, { height = it }, {}, {}, {}, true, {}, null, null, details = {
+            height, {}, { height = it }, {}, {}, {}, true, {}, ReplayCamera.CINEMATIC, {}, null, null, details = {
             ReplayMetrics(replay, replay.at(time), time, Samples.metrics, false) {}
             ReplayTimeline(replay, time, replay.at(time), ReplayMetric.ALTITUDE, false,
                 remember { MutableInteractionSource() }) {}
         }) {
-            ResetButton(true) {}
+            ReplayPanelButtons(true, false, {}) {}
             PlaybackButtons(false, false, false, true, ReplayPace.AUTO,
                 ReplayPace.entries.associateWith { 30000L }, 0, {}) {}
         }

@@ -184,3 +184,9 @@ P6 reduces the WebGL pixel ratio by 25% and the interactive trace detail by one 
 On the Samsung, the 300 km fixture produced 366 render intervals in 9011 ms on P5 and 375 in 9002 ms on P6. P6 ended at a pixel ratio of 2.109 instead of 2.813. On 5 km, P5 and P6 produced 802 and 783 intervals in roughly nine seconds and P6 ended at full resolution. Single runs with variable cache and thermal conditions. No consistent speedup established.
 
 P7 uses the two legs around the marker to estimate travel distance and curvature. In cinematic mode, widen the view and lower the tilt through tight turns while keeping the P3 ridge limit. Preserve overhead, reduced motion and export framing. JS syntax, simulated camera, playback and export tests and the isolated debug build passed.
+
+P7 Samsung playback sampled the marker inside the viewport 98/98 times on 5 km and 30/30 on 300 km in the initial nine-second window. The first switchback launch after APK replacement did not load the fixture. A fresh launch with the GPX extra on P8 loaded the 5.17 km switchbacks without altitude and recorded 58/58 visible samples. The measurements cover synthetic routes and do not rule out occlusion elsewhere.
+
+P8 keeps playback buttons visible when the user folds statistics and the timeline. Restore the summary at the finish. Place the camera menu below the overflow button to retain header width. Checked the dark Samsung player, folding and expanding, checked overhead choice, free camera, recenter, resume and final summary. Removed the temporary test app and verified the original package remained installed. No Android Studio preview, large-font or full MP4 retest.
+
+Final debug APK, packaged JS comparison, JS syntax, simulated replay and video tests and 170 Android unit tests passed. Lint reported 0 errors and 12 warnings. The final Compose modifier cleanup was build-checked after the phone run.

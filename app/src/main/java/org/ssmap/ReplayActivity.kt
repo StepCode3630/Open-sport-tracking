@@ -78,7 +78,7 @@ import org.ssmap.design.screens.replay.ReplayMetrics
 import org.ssmap.design.screens.replay.ReplayOptions
 import org.ssmap.design.screens.replay.ReplayStatus
 import org.ssmap.design.screens.replay.ReplayTimeline
-import org.ssmap.design.screens.replay.ResetButton
+import org.ssmap.design.screens.replay.ReplayPanelButtons
 import org.ssmap.design.screens.replay.ShareButton
 import org.ssmap.design.screens.video.RenderProgress
 import org.xmlpull.v1.XmlPullParserException
@@ -273,6 +273,7 @@ class ReplayActivity : ComponentActivity() {
         val bearing = remember(reload) { mutableFloatStateOf(0f) }
         var mapReady by remember { mutableStateOf(false) }
         var camera by rememberSaveable { mutableStateOf(ReplayCamera.CINEMATIC) }
+        var collapsed by rememberSaveable { mutableStateOf(false) }
         var controlsVisible by remember { mutableStateOf(true) }
         BackHandler(!controlsVisible) { controlsVisible = true }
         LaunchedEffect(pageLoaded, webView, camera) {
@@ -454,7 +455,9 @@ class ReplayActivity : ComponentActivity() {
                     recenter = {
                         if (camera == ReplayCamera.FREE) camera = ReplayCamera.CINEMATIC
                         else webView?.evaluateJavascript("window.recenterReplayMap?.()", null)
-                    }, memory = activeMemory?.memory, highlight = highlight, details = {
+                    }, camera = camera, onCamera = { camera = it },
+                    memory = activeMemory?.memory, highlight = highlight, details = {
+                        if (collapsed && !finished) return@ReplayControls
                         ReplayMetrics(replay, frame, time, metrics, finished) { optionsOpen = true }
                         ReplayTimeline(replay, time, frame, profile, dragging, sliderInteractions) {
                             selectedHighlight = null
@@ -482,7 +485,11 @@ class ReplayActivity : ComponentActivity() {
                                     }
                                 }
                             }
-                        } else ResetButton(time > 0) { selectedHighlight = null; time = 0; seek++ }
+                        } else ReplayPanelButtons(time > 0, collapsed, { collapsed = !collapsed }) {
+                            selectedHighlight = null
+                            time = 0
+                            seek++
+                        }
                         PlaybackButtons(playing, finished, time >= duration, mapReady, pace, playbackTimes,
                             playbackMemories.size, { pace = it }) {
                             selectedHighlight = null

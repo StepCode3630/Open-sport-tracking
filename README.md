@@ -174,7 +174,9 @@ Each replay opens in **Auto**. Tap the mode to cycle through **Auto → Rapide �
 
 For GPX tracks without usable timestamps, **Voir le survol 3D** moves along the track at a constant estimated speed (5 km/h walking, 10 km/h running or 20 km/h cycling in Réel). It shows distance and available elevation gain. The workout details and the player label the playback mode.
 
-In cinematic follow mode, the camera uses the terrain under the marker and tilts toward an overhead view as ridges approach. It gradually returns to the usual angle when the view clears.
+Use the chevron beside reset to fold the statistics and timeline while keeping the playback controls visible. The final summary opens automatically. The layers button below the menu switches between **Cinématique**, **Vue du dessus** and **Libre**.
+
+In cinematic follow mode, the camera widens the view through tight bends. It uses the terrain under the marker and tilts toward an overhead view as ridges approach. It gradually returns to the usual angle when the view clears. During sustained slow rendering, playback temporarily reduces map resolution and line detail. Pausing restores full detail.
 
 The interactive player simplifies distant sections of the line to keep long routes responsive. Zoom in to see more detail. The marker follows the original track, and the display adjustment leaves statistics and MP4 exports unchanged.
 

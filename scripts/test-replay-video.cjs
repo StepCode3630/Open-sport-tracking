@@ -108,6 +108,15 @@ function checkTerrainFollow() {
   assert.equal(view.elevation, 1750);
   assert.equal(view.pitch, 60);
 
+  // A switchback should widen the view even when both samples coincide.
+  const bend = test.cameraTarget(point, north, north, 1, 0, null, true);
+  const straight = test.cameraTarget(point, north, [6, 45.999], 1, 0, null, true);
+  assert.ok(bend.zoom < straight.zoom);
+  assert.equal(bend.bend, 1);
+  assert.equal(straight.bend, 0);
+  assert.equal(test.cameraTarget(point, north, north, 1, 0, null).zoom, 15.5);
+  assert.equal(test.cameraTarget(point, point, north, 1, 0, null, true).bend, 0);
+
   // A ridge between the marker and camera must matter even when both ends are clear.
   ground = ([, lat]) => lat < 45.998 && lat > 45.996 ? 2200 : 1750;
   const protectedView = test.followCamera(point, 0, 15);

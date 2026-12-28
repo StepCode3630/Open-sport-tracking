@@ -77,16 +77,28 @@ let animation;
 let lastFrame;
 let transitioning = false;
 
-function cameraTarget(center, behind, ahead, section, time, last) {
+function cameraTarget(center, behind, ahead, section, time, last, cinematic = false) {
   const previous = last?.section === section ? last : null;
-  const east = (ahead[0] - behind[0]) * Math.cos(center[1] * Math.PI / 180);
+  const cosLat = Math.cos(center[1] * Math.PI / 180);
+  const east = (ahead[0] - behind[0]) * cosLat;
   const north = ahead[1] - behind[1];
   const span = Math.hypot(east, north) * 111320;
   // Hold the heading during stops and small GPS fluctuations.
   const bearing = span < 4 ? previous?.bearing ?? -20 : Math.atan2(east, north) * 180 / Math.PI;
-  const zoom = span < 4 ? previous?.zoom ?? 15.5 :
-    Math.max(9, Math.min(15.5, 15 - Math.log2(span / 100)));
-  return { center, bearing, zoom, section, time };
+  // A hairpin shortens the chord even at constant speed. Frame both legs instead.
+  let distance = span;
+  let bend = 0;
+  if (cinematic) {
+    const leg = point => Math.hypot((point[0] - center[0]) * cosLat, point[1] - center[1]) * 111320;
+    const incoming = leg(behind), outgoing = leg(ahead);
+    if (Math.min(incoming, outgoing) >= 4) {
+      distance = incoming + outgoing;
+      bend = Math.min(1, Math.max(0, (1 - span / distance) * 2));
+    }
+  }
+  const zoom = distance < 4 ? previous?.zoom ?? 15.5 :
+    Math.max(9, Math.min(15.5, 15 - Math.log2(distance / 100)) - bend * 0.65);
+  return { center, bearing, zoom, section, time, bend };
 }
 
 // Limit tilt to the sightline above the steepest ridge behind the marker.
@@ -121,7 +133,7 @@ function followCamera(center, bearing, zoom, elapsed) {
   const limit = clearPitch(center, elevation, bearing, zoom);
   camera.pitch = limit;
   if (elapsed) {
-    const desired = Math.min(limit, target.preview?.pitch ?? limit);
+    const desired = Math.min(limit, target.preview?.pitch ?? limit, pitch - 24 * target.bend);
     const previous = map.getPitch();
     const tau = desired < previous ? 160 : 650;
     camera.pitch = Math.min(limit, previous + (desired - previous) * (1 - Math.exp(-elapsed / tau)));
@@ -259,7 +271,8 @@ function updateReplayPosition(center, behind, ahead, section, time, routeProgres
   const cut = !target || section !== target.section || time < target.time || time - target.time > 300;
   const preview = !cut && target.preview;
   const lastCheck = cut ? -Infinity : target.lastCheck;
-  target = cameraTarget(center, behind, ahead, section, time, target);
+  target = cameraTarget(center, behind, ahead, section, time, target,
+    following && !overhead && window.replayMotionEnabled);
   target.lastCheck = lastCheck;
   progress = routeProgress;
   current = center;

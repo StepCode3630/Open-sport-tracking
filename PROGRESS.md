@@ -180,3 +180,7 @@ Final JS syntax, simulated tests, debug assembly and packaged JS comparison pass
 P6 adjusts rendering load during playback. P7 anticipates tight turns in cinematic follow while preserving terrain clearance. Confirm P8 visual changes separately. Use the unlocked Samsung and an isolated instrumented app for synthetic route checks. Keep MP4 output unchanged.
 
 P6 reduces the WebGL pixel ratio by 25% and the interactive trace detail by one zoom level below 35 animation callbacks/s over 1.5 seconds. The marker and native controls retain their resolution. Restore full detail when stopped or after three seconds with at least 50 callbacks/s. JS syntax, simulated quality transitions, replay and export tests and isolated debug build passed. P8 confirmed as a collapsible bottom panel and camera shortcut in the existing style.
+
+On the Samsung, the 300 km fixture produced 366 render intervals in 9011 ms on P5 and 375 in 9002 ms on P6. P6 ended at a pixel ratio of 2.109 instead of 2.813. On 5 km, P5 and P6 produced 802 and 783 intervals in roughly nine seconds and P6 ended at full resolution. Single runs with variable cache and thermal conditions. No consistent speedup established.
+
+P7 uses the two legs around the marker to estimate travel distance and curvature. In cinematic mode, widen the view and lower the tilt through tight turns while keeping the P3 ridge limit. Preserve overhead, reduced motion and export framing. JS syntax, simulated camera, playback and export tests and the isolated debug build passed.

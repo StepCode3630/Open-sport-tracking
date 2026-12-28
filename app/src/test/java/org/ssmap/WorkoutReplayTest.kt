@@ -37,6 +37,19 @@ class WorkoutReplayTest {
     }
 
     @Test
+    fun interactiveRouteRetainsStationaryFixesAndSharedTimesAtBreaks() {
+        val replay = WorkoutReplay(listOf(
+            point(0, 0, 6.0, null), point(0, 1000, 6.01, null), point(0, 2000, 6.01, null),
+            point(1, 2000, 6.5, null), point(1, 3000, 6.51, null),
+        ))
+        assertEquals(
+            """{"samples":[[[6.0,46.0],0,1,0],[[6.01,46.0],1000,1,1],[[6.01,46.0],2000,1,1],""" +
+                """[[6.5,46.0],2000,2,1],[[6.51,46.0],3000,2,2]],"SPEED":"11","GRADE":"00"}""",
+            replay.interactiveRoute().decodeToString(),
+        )
+    }
+
+    @Test
     fun cyclesPlaybackModesWithoutChangingRecordedTime() {
         var pace = ReplayPace.AUTO
         for (millis in listOf(30000L, 15000L, 7500L, 3600000L, 60000L, 30000L)) {

@@ -174,6 +174,19 @@ internal class WorkoutReplay(
 
     val durationMillis = samples.lastOrNull()?.time ?: 0L
 
+    // Keep stops and isolated fixes for the player clock. Only increases in progress draw an edge.
+    fun interactiveRoute(): ByteArray = buildString {
+        append("""{"samples":[""")
+        samples.forEachIndexed { index, sample ->
+            if (index > 0) append(',')
+            with(sample.frame) {
+                append("[[").append(longitude).append(',').append(latitude).append("],")
+                append(sample.time).append(',').append(section).append(',').append(routeProgress.toInt()).append(']')
+            }
+        }
+        append("""],"SPEED":"${colorBands(ReplayMetric.SPEED)}","GRADE":"${colorBands(ReplayMetric.GRADE)}"}""")
+    }.encodeToByteArray()
+
     // One band per drawn edge. Zero keeps the default gold for missing measurements.
     fun colorBands(metric: ReplayMetric): String = buildString {
         val average = (samples.lastOrNull()?.frame?.distanceMeters ?: 0.0) * 1000 / durationMillis.coerceAtLeast(1)

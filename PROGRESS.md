@@ -139,3 +139,11 @@ Used the P1 fixtures in an isolated instrumented debug app on the same phone. Ch
 The switchback GPX omitted altitudes. For t = i/1200, i from 0 through 1200, latitude = 46.25 − 0.018t and longitude = 7.119 + 0.003 cos(10πt). Tilt reached overhead and recovered. Pont-de-Nant screenshots confirmed visible terrain and marker at 0.85, 1.19 and 1.59 km and after zoom. A transient 202 m center elevation difference immediately after the 300 km intro kept the marker within the viewport. These are synthetic routes and single runs. Removed the test app and verified the original package remained installed.
 
 JS syntax, simulated camera, trace and video checks, debug build and packaged JS comparison passed. Gradle reused 169 passing unit tests. Lint reported 0 errors and 12 warnings. The temporary emulator crashed at startup. Device checks used the Samsung. No full MP4 retest.
+
+## P4 · Interactive playback clock · 2026-12-28
+
+Starting from 759863d. Android owns playback controls, time, holds and seeks. Move per-frame sampling to the interactive renderer, retaining the P3 sightline checks. P5 will address progressive map loading and caching separately. Keep the MP4 clock and foreground-only export unchanged.
+
+The player sends the timed fixes once instead of sending three coordinates per tick. Android refreshes metrics every 100 ms during motion and resynchronizes the renderer every 300 ms of playback, with immediate control updates. The renderer advances on animation frames for at most 600 ms without another sync. It holds at gaps and stops at memory boundaries. Reduced motion stays on native updates. Bearing messages change only at whole degrees.
+
+Debug build, 170 unit tests, JS syntax, simulated playback, terrain, trace and video tests passed. Lint reported 0 errors and 12 warnings. The bundled MapLibre renderer played and sought an offline synthetic route in Chromium with explicit SwiftShader after a default graphics shader error. Physical checks pending while the phone is locked. No MP4 retest.

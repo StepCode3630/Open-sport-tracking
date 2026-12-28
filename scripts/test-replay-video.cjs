@@ -103,7 +103,7 @@ function checkTerrainFollow() {
   vm.runInContext(script, test);
   vm.runInContext('map = terrainMap; ready = true; overview = false; pitch = 62', test);
   const update = (time, section = 1) =>
-    test.window.updateReplayPosition(point, point, north, section, time, 0);
+    test.updateReplayPosition(point, point, north, section, time, 0);
   update(0);
   assert.equal(view.elevation, 1750);
   assert.equal(view.pitch, 60);
@@ -148,6 +148,48 @@ function checkTerrainFollow() {
   assert.equal(view.elevation, 2130);
 }
 checkTerrainFollow();
+
+function checkPlayback() {
+  let now = 0;
+  const test = vm.createContext({
+    ...context, window: { location, addEventListener() {} },
+    performance: { now: () => now }, requestAnimationFrame: () => 1,
+    samples: [[point, 0, 1, 0], [east, 1000, 1, 1], [east, 1500, 1, 1],
+      [overview, 2000, 2, 1], [north, 2000, 3, 1], [point, 3000, 3, 2]],
+  });
+  vm.runInContext(script, test);
+  const read = expression => vm.runInContext(expression, test);
+  read('routeData = { samples }; map = testMap; ready = true; overview = false');
+  assert.deepEqual(Array.from(test.replayLines(test.samples), line => [...line]), [[point, east], [north, point]]);
+  assert.equal(test.sampleAt(1750)[0], east);
+  assert.equal(test.sampleAt(2000)[0], north);
+  assert.equal(test.sampleAt(2500)[3], 1.5);
+  const sync = test.window.syncReplay;
+  sync(0, 2, 800, false);
+  test.followFrame(now = 125);
+  assert.equal(read('progress'), 0.25);
+  sync(230, 2, 800, false);
+  assert.equal(read('progress'), 0.25);
+  sync(100, 2, 800, false, null, 1);
+  assert.equal(read('progress'), 0.1);
+  test.window.setReplayCamera('FREE');
+  test.followFrame(now = 500);
+  assert.equal(read('progress'), 0.8);
+  assert.equal(read('clock'), null);
+  sync(2000, 1, 0, false, test.samples[3]);
+  assert.equal(read('current'), overview);
+  sync(200, 1, 3000, false);
+  test.followFrame(now = 1500);
+  assert.equal(read('progress'), 0.8);
+  sync(100, 1, 0, false);
+  test.followFrame(now = 1600);
+  assert.equal(read('progress'), 0.1);
+  test.window.replayMotionEnabled = false;
+  sync(500, 1, 3000, false);
+  assert.equal(read('clock'), null);
+  assert.equal(read('progress'), 0.5);
+}
+checkPlayback();
 
 function checkTrace(test, exporting) {
   const strokes = [];
@@ -277,7 +319,7 @@ async function check() {
 
   // A stopped frame must not inherit the interactive player's heading or zoom.
   for (const direction of [north, east]) {
-    context.window.updateReplayPosition(point, point, direction, 1, 0, 0, true);
+    context.updateReplayPosition(point, point, direction, 1, 0, 0, true);
     assert.deepEqual(await frame(), [-20, 15.5]);
     const moving = await frame({}, east);
     assert.deepEqual(await frame(), moving);
@@ -351,6 +393,8 @@ async function check() {
   context.testMap.getBearing = () => -35;
   context.testMap.easeTo = options => { camera = options; };
   vm.runInContext('reportBearing()', context);
+  context.testMap.getBearing = () => -35.1;
+  context.reportBearing();
   context.window.resetReplayNorth();
   assert.deepEqual(messages, ['bearing:-35', 'free']);
   assert.deepEqual({ ...camera }, { bearing: 0, duration: 500 });

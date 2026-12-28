@@ -234,11 +234,7 @@ class ReplayActivity : ComponentActivity() {
                         if (workout == null || replay.track.segments.isEmpty()) {
                             ReplayLoad.Unavailable
                         } else {
-                            val geometry = MultiLineString.fromLngLats(replay.track.segments).toJson()
-                            val speeds = replay.colorBands(ReplayMetric.SPEED)
-                            val grades = replay.colorBands(ReplayMetric.GRADE)
-                            val route = """{"geometry":$geometry,"SPEED":"$speeds","GRADE":"$grades"}"""
-                            ReplayLoad.Ready(workout, points, replay, route.encodeToByteArray())
+                            ReplayLoad.Ready(workout, points, replay, replay.interactiveRoute())
                         }
                     }
                 } catch (error: CancellationException) {
@@ -284,7 +280,8 @@ class ReplayActivity : ComponentActivity() {
         }
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         var activeMemory by remember { mutableStateOf<TimedMemory?>(null) }
-        val frame = activeMemory?.frame ?: replay.at(time)
+        var playUntil by remember { mutableLongStateOf(0L) }
+        val frame = remember(activeMemory, replay, time) { activeMemory?.frame ?: replay.at(time) }
         val duration = replay.durationMillis.coerceAtLeast(1L)
         var pace by rememberSaveable { mutableStateOf(ReplayPace.AUTO) }
         val playbackTimes = remember(replay, loaded.workout.sport) {
@@ -296,7 +293,7 @@ class ReplayActivity : ComponentActivity() {
         val rate by rememberUpdatedState(duration.toDouble() / playbackTimes.getValue(pace))
         val sliderInteractions = remember { MutableInteractionSource() }
         val dragging by sliderInteractions.collectIsDraggedAsState()
-        val showElevation = replay.at(duration).elevationGainMeters != null
+        val showElevation = replay.samples.last().frame.elevationGainMeters != null
 
         var showHighlights by rememberSaveable { mutableStateOf(getPreferences(MODE_PRIVATE).getBoolean("highlights", true)) }
         var selectedHighlight by remember { mutableStateOf<ReplayHighlight?>(null) }
@@ -358,6 +355,7 @@ class ReplayActivity : ComponentActivity() {
                     while (time < duration || next in playbackMemories.indices) {
                         val memory = playbackMemories.getOrNull(next)
                         if (memory != null && memory.time <= time) {
+                            playUntil = 0L
                             activeMemory = memory
                             delay(3000)
                             activeMemory = null
@@ -365,7 +363,8 @@ class ReplayActivity : ComponentActivity() {
                             last = SystemClock.elapsedRealtime()
                             continue
                         }
-                        delay(45)
+                        playUntil = memory?.time ?: duration
+                        delay(100)
                         val now = SystemClock.elapsedRealtime()
                         val advance = (now - last) * rate + remainder
                         val wholeMillis = advance.toLong()
@@ -375,24 +374,22 @@ class ReplayActivity : ComponentActivity() {
                     }
                     playing = false
                 } finally {
+                    playUntil = 0L
                     activeMemory = null
                 }
             }
         }
-        LaunchedEffect(pageLoaded, time, webView, rate, overview, activeMemory) {
-            if (!pageLoaded) return@LaunchedEffect
-            // Sample in playback milliseconds so the camera anticipates turns at any replay rate.
-            fun nearby(offset: Int): ReplayFrame {
-                val sample = replay.at(time + (offset * rate).roundToLong())
-                return if (sample.section == frame.section) sample else frame
+        // Re-anchor the WebView periodically. Send stops, scrubs and pace changes immediately.
+        val until = if (playing && !dragging && !optionsOpen) playUntil else 0L
+        val syncTime = if (until > time && ValueAnimator.areAnimatorsEnabled()) {
+            (time / rate / 300).toLong()
+        } else time
+        LaunchedEffect(mapReady, webView, syncTime, until, seek, rate, overview, activeMemory) {
+            if (!mapReady) return@LaunchedEffect
+            val memory = activeMemory?.let {
+                "[[${frame.longitude},${frame.latitude}],$time,${frame.section},${frame.routeProgress}]"
             }
-            val behind = nearby(-250)
-            val ahead = nearby(550)
-            webView?.evaluateJavascript(
-                "window.updateReplayPosition?.([${frame.longitude},${frame.latitude}]," +
-                    "[${behind.longitude},${behind.latitude}],[${ahead.longitude},${ahead.latitude}]," +
-                    "${frame.section},${time / rate},${frame.routeProgress},$overview)", null,
-            )
+            webView?.evaluateJavascript("window.syncReplay($time,$rate,$until,$overview,$memory,$seek)", null)
         }
 
         val insets = WindowInsets.safeDrawing.asPaddingValues()

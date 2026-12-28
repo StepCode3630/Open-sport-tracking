@@ -130,19 +130,78 @@ function followCamera(center, bearing, zoom, elapsed) {
   return camera;
 }
 
+// Each interactive sample contains [coordinate, time, section, completed edges].
+function replayLines(samples) {
+  const lines = [];
+  let line;
+  for (let i = 1; i < samples.length; i++) {
+    const [point, , section, edge] = samples[i];
+    const previous = samples[i - 1];
+    if (section !== previous[2]) line = null;
+    if (edge === previous[3]) continue;
+    if (!line) {
+      line = [previous[0]];
+      lines.push(line);
+    }
+    line.push(point);
+  }
+  return lines;
+}
+
+function sampleAt(time) {
+  const { samples } = routeData;
+  let low = 0, high = samples.length;
+  // Upper bound picks the last fix at a shared timestamp, like WorkoutReplay.at.
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (samples[mid][1] <= time) low = mid + 1;
+    else high = mid;
+  }
+  if (!low) return samples[0];
+  const a = samples[low - 1], b = samples[low];
+  if (!b || a[2] !== b[2] || time === a[1]) return a;
+  const fraction = (time - a[1]) / (b[1] - a[1]);
+  const point = a[0].map((value, i) => value + (b[0][i] - value) * fraction);
+  return [point, time, a[2], a[3] + (b[3] - a[3]) * fraction];
+}
+
+let clock;
+function positionAt(time, rate, showOverview, memory) {
+  const [center, , section, edge] = memory ?? sampleAt(time);
+  function nearby(offset) {
+    const sample = sampleAt(time + Math.round(offset * rate));
+    return sample[2] === section ? sample[0] : center;
+  }
+  updateReplayPosition(center, nearby(-250), nearby(550), section, time / rate, edge, showOverview);
+}
+
+window.syncReplay = (time, rate, until, showOverview, memory, seek) => {
+  const now = performance.now();
+  // A delayed periodic correction must not rewind a moving marker.
+  const floor = clock && clock.rate === rate && clock.seek === seek && until > time ?
+    Math.min(until, Math.max(time, target.time * rate)) : time;
+  // Never advance past a memory or keep playing if Android stops sending updates.
+  clock = until > time && window.replayMotionEnabled ?
+    { time, rate, seek, floor, start: now, end: Math.min(until, time + 600 * rate) } : null;
+  positionAt(floor, rate, showOverview, memory);
+  if (clock) startFollowing();
+};
+
 function followFrame(now) {
-  animation = undefined;
+  if (clock) {
+    const { time, rate, floor, start, end } = clock;
+    const next = Math.min(end, Math.max(floor, time + (now - start) * rate));
+    positionAt(next, rate, false);
+    if (next >= end) clock = null;
+  }
+  animation = clock ? requestAnimationFrame(followFrame) : undefined;
   if (overview || !following || transitioning || !ready || !target) return;
   const elapsed = Math.max(1, Math.min(80, now - lastFrame));
   lastFrame = now;
   const bearing = overhead ? 0 : target.bearing;
   const turn = (bearing - map.getBearing() + 540) % 360 - 180;
   const zoomDelta = target.zoom - map.getZoom();
-  const remaining = Math.max(0, target.arrival - now);
-  const fraction = elapsed / (remaining + elapsed);
-  progress += (target.progress - progress) * fraction;
-  current = current.map((value, i) => value + (target.center[i] - value) * fraction);
-  const settled = !remaining && Math.abs(turn) < 0.1 && Math.abs(zoomDelta) < 0.005;
+  const settled = Math.abs(turn) < 0.1 && Math.abs(zoomDelta) < 0.005;
   const maxTurn = elapsed * 0.09;
   const camera = followCamera(current,
     settled ? bearing : map.getBearing() +
@@ -150,25 +209,25 @@ function followFrame(now) {
     settled ? target.zoom : map.getZoom() + zoomDelta * (1 - Math.exp(-elapsed / 550)), elapsed);
   const tilting = Math.abs(camera.pitch - map.getPitch()) > 0.001;
   map.jumpTo(camera);
-  if (!settled || tilting) animation = requestAnimationFrame(followFrame);
+  if (!clock && (!settled || tilting)) animation = requestAnimationFrame(followFrame);
 }
 
 function startFollowing() {
-  if (overview || animation !== undefined || !target || !following || !ready || transitioning) return;
+  if (animation !== undefined || !ready || !target || overview || (!clock && (!following || transitioning))) return;
   lastFrame = performance.now();
   animation = requestAnimationFrame(followFrame);
 }
 
-window.updateReplayPosition = (center, behind, ahead, section, time, routeProgress, showOverview = false) => {
+function updateReplayPosition(center, behind, ahead, section, time, routeProgress, showOverview = false) {
   const cut = !target || section !== target.section || time < target.time || time - target.time > 300;
   const preview = !cut && target.preview;
+  const lastCheck = cut ? -Infinity : target.lastCheck;
   target = cameraTarget(center, behind, ahead, section, time, target);
-  target.progress = routeProgress;
-  target.arrival = performance.now() + (cut ? 0 : 55);
+  target.lastCheck = lastCheck;
+  progress = routeProgress;
+  current = center;
   if (overview !== showOverview) {
     overview = showOverview;
-    progress = routeProgress;
-    current = center;
     if (ready && following) {
       applyPadding();
       frameRoute(900);
@@ -176,24 +235,25 @@ window.updateReplayPosition = (center, behind, ahead, section, time, routeProgre
     return;
   }
   if (overview || !ready || !following || transitioning || !window.replayMotionEnabled || cut) {
-    progress = routeProgress;
-    current = center;
     if (overview || !ready || !following || transitioning) map?.triggerRepaint();
     else if (!window.replayMotionEnabled) map.jumpTo(followCamera(center, map.getBearing(), map.getZoom()));
     else map.jumpTo(followCamera(center, overhead ? 0 : target.bearing, target.zoom));
     return;
   }
   if (pitch && !overhead) {
-    // Hold the lowest predicted tilt until we reach the 550 ms lookahead from ReplayActivity.
-    const elevation = map.queryTerrainElevation(ahead);
+    // Hold the lowest predicted tilt until we reach the 550 ms lookahead.
     if (preview && preview.until > time) target.preview = preview;
-    if (Number.isFinite(elevation)) {
-      const tilt = clearPitch(ahead, elevation, target.bearing, target.zoom);
-      if (tilt < (target.preview?.pitch ?? pitch)) target.preview = { pitch: tilt, until: time + 550 };
+    if (time - lastCheck >= 45) {
+      target.lastCheck = time;
+      const elevation = map.queryTerrainElevation(ahead);
+      if (Number.isFinite(elevation)) {
+        const tilt = clearPitch(ahead, elevation, target.bearing, target.zoom);
+        if (tilt < (target.preview?.pitch ?? pitch)) target.preview = { pitch: tilt, until: time + 550 };
+      }
     }
   }
   startFollowing();
-};
+}
 
 function frameRoute(duration) {
   if (!ready || !following) return;
@@ -227,8 +287,12 @@ function releaseCamera() {
   events?.postMessage('free');
 }
 
+let lastBearing;
 function reportBearing() {
-  events?.postMessage('bearing:' + map.getBearing());
+  const bearing = Math.round(map.getBearing());
+  if (!events || bearing === lastBearing) return;
+  lastBearing = bearing;
+  events.postMessage('bearing:' + bearing);
 }
 
 window.resetReplayNorth = () => {
@@ -514,8 +578,8 @@ async function loadReplayMap() {
   const routeResponse = await fetch('route.json');
   if (!routeResponse.ok) throw new Error('Route unavailable');
   routeData = await routeResponse.json();
-  const route = routeData.geometry ?? routeData;
-  current ??= route.coordinates[0][0];
+  const lines = exporting ? (routeData.geometry ?? routeData).coordinates : replayLines(routeData.samples);
+  current ??= lines[0][0];
 
   let online = true;
   let style;
@@ -576,14 +640,14 @@ async function loadReplayMap() {
   map.on('movestart', event => {
     if (event.originalEvent) releaseCamera();
   });
-  const chunks = routeChunks(route.coordinates);
+  const chunks = routeChunks(lines);
   routeBounds = new maplibregl.LngLatBounds();
   chunks.forEach(chunk => routeBounds.extend(chunk.bounds));
   // Keep offscreen points out of the projection loop when inspecting a small area.
   let closeChunks;
   map.on('render', () => {
     const close = !exporting && map.getZoom() >= 14;
-    if (close) closeChunks ??= routeChunks(route.coordinates, 63);
+    if (close) closeChunks ??= routeChunks(lines, 63);
     drawTrace(close ? closeChunks : chunks);
   });
   map.on('error', ({ sourceId }) => {

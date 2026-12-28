@@ -1,6 +1,6 @@
 # Profile redesign
 
-This is the agreed product scope for the Android Profile redesign. See the [delivery plan and handoff](profile-plan.md) for implementation and verification status and the [product context](product-context.md#profile-redesign) for release decisions.
+This is the agreed product scope for the Android Profile redesign. See the [Profile tasks](tasks.md#profile) for release checks.
 
 ## Identity and navigation
 
@@ -74,7 +74,7 @@ Tap a figure or chart value for full-screen analysis with a summary, an appropri
 | Records | Personal bests and progression |
 | Goals | Progress toward monthly goals |
 
-Use the existing [workout measurement rules](product-context.md#confirmed-first-release) where applicable. Exclude pauses, preserve track breaks and distinguish continuous efforts from fixed splits. Keep missing values distinct from zero.
+Use the existing [workout measurement rules](product-context.md#workout-details-and-analysis) where applicable. Exclude pauses, preserve track breaks and distinguish continuous efforts from fixed splits. Keep missing values distinct from zero.
 
 ### Calculation rules
 
@@ -142,7 +142,7 @@ Confirm deletion from workout detail. Show independent checkboxes for records an
 - A retained contribution counts only toward current goals. Count an active day once per goal if any eligible workout or retained contribution covers that day. Removing another workout that day leaves the retained day active.
 - Only the workout that currently counts among duplicate traces can retain a contribution. Retention preserves its priority. Full removal lets the next eligible duplicate count under the usual rules.
 - Remove the workout from history, favorites and ordinary dashboard totals. Delete its GPS points and video presentations. Apply retention and deletion together so a failed deletion can be retried safely.
-- Keep the existing [memory deletion policy](product-context.md#video-and-memories-beyond-the-prototype). Remove associated notes and private photo copies, preserve original media. No extra retention option for memories.
+- Keep the existing [memory deletion policy](product-context.md#video-export-and-memories). Remove associated notes and private photo copies, preserve original media. No extra retention option for memories.
 
 ## Deferred
 

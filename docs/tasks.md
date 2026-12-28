@@ -1,0 +1,36 @@
+# Open tasks and decisions
+
+Read the section for the current request. Record decisions in the owning specification and link dated evidence from [history](architecture.md#historical-records). Update this register when status, blockers or next actions change. Backlog items require prioritization.
+
+## Profile
+
+P01–P12 and the dashboard are implemented. The release date is open. The dashboard layout checkpoint passed debug assembly and 169 unit tests with 0 lint errors and 12 warnings. Before release, exercise recording → detail → Profile, both GPX flows, offline route reopening, analysis, replay, export and deletion. Check TalkBack, large text, outdoor mode, cached previews, physical haptics and Android Studio previews as applicable. See the [Profile specification](profile-spec.md) and [delivery evidence](history/profile-plan.md#delivery-checkpoints).
+
+## Replay and export
+
+Foreground export and interactive P1–P8 are implemented. The P6–P8 checkpoint reports Samsung checks with synthetic routes and passing debug assembly, 170 unit tests and simulated replay and export checks. Lint reported 0 errors and 12 warnings. Android Studio previews, large-font playback and a full MP4 retest were outside that checkpoint. See [interactive replay evidence](history/replay-progress.md#p6p8--interactive-replay--2026-12-28) and [short export checks](replay-video.md#reproduce-the-check).
+
+The user stopped long device exports and deferred background rendering to a separate feasibility study. Resume either only on request. Keep production rendering in the foreground. Long exports at 100 and 160 km and locked-screen behavior have no completed hardware result. See the [foreground release checkpoint](history/replay-progress.md#checkpoint--2026-12-13) and [device measurements](history/replay-export-checks.md).
+
+## Recording panel backlog
+
+These potential enhancements are pending prioritization. See the [current editor](../README.md#set-up-a-recording) for shipped controls.
+
+- [ ] Preview outdoor mode independently of the active appearance setting.
+- [ ] Choose the initial panel height per sport.
+- [ ] Reorder additional metrics in the expanded panel and toggle their visibility.
+- [ ] Offer alternative layouts with configurable reading counts. Evaluate a single large value, a balanced four-value grid and a five-value layout alongside the current three-value panel.
+- [ ] Copy a layout from another sport while adapting speed and pace units.
+- [ ] Save and switch between named configurations per sport, such as training, leisure and racing.
+
+## Offline mapping and routing decisions
+
+- Decide whether to add terrain downloads for offline 3D playback in a later release.
+- Confirm when to add offline route calculation.
+- Evaluate local routing and place search. BRouter is a candidate for cycling routes.
+
+Confirm broader priorities with more Android users. See the [initial survey](history/product-research.md) for the offline-following hypothesis and open iOS question.
+
+## Activity migration
+
+The [confirmed Strava archive scope and proposed flow](product-context.md#planned-local-activity-migration) are for after the first personal trial. Additional languages, duplicate handling and the next provider remain open.

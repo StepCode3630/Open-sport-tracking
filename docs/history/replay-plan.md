@@ -1,6 +1,6 @@
 # Replay video execution plan
 
-The user approved this sequence with product choices confirmed before each affected lot. See [progress](../PROGRESS.md) for live status, [product scope](product-context.md#video-and-memories-beyond-the-prototype) for the agreed behavior and [export checks](replay-video.md) for measurements. A planning example does not settle a product decision.
+Historical plan for the completed foreground export implementation. See [current replay tasks](../tasks.md#replay-and-export) for remaining checks and deferrals. The staffing and sequence below describe the original plan.
 
 ## Dependencies and acceptance
 
@@ -30,4 +30,4 @@ The lead owns the log, integration, Compose, lifecycle, resources, sharing, devi
 
 Before parallel work agree on the smallest shared contract for the lot. Kotlin owns quality, dimensions, total time, frame timestamps, route sampling and cancellation. JS renders that sample and restores the player. Keep segment breaks, the export clock and the existing WebMessagePort boundary. Define persistence IDs, ownership and deletion before data/UI integration. Define which geometry, images and text may enter the renderer before implementing masking.
 
-For each completed change verify targeted tests, build, lint, JS syntax when relevant, and device behavior where needed. Record results, untested cases, files and the next action in the log. Follow [repository rules](../AGENTS.md) for local commits. Avoid new dependencies or a replacement engine without measured need.
+For each completed change verify targeted tests, build, lint, JS syntax when relevant, and device behavior where needed. Record results, untested cases, files and the next action in the log. Follow [repository rules](../../AGENTS.md) for local commits. Avoid new dependencies or a replacement engine without measured need.

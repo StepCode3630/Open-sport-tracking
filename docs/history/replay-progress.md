@@ -1,6 +1,6 @@
 # Replay video handoff
 
-Read the [execution plan](docs/replay-plan.md), [product decisions](docs/product-context.md#video-and-memories-beyond-the-prototype) and [export checks](docs/replay-video.md) on resume. Check `git status --short --branch`, recent history, staged and unstaged diffs, new files and test evidence before restarting work. The lead maintains this log on assignment, decisions, interruptions, verification and checkpoints. Use stable task IDs and resume the first unmet dependency.
+Historical checkpoints and verification for foreground export and interactive replay. See [current replay tasks](../tasks.md#replay-and-export) before resuming. Task owners, local state and results below describe the recorded checkpoints.
 
 ## Shared appearance
 
@@ -12,7 +12,7 @@ Replay uses the shared Android compass at the right center of the visible map. T
 
 ## Compose design workspace · 2026-12-20
 
-The [design index](app/src/main/java/org/ssmap/design/README.md) links to replay controls, video editing, export progress and playback. `ReplayActivity.kt`, `VideoEditorRoute.kt` and `VideoPreview.kt` retain the WebView, storage, export and native player integration. The shared Android palette and replay assets are unchanged.
+The [design index](../../app/src/main/java/org/ssmap/design/README.md) links to replay controls, video editing, export progress and playback. `ReplayActivity.kt`, `VideoEditorRoute.kt` and `VideoPreview.kt` retain the WebView, storage, export and native player integration. The shared Android palette and replay assets are unchanged.
 
 Debug assembly, release Kotlin compilation, 141 unit tests and replay syntax and simulated-map checks passed. Lint reported 0 errors and 8 warnings including a skipped lifecycle check. An isolated phone app opened all 62 synthetic previews in three configurations and was removed. This verifies Compose rendering with stand-ins. Android Studio Split, native playback and export were not exercised.
 
@@ -50,7 +50,7 @@ The user stopped long exports and separately deferred background rendering. Do n
 ## Verified results
 
 - Debug APK, 47 unit tests (zero failures or skips), JS syntax and simulated map checks passed locally and in a clean archive of 3613567. The clean archive used Gradle 9.4.1, AGP 9.2.1 and KSP 2.3.5. Lint had 0 errors and 7 warnings including two Android framework ExifInterface recommendations. The locally modified toolchain had 0 errors and 11 warnings, including skipped lifecycle checks. That particular warning was absent on the committed toolchain.
-- Samsung Galaxy S26+ with isolated debug harness. Migrated synthetic Room v3 workout and point, reopened v4, verified independent presentations and cascade deletion. Short outputs decoded to 360, 450 and 540 frames. Confirmed map on frames 0 and 1 after reproducing the initial blank basemap. The photo and note appeared for 90 frames each at 30 fps. See [measurements](docs/replay-video.md#presentation-verification-on-2026-12-13) for timings, dimensions and limits.
+- Samsung Galaxy S26+ with isolated debug harness. Migrated synthetic Room v3 workout and point, reopened v4, verified independent presentations and cascade deletion. Short outputs decoded to 360, 450 and 540 frames. Confirmed map on frames 0 and 1 after reproducing the initial blank basemap. The photo and note appeared for 90 frames each at 30 fps. See [measurements](replay-export-checks.md#presentation-verification-on-2026-12-13) for timings, dimensions and limits.
 - Emulator gallery, edit, manual movement, denied permission fallback, map filter UI and photo/note marker dialogs checked. A synthetic MediaStore photo with EXIF offset matched the intended point. Verified private JPEG size, removal of tested metadata, deletion of the copy and byte-identical original. Verified interactive hold, resume and seek.
 - Emulator editor retained a changed memory selection and name after closing and reopening. A masked square duplicate preserved the unmasked original. A synthetic device-rendered MP4 loaded into the preview via debugger played and saved through Android Downloads with identical SHA-256. The share sheet offered one MP4 and was dismissed without sending.
 - Denied map requests only inside the temporary render view, checked failure cleanup, retried and cancelled at frame two. No partial output or preview remained. Interactive playback advanced afterwards. The isolated test harness required an explicit relaunch with the test parameter following an APK replacement.

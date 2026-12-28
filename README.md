@@ -2,7 +2,7 @@
 
 Open sport tracking is a local GPS activity recorder for Android 10 and later. Choose cycling, running, or walking, record with the screen locked, and review saved sessions on the device. The app uses Kotlin, Jetpack Compose, and Room.
 
-See the [Profile specification](docs/profile-spec.md) for agreed behavior and the [delivery plan](docs/profile-plan.md) for completed work and remaining release checks.
+For repository navigation, see the [architecture guide](docs/architecture.md#where-to-start).
 
 ## Development
 

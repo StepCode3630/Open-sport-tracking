@@ -18,6 +18,7 @@ import androidx.core.content.edit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.ssmap.design.screens.profile.AssistantScreen
 import org.ssmap.design.screens.profile.ProfilePages
 import org.ssmap.design.screens.profile.ProfileSettings
 
@@ -82,6 +83,12 @@ internal fun ProfileNavigation(
     }
     if (viewer && photoReady) ProfilePhotoViewer(photo, { viewer = false }) { photo = it }
 
+    var assistant by rememberSaveable { mutableStateOf(false) }
+    if (assistant) {
+        AssistantScreen { assistant = false }
+        return
+    }
+
     var editIdentity by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
     var customize by rememberSaveable { mutableStateOf(false) }
@@ -110,6 +117,6 @@ internal fun ProfileNavigation(
     }
 
     ProfilePages(identity, photo, photoReady, tabs, hidden, section, ::select,
-        onSettings = { settings = true }, onPhoto = { viewer = true },
+        onAssistant = { assistant = true }, onSettings = { settings = true }, onPhoto = { viewer = true },
         onEdit = { editIdentity = true; settings = true }, onCustomize = { customize = true }, content = content)
 }

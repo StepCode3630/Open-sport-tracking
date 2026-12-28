@@ -6,6 +6,7 @@ This is the agreed product scope for the Android Profile redesign. See the [Prof
 
 Keep Carte, Enregistrer and Profil in the main navigation. The Profile header collapses on scroll. A gear at the top opens app-wide settings, including access to appearance. Prefer recognizable action icons with French accessibility labels. Keep the app usable without entering any personal information.
 
+- Place the sparkle button immediately left of the settings gear. It opens Assistant IA with an animated gradient. Without a connection, replace the composer with a notice and a settings link. The chat gear opens the same settings. This UI-only version describes API providers and personal servers without accepting credentials or sending data. Back returns to chat, then Profile.
 - Show first name, last name, nickname and biography with the photo on the right. All fields are optional. Use a generic picture when none is set.
 - Also allow date of birth (derive age), height, current weight and favorite sport. Keep only the current weight. Store everything locally. Allow future migration without requiring an account, server or sync now.
 - Tapping the photo opens a large viewer with two bottom actions, save to the phone gallery and edit. Support replacement, cropping, zoom, rotation and removal.

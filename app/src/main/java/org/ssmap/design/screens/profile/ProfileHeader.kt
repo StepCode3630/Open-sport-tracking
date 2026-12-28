@@ -65,10 +65,13 @@ private fun ProfileHeader(identity: ProfileIdentity, photo: ProfilePhoto?, photo
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ProfileTop(identity: ProfileIdentity, photo: ProfilePhoto?, photoReady: Boolean,
-    settingsAction: () -> Unit, openPhoto: () -> Unit, edit: () -> Unit) {
+    onAssistant: () -> Unit, settingsAction: () -> Unit, openPhoto: () -> Unit, edit: () -> Unit) {
     TopAppBar(
         title = { Heading(stringResource(R.string.tab_profile)) },
         actions = {
+            IconButton(onClick = onAssistant) {
+                Icon(painterResource(R.drawable.ic_sparkles), stringResource(R.string.ai_assistant))
+            }
             IconButton(onClick = settingsAction) {
                 Icon(painterResource(R.drawable.ic_gear), stringResource(R.string.settings))
             }
@@ -81,7 +84,7 @@ internal fun ProfileTop(identity: ProfileIdentity, photo: ProfilePhoto?, photoRe
 @ComponentPreview
 @Composable
 private fun ProfileHeaderPreview() = DesignPreview {
-    Column { ProfileTop(Samples.identity, null, true, {}, {}, {}) }
+    Column { ProfileTop(Samples.identity, null, true, {}, {}, {}, {}) }
 }
 
 @ComponentPreview

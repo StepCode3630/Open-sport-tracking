@@ -52,7 +52,7 @@ import org.ssmap.design.theme.Spacing
 internal fun ProfilePages(
     identity: ProfileIdentity, photo: ProfilePhoto?, photoReady: Boolean,
     tabs: List<ProfileSection>, hidden: List<ProfileSection>, section: ProfileSection,
-    select: (ProfileSection) -> Unit, onSettings: () -> Unit, onPhoto: () -> Unit,
+    select: (ProfileSection) -> Unit, onAssistant: () -> Unit, onSettings: () -> Unit, onPhoto: () -> Unit,
     onEdit: () -> Unit, onCustomize: () -> Unit,
     content: @Composable (ProfileSection, (ProfileSection) -> Unit) -> Unit,
 ) {
@@ -72,7 +72,7 @@ internal fun ProfilePages(
             val offset = scroll.state.heightOffset.roundToInt().coerceIn(-header.height, 0)
             layout(header.width, header.height + offset) { header.placeRelative(0, offset) }
         }.onSizeChanged { scroll.state.heightOffsetLimit = -it.height.toFloat() }) {
-            ProfileTop(identity, photo, photoReady, onSettings, onPhoto, onEdit)
+            ProfileTop(identity, photo, photoReady, onAssistant, onSettings, onPhoto, onEdit)
         }
         ProfileTabs(tabs, pager.currentPage) { index ->
             select(tabs[index])
@@ -145,5 +145,5 @@ internal fun ProfileTabs(tabs: List<ProfileSection>, currentPage: Int, suggestio
 private fun ProfileHomePreview() = DesignPreview {
     val pinned = ProfileSection.pinned(null)
     ProfilePages(Samples.identity, null, true, pinned + ProfileSection.MORE, ProfileSection.available - pinned,
-        ProfileSection.STATISTICS, {}, {}, {}, {}, {}) { _, _ -> DashboardSample() }
+        ProfileSection.STATISTICS, {}, {}, {}, {}, {}, {}) { _, _ -> DashboardSample() }
 }

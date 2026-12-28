@@ -332,4 +332,14 @@
     <string name="appearance_dark">Sombre</string>
     <string name="map_last_position_now">Dernière position · moins de 1 min</string>
     <string name="map_last_position_minutes">Dernière position · il y a %1$d min</string>
+    <string name="ai_assistant">Assistant IA</string>
+    <string name="ai_settings">Paramètres IA</string>
+    <string name="ai_intro">Une question sur tes sorties ou tes objectifs ?</string>
+    <string name="ai_disconnected">Aucun mode de connexion configuré.</string>
+    <string name="ai_modes">Modes de connexion</string>
+    <string name="ai_unavailable">Les connexions IA ne sont pas encore disponibles dans cette version.</string>
+    <string name="ai_provider">Fournisseur d’API</string>
+    <string name="ai_provider_info">Utiliser un modèle en ligne avec ta propre clé API.</string>
+    <string name="ai_local">Serveur personnel</string>
+    <string name="ai_local_info">Utiliser localhost sur ce téléphone ou l’adresse d’un serveur sur ton réseau.</string>
 </resources>

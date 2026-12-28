@@ -175,22 +175,31 @@ function positionAt(time, rate, showOverview, memory) {
   updateReplayPosition(center, nearby(-250), nearby(550), section, time / rate, edge, showOverview);
 }
 
+function clockTime(now) {
+  const { start, time, rate, drift, end } = clock;
+  const elapsed = Math.max(0, now - start);
+  return Math.min(end, time + elapsed * rate + drift * Math.max(0, 1 - elapsed / 300));
+}
+
 window.syncReplay = (time, rate, until, showOverview, memory, seek) => {
   const now = performance.now();
-  // A delayed periodic correction must not rewind a moving marker.
-  const floor = clock && clock.rate === rate && clock.seek === seek && until > time ?
-    Math.min(until, Math.max(time, target.time * rate)) : time;
+  // Spread small timing corrections over the next sync interval instead of repeating frames.
+  const continuing = clock && clock.rate === rate && clock.seek === seek;
+  const drift = continuing ? clockTime(now) - time : 0;
+  const smooth = continuing && Math.abs(drift) < 100 * rate;
   // Never advance past a memory or keep playing if Android stops sending updates.
   clock = until > time && window.replayMotionEnabled ?
-    { time, rate, seek, floor, start: now, end: Math.min(until, time + 600 * rate) } : null;
-  positionAt(floor, rate, showOverview, memory);
+    { time, rate, seek, drift: smooth ? drift : 0,
+      start: now, end: Math.min(until, time + 600 * rate) } : null;
+  if (clock && smooth) return;
+  positionAt(time, rate, showOverview, memory);
   if (clock) startFollowing();
 };
 
 function followFrame(now) {
   if (clock) {
-    const { time, rate, floor, start, end } = clock;
-    const next = Math.min(end, Math.max(floor, time + (now - start) * rate));
+    const { rate, end } = clock;
+    const next = clockTime(now);
     positionAt(next, rate, false);
     if (next >= end) clock = null;
   }

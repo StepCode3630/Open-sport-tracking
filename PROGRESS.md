@@ -166,3 +166,11 @@ The Samsung remained locked. The Medium Phone emulator crashed during boot. A re
 | P5 | 300 | 3046 | 242 | 30 | 207 | 0 / 25 |
 
 A screenshot confirmed the marker and loaded terrain at 1.47 km near Pont-de-Nant. The five-kilometer P4 and P5 runs recorded 15 and 18 intervals with unchanged progress. Check the timing of periodic corrections. No full MP4 retest.
+
+### P4 timing follow-up after P5
+
+Spread drift below 100 ms of playback over the next 300 ms instead of resetting the marker between animation frames. Keep immediate seeks, holds and larger corrections. Simulated timing checks confirm continued movement during a late update and convergence at the next sync.
+
+On the same emulator, two 5 km runs recorded 11 / 493 and 5 / 531 intervals without movement. The 300 km run recorded 1 / 234. Each window lasted about nine seconds. All 128 projected marker checks stayed inside the viewport. The 300 km run averaged 25.9 renders/s, below 30. Remaining repeats may include independent map redraws. Screenshots confirmed a pause at 0.69 km and resumed playback in Rapide at 1.64 km. Stopped the disposable emulator. The locked Samsung was not modified.
+
+Final JS syntax, simulated tests, debug assembly and packaged JS comparison passed. Gradle reused the 170 passing tests. Lint reported 0 errors and 12 warnings. No physical-device comparison or MP4 retest.

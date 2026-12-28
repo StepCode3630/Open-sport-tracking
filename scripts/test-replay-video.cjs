@@ -168,8 +168,11 @@ function checkPlayback() {
   sync(0, 2, 800, false);
   test.followFrame(now = 125);
   assert.equal(read('progress'), 0.25);
-  sync(230, 2, 800, false);
+  sync(230, 2, 1000, false);
   assert.equal(read('progress'), 0.25);
+  test.followFrame(now = 130);
+  assert.ok(read('progress') > 0.25 && read('progress') < 0.26);
+  assert.equal(test.clockTime(425), 830);
   sync(100, 2, 800, false, null, 1);
   assert.equal(read('progress'), 0.1);
   test.window.setReplayCamera('FREE');

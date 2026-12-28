@@ -147,3 +147,22 @@ Starting from 759863d. Android owns playback controls, time, holds and seeks. Mo
 The player sends the timed fixes once instead of sending three coordinates per tick. Android refreshes metrics every 100 ms during motion and resynchronizes the renderer every 300 ms of playback, with immediate control updates. The renderer advances on animation frames for at most 600 ms without another sync. It holds at gaps and stops at memory boundaries. Reduced motion stays on native updates. Bearing messages change only at whole degrees.
 
 Debug build, 170 unit tests, JS syntax, simulated playback, terrain, trace and video tests passed. Lint reported 0 errors and 12 warnings. The bundled MapLibre renderer played and sought an offline synthetic route in Chromium with explicit SwiftShader after a default graphics shader error. Physical checks pending while the phone is locked. No MP4 retest.
+
+## P5 · Progressive map loading and reuse · 2026-12-28
+
+Start interactive playback on a local map while requesting the public basemap style. Keep the route and clock when terrain arrives or the user retries. Limit explicit caching to the public style. Leave tile caching to the WebView and keep export readiness separate.
+
+The route payload is prepared concurrently with WebView startup and reused in memory. The interactive WebView starts on a local background, applies the remote style after the first render and supports in-place retry. Cache only the unmodified public style for up to an hour where storage is available. No area downloads or new offline coverage. The exporter still waits for its full style.
+
+Verified delayed style, offline playback, retry after failure, seeking and cached reopening in Chromium with bundled MapLibre and synthetic resources. Withheld the style until playback advanced. One successful style request covered two openings. Debug assembly, packaged asset comparison, 170 unit tests, JS syntax, simulated loading, playback and video tests passed. Lint reported 0 errors and 12 warnings.
+
+The Samsung remained locked. The Medium Phone emulator crashed during boot. A read-only Pixel 10 Pro XL emulator booted with host graphics and cameras disabled. Used an isolated debug app, automatic playback on ready, the P1 fixtures and a nine-second window from first positive progress outside transitions. Each run used a fresh process with disk cache retained. Single runs, uncontrolled tiles and load, no phone speed claim.
+
+| Version | km | First trace ms | Render intervals | Position updates from Android | Bearing messages to Android | Marker outside viewport / checks |
+|---|---:|---:|---:|---:|---:|---:|
+| P3 | 5 | 2608 | 394 | 188 | 394 | 0 / 40 |
+| P4 | 5 | 1794 | 468 | 30 | 62 | 0 / 47 |
+| P5 | 5 | 1719 | 454 | 30 | 62 | 0 / 46 |
+| P5 | 300 | 3046 | 242 | 30 | 207 | 0 / 25 |
+
+A screenshot confirmed the marker and loaded terrain at 1.47 km near Pont-de-Nant. The five-kilometer P4 and P5 runs recorded 15 and 18 intervals with unchanged progress. Check the timing of periodic corrections. No full MP4 retest.

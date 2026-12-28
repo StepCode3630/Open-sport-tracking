@@ -19,4 +19,6 @@ Start in the [manifest](../app/src/main/AndroidManifest.xml) and the [Kotlin pac
 
 [WorkoutReplay](../app/src/main/java/org/ssmap/WorkoutReplay.kt) prepares playback data. [ReplayActivity](../app/src/main/java/org/ssmap/ReplayActivity.kt) connects Android controls to the [WebView renderer](../app/src/main/assets/replay/replay.js). Android controls playback time, pace, seeks and memory holds. The interactive renderer interpolates coordinates and edge progress from local timed samples between Android updates. It stops at the next hold or end of the route and freezes if synchronization stops.
 
+Interactive route serialization overlaps WebView startup. The player draws the local trace first, then replaces the background style on the same map. Where WebView storage permits, it reuses the public OpenFreeMap style for up to an hour before applying appearance settings. Tile requests use normal HTTP caching. The private payload stays in memory and bypasses that cache.
+
 For export, trace [VideoEditorRoute](../app/src/main/java/org/ssmap/VideoEditorRoute.kt), [privacy filtering](../app/src/main/java/org/ssmap/VideoPrivacy.kt) and [ReplayVideo](../app/src/main/java/org/ssmap/ReplayVideo.kt), which encodes frames with MediaCodec and writes MP4 with MediaMuxer. Read the [export notes](replay-video.md) and [handoff](../PROGRESS.md) before device tests.

@@ -178,7 +178,7 @@ In cinematic follow mode, the camera uses the terrain under the marker and tilts
 
 The interactive player simplifies distant sections of the line to keep long routes responsive. Zoom in to see more detail. The marker follows the original track, and the display adjustment leaves statistics and MP4 exports unchanged.
 
-The route stays on the device. An internet connection loads the basemap and terrain. The player bundles MapLibre GL JS 5.24.1 under its [upstream license](app/src/main/assets/replay/vendor/LICENSE.txt). [OpenFreeMap basemap](https://openfreemap.org/quick_start/) · [Mapterhorn terrain and data credits](https://mapterhorn.com/attribution/)
+The route stays on the device. Playback can start with just the trace while the basemap and terrain load over the internet. If loading fails, use **Réessayer** to reload the map without restarting playback. A cached map style does not guarantee offline terrain coverage. The player bundles MapLibre GL JS 5.24.1 under its [upstream license](app/src/main/assets/replay/vendor/LICENSE.txt). [OpenFreeMap basemap](https://openfreemap.org/quick_start/) · [Mapterhorn terrain and data credits](https://mapterhorn.com/attribution/)
 
 ### Add memories to a workout
 

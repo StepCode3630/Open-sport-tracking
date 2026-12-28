@@ -574,28 +574,35 @@ function styleTerrainMap(style) {
   }
 }
 
-async function loadReplayMap() {
-  const routeResponse = await fetch('route.json');
-  if (!routeResponse.ok) throw new Error('Route unavailable');
-  routeData = await routeResponse.json();
-  const lines = exporting ? (routeData.geometry ?? routeData).coordinates : replayLines(routeData.samples);
-  current ??= lines[0][0];
-
-  let online = true;
-  let style;
-  try {
-    const response = await fetch('https://tiles.openfreemap.org/styles/liberty', { signal: AbortSignal.timeout(10000) });
-    if (!response.ok) throw new Error('Basemap unavailable');
-    style = await response.json();
-  } catch {
-    online = false;
-    style = {
-      version: 8, sources: {},
-      layers: [{ id: 'background', type: 'background', paint: { 'background-color': dark ? '#242f40' : '#e5e5e5' } }],
-    };
+async function basemapStyle(refresh) {
+  const url = 'https://tiles.openfreemap.org/styles/liberty';
+  let cache;
+  if (!exporting) {
+    try {
+      cache = await window.caches?.open('replay-style');
+      const saved = !refresh && await cache?.match(url);
+      if (saved && Date.now() < Number(saved.headers.get('expires-at'))) return await saved.json();
+    } catch {
+      // Storage can be disabled in the WebView.
+    }
   }
+  const response = await fetch(url, { signal: AbortSignal.timeout(10000), cache: refresh ? 'reload' : 'default' });
+  if (!response.ok) throw new Error('Basemap unavailable');
+  const style = await response.json();
+  if (style.version !== 8 || !style.sources || !Array.isArray(style.layers)) throw new Error('Invalid style');
+  const policy = response.headers.get('cache-control') ?? '';
+  const seconds = Math.min(3600, Number(policy.match(/max-age=(\d+)/i)?.[1] ?? 3600));
+  if (cache && seconds && !/no-store|no-cache/i.test(policy)) {
+    // Reuse only the unmodified public style, never the route or theme-specific layers.
+    const saved = new Response(JSON.stringify(style), { headers: { 'expires-at': String(Date.now() + seconds * 1000) } });
+    cache.put(url, saved).catch(() => {});
+  }
+  return style;
+}
 
-  if (online) {
+async function terrainStyle(refresh = false) {
+  try {
+    const style = await basemapStyle(refresh);
     styleTerrainMap(style);
     const elevation = {
       type: 'raster-dem', url: 'https://tiles.mapterhorn.com/tilejson.json',
@@ -612,12 +619,31 @@ async function loadReplayMap() {
         'hillshade-highlight-color': dark ? '#576777' : '#fff8e5',
       },
     });
+    return style;
+  } catch {
+    return null;
   }
-  pitch = online ? 62 : 0;
+}
+
+async function loadReplayMap() {
+  const terrain = terrainStyle();
+  const routeResponse = await fetch('route.json', { cache: 'no-store' });
+  if (!routeResponse.ok) throw new Error('Route unavailable');
+  routeData = await routeResponse.json();
+  const lines = exporting ? (routeData.geometry ?? routeData).coordinates : replayLines(routeData.samples);
+  current ??= lines[0][0];
+
+  // The MP4 renderer must never capture the temporary flat map.
+  const initial = exporting ? await terrain : null;
+  pitch = initial ? 62 : 0;
+  const style = initial ?? {
+    version: 8, sources: {},
+    layers: [{ id: 'background', type: 'background', paint: { 'background-color': dark ? '#242f40' : '#e5e5e5' } }],
+  };
   map = new maplibregl.Map({
     container: 'map', style, attributionControl: { compact: true }, center: current, zoom: window.replayMotionEnabled ? 12.5 : 14.5,
     reduceMotion: window.replayMotionEnabled ? undefined : true,
-    pitch: window.replayMotionEnabled ? 0 : (online ? 62 : 0),
+    pitch: window.replayMotionEnabled ? 0 : pitch,
     bearing: -20,
   });
   // Keep the route below map attribution and above the terrain.
@@ -625,9 +651,7 @@ async function loadReplayMap() {
     map.getCanvas().after(trace);
     map.on('rotate', reportBearing);
     map.on('sourcedata', event => {
-      if (event.sourceId !== terrainSource || !ready || !following || overview || transitioning) return;
-      if (window.replayMotionEnabled) startFollowing();
-      else map.jumpTo(followCamera(current, map.getBearing(), map.getZoom()));
+      if (event.sourceId === terrainSource) refreshTerrainCamera();
     });
     reportBearing();
   }
@@ -662,12 +686,35 @@ async function loadReplayMap() {
       const camera = map.cameraForBounds(routeBounds, { padding: 30, maxZoom: 16 });
       if (camera) map.jumpTo({ ...camera, pitch: 0 });
     }
-    if (online) {
-      if (retry.hidden) statusLabel.hidden = true;
-    } else {
-      showFailure('Carte hors ligne. Tracé seul.');
-    }
+    if (!exporting) {
+      map.once('render', () => upgradeMap(terrain));
+      retry.onclick = () => upgradeMap(terrainStyle(true));
+    } else if (!initial) showFailure('Carte hors ligne. Tracé seul.');
+    else if (retry.hidden) statusLabel.hidden = true;
   });
+}
+
+function refreshTerrainCamera() {
+  if (!ready || !following || overview || transitioning) return;
+  if (window.replayMotionEnabled) startFollowing();
+  else map.jumpTo(followCamera(current, map.getBearing(), map.getZoom()));
+}
+
+async function upgradeMap(terrain) {
+  retry.hidden = true;
+  statusLabel.querySelector('span').textContent = 'Chargement du relief…';
+  const style = await terrain;
+  if (!style) return showFailure('Carte hors ligne. Tracé seul.');
+  try {
+    map.once('style.load', () => {
+      pitch = 62;
+      if (retry.hidden) statusLabel.hidden = true;
+      refreshTerrainCamera();
+    });
+    map.setStyle(style, { diff: false });
+  } catch {
+    showFailure('Fond de carte indisponible.');
+  }
 }
 
 loadReplayMap().catch(() => {

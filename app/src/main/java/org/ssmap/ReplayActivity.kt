@@ -140,7 +140,7 @@ class ReplayActivity : ComponentActivity() {
                     VideoRender(this@ReplayActivity, workout, timeline, photos)
                 }
                 val ready = CompletableDeferred<Unit>()
-                val view = createReplayView(render.route, render) { event ->
+                val view = createReplayView(lazyOf(render.route), render) { event ->
                     if (event == "ready") ready.complete(Unit)
                 }
                 view.keepScreenOn = true
@@ -234,7 +234,7 @@ class ReplayActivity : ComponentActivity() {
                         if (workout == null || replay.track.segments.isEmpty()) {
                             ReplayLoad.Unavailable
                         } else {
-                            ReplayLoad.Ready(workout, points, replay, replay.interactiveRoute())
+                            ReplayLoad.Ready(workout, points, replay)
                         }
                     }
                 } catch (error: CancellationException) {
@@ -410,6 +410,8 @@ class ReplayActivity : ComponentActivity() {
             val panelLimit = maxHeight * 0.45f
             val compactShare = maxWidth < 360.dp || LocalDensity.current.fontScale > 1.2f
             if (!direct) key(reload) {
+                // Prepare the payload while the WebView starts. Retries share the same bytes.
+                LaunchedEffect(loaded) { withContext(Dispatchers.Default) { loaded.route.value } }
                 AndroidView(
                     factory = {
                         createReplayView(loaded.route) { event ->
@@ -535,7 +537,7 @@ class ReplayActivity : ComponentActivity() {
     } ?: stringResource(R.string.no_speed)
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun createReplayView(route: ByteArray, render: VideoRender? = null, onEvent: (String) -> Unit) = WebView(this).apply {
+    private fun createReplayView(route: Lazy<ByteArray>, render: VideoRender? = null, onEvent: (String) -> Unit) = WebView(this).apply {
         settings.javaScriptEnabled = true
         settings.allowFileAccess = false
         settings.allowContentAccess = false
@@ -548,7 +550,7 @@ class ReplayActivity : ComponentActivity() {
                     if (!request.isForMainFrame && url.host in MAP_HOSTS) return null
                     if (url.host == "appassets.androidplatform.net") {
                         val path = url.path?.removePrefix("/replay/")
-                        if (path == "route.json") return WebResourceResponse("application/json", "UTF-8", route.inputStream())
+                        if (path == "route.json") return WebResourceResponse("application/json", "UTF-8", route.value.inputStream())
                         if (render != null && path != null) {
                             val bytes = when {
                                 path == "logo.png" -> render.logo
@@ -614,5 +616,7 @@ class ReplayActivity : ComponentActivity() {
 private sealed interface ReplayLoad {
     data object Loading : ReplayLoad
     data object Unavailable : ReplayLoad
-    data class Ready(val workout: Workout, val points: List<TrackPoint>, val replay: WorkoutReplay, val route: ByteArray) : ReplayLoad
+    class Ready(val workout: Workout, val points: List<TrackPoint>, val replay: WorkoutReplay) : ReplayLoad {
+        val route = lazy { replay.interactiveRoute() }
+    }
 }

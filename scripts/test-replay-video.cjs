@@ -299,7 +299,70 @@ async function frame(data = {}, ahead = point, section = 1, size = [720, 1280]) 
   return [camera.bearing, camera.zoom];
 }
 
+async function checkLoading() {
+  let cached, initial, installed, resolveStyle;
+  const requests = [];
+  const handlers = {};
+  const cache = {
+    match: async () => cached?.clone(),
+    async put(url, response) {
+      assert.equal(url, 'https://tiles.openfreemap.org/styles/liberty');
+      cached = response;
+    },
+  };
+  const status = { hidden: false, querySelector: () => ({}) };
+  const retry = { hidden: true };
+  const test = vm.createContext({
+    ...context, AbortSignal, Response,
+    window: { location, addEventListener() {}, caches: { open: async () => cache } },
+    document: { ...document, getElementById: id => id === 'status' ? status : id === 'retry' ? retry : document.getElementById(id) },
+    maplibregl: {
+      LngLatBounds: class { extend() {} },
+      Map: class {
+        constructor({ style }) {
+          initial = style;
+          return {
+            ...context.testMap, on() {}, once(name, fn) { handlers[name] = fn; },
+            getCanvas: () => ({ after() {}, addEventListener() {} }),
+            setStyle(style) { installed = style; handlers['style.load'](); },
+          };
+        }
+      },
+    },
+  });
+  test.fetch = async (url, options) => {
+    if (url === 'route.json') {
+      assert.equal(options.cache, 'no-store');
+      return Response.json({ samples: [[point, 0, 1, 0], [east, 1000, 1, 1]] });
+    }
+    requests.push(options.cache);
+    return new Promise(resolve => { resolveStyle = resolve; });
+  };
+  vm.runInContext(script, test);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(initial.terrain, undefined);
+  handlers['style.load']();
+  assert.equal(vm.runInContext('ready', test), true);
+  const loading = handlers.render();
+  resolveStyle(new Response('', { status: 503 }));
+  await loading;
+  assert.equal(retry.hidden, false);
+  test.window.setReplayCamera('FREE');
+  test.window.syncReplay(500, 1, 0, false);
+  const retrying = retry.onclick();
+  await new Promise(resolve => setImmediate(resolve));
+  resolveStyle(Response.json({ version: 8, sources: {}, layers: [] }));
+  await retrying;
+  assert.equal(installed.terrain.source, 'replay-terrain');
+  assert.equal(status.hidden, true);
+  assert.equal(vm.runInContext('!following && progress === 0.5', test), true);
+  const raw = await test.basemapStyle(false);
+  assert.equal(raw.terrain, undefined);
+  assert.deepEqual(requests, ['default', 'reload']);
+}
+
 async function check() {
+  await checkLoading();
   // A cold map can render an empty tile set before the basemap and DEM sources arrive.
   sourcesReady = false;
   images = [];

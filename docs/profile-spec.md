@@ -6,12 +6,20 @@ This is the agreed product scope for the Android Profile redesign. See the [Prof
 
 Keep Carte, Enregistrer and Profil in the main navigation. The Profile header collapses on scroll. A gear at the top opens app-wide settings, including access to appearance. Prefer recognizable action icons with French accessibility labels. Keep the app usable without entering any personal information.
 
-- Place the sparkle button immediately left of the settings gear. It opens Assistant IA with an animated gradient. Without a connection, replace the composer with a notice and a settings link. The chat gear opens the same settings. This UI-only version describes API providers and personal servers without accepting credentials or sending data. Back returns to chat, then Profile.
+- Place the sparkle button immediately left of the settings gear. It opens Assistant IA with an animated gradient. Without a connection, replace the composer with a notice and a settings link. The chat gear opens the same settings. Back returns to chat, then Profile.
 - Show first name, last name, nickname and biography with the photo on the right. All fields are optional. Use a generic picture when none is set.
 - Also allow date of birth (derive age), height, current weight and favorite sport. Keep only the current weight. Store everything locally. Allow future migration without requiring an account, server or sync now.
 - Tapping the photo opens a large viewer with two bottom actions, save to the phone gallery and edit. Support replacement, cropping, zoom, rotation and removal.
 - Start with Statistiques, Sorties, Itinéraires and Plus. Users choose and reorder three visible sections. Plus stays fourth and lists the other available sections. Favoris, Records and Objectifs start under Plus and can occupy any of the same three positions. Show only available destinations. Do not expose placeholder tabs for future galleries.
 - Show icons on all tabs and the text label only on the selected tab. Allow horizontal swipes and restore the last visited section. Preserve access to finished workouts after recording and import, including when Sorties is under Plus.
+
+## Assistant IA
+
+The assistant is optional. Support an HTTPS provider with a user key or a personal server with an optional key, both using OpenAI-compatible Chat Completions. Allow HTTP only on localhost and 127.0.0.1 in personal mode. Show the destination and model. Testing sends a short prompt without user context. Never switch endpoints automatically.
+
+Before saving, explain what each question sends. Include up to four prior exchanges (up to 2,000 characters per answer), identity, biography (first 1,000 characters), birth date, current measurements, favorite sport, week/month/year/all-time totals by sport and combined, up to 30 latest dated activities with names (first 120 characters), distances, active times and ascent, and up to 30 goals closest to this month with actual progress. Use the dashboard and goal calculations. Exclude GPS tracks, photos and descriptions. Free text can itself contain personal information.
+
+Encrypt the connection and conversation locally. Allow clearing history and disconnecting. Confirm before replacing settings or disconnecting when this will delete history. Keep a failed question available for retry.
 
 ## Sorties, Itinéraires and Favoris
 

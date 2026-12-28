@@ -63,6 +63,12 @@ Enable **Pause automatique** for the selected sport before departure to exclude 
 
 Tap the padlock in the recording header to block touches on the map, recording controls and tabs. Hold **Maintiens pour déverrouiller** to restore touch input. Recording transitions use Android’s haptic feedback setting.
 
+### Ask the assistant
+
+In **Profil**, tap the sparkles next to the gear, then **Paramètres IA**. Select OpenAI, Gemini or Groq, or enter another compatible base URL. Enter the exact model ID and your API key. For Ollama on the phone, choose **Serveur personnel** and use `http://localhost:11434/v1` with an installed model. For a separate machine use an HTTPS endpoint trusted by Android and allow local network access when prompted.
+
+**Tester la connexion** makes a short model request that may consume credit. Tap **Enregistrer**, then ask a question such as “Où en suis-je dans mes objectifs du mois ?”. Each question shares personal profile data, workout names, statistics, goals and recent conversation with the selected server. Review [the data sent](docs/profile-spec.md#assistant-ia). **Effacer la conversation** deletes the local conversation. **Supprimer la connexion** also removes the saved settings and key.
+
 ### Customize Profile
 
 In **Profil**, swipe horizontally or tap a section icon. The default bar shows **Statistiques**, **Sorties**, **Itinéraires** and **Plus**. Existing custom arrangements keep their order. Scroll up to collapse the header and down to bring the gear back. Open the gear for **Paramètres**. Under **Thème de l’application**, choose **Système**, **Clair** or **Sombre**.

@@ -26,6 +26,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -130,7 +132,11 @@ internal fun ProfileScreen(
     } else {
         val routes by itineraries.collectAsStateWithLifecycle(initialValue = null)
         val maps = remember { LibraryMaps() }
-        ProfileNavigation(preferences) { section, navigate ->
+        ProfileNavigation(preferences, { identity ->
+            val today = java.time.LocalDate.now()
+            val stats = statistics.filterNotNull().first().getOrThrow().calculate(StatisticsPeriod.AllTime, today = today)
+            assistantContext(identity, stats, monthlyGoals.progress(), today)
+        }) { section, navigate ->
             libraries.SaveableStateProvider(section.name) {
                 fun openWorkout(id: Long) {
                     openedId = id

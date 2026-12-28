@@ -18,7 +18,6 @@ import androidx.core.content.edit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.ssmap.design.screens.profile.AssistantScreen
 import org.ssmap.design.screens.profile.ProfilePages
 import org.ssmap.design.screens.profile.ProfileSettings
 
@@ -51,6 +50,7 @@ internal enum class ProfileSection(
 @Composable
 internal fun ProfileNavigation(
     preferences: SharedPreferences,
+    assistantContext: suspend (ProfileIdentity) -> String,
     content: @Composable (ProfileSection, (ProfileSection) -> Unit) -> Unit,
 ) {
     var pinned by remember { mutableStateOf(ProfileSection.pinned(preferences.getString("pinned", null))) }
@@ -85,7 +85,7 @@ internal fun ProfileNavigation(
 
     var assistant by rememberSaveable { mutableStateOf(false) }
     if (assistant) {
-        AssistantScreen { assistant = false }
+        AssistantRoute(preferences, { assistantContext(identity) }) { assistant = false }
         return
     }
 

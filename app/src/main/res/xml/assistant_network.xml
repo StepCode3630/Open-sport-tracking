@@ -1,6 +1,4 @@
 <network-security-config>
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">localhost</domain>
-        <domain includeSubdomains="false">127.0.0.1</domain>
-    </domain-config>
+    <!-- Android cannot match private subnets here. AssistantConnection checks the literal IP. -->
+    <base-config cleartextTrafficPermitted="true" />
 </network-security-config>

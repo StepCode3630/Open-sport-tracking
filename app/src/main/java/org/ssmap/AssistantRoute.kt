@@ -62,8 +62,8 @@ internal fun AssistantRoute(
         if (granted) pending?.invoke() else notice = R.string.ai_permission
         pending = null
     }
-    fun request(connection: AssistantConnection, action: suspend () -> Unit) {
-        val endpoint = connection.endpoint()
+    fun request(connection: AssistantConnection, discovery: Boolean = false, action: suspend () -> Unit) {
+        val endpoint = if (discovery) connection.tagsUrl() else connection.endpoint()
         if (endpoint == null) {
             notice = R.string.ai_invalid
         } else if (connection.local && endpoint.host !in setOf("localhost", "127.0.0.1") &&
@@ -79,6 +79,13 @@ internal fun AssistantRoute(
         onSettings = {
             settings = it
             if (notice != R.string.ai_storage) notice = 0
+        },
+        discover = { connection, show ->
+            request(connection, discovery = true) {
+                val models = withContext(Dispatchers.IO) { connection.models() }
+                show(models)
+                if (models.isEmpty()) notice = R.string.ai_empty
+            }
         },
         test = { connection ->
             request(connection) {

@@ -129,7 +129,7 @@ internal fun itineraryUrl(profile: ItineraryProfile, departure: Point, arrival: 
 private const val MAX_RESPONSE_BYTES = 1024L * 1024
 
 internal object OnlineItineraries {
-    private val client = OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS)
+    private val client = OkHttpClient.Builder().connectionSpecs(listOf(okhttp3.ConnectionSpec.MODERN_TLS)).callTimeout(15, TimeUnit.SECONDS)
         .retryOnConnectionFailure(false).build()
     private val requests = Mutex()
     private var nextRequestAt = 0L

@@ -36,7 +36,7 @@ internal data class MapPlace(
     val point: Point get() = Point.fromLngLat(longitude, latitude)
 }
 
-private val searchClient = OkHttpClient.Builder().callTimeout(12, TimeUnit.SECONDS).build()
+private val searchClient = OkHttpClient.Builder().connectionSpecs(listOf(okhttp3.ConnectionSpec.MODERN_TLS)).callTimeout(12, TimeUnit.SECONDS).build()
 
 internal fun placeSearchTerm(query: String): String? = query.trim().takeIf { it.length >= 3 }
 

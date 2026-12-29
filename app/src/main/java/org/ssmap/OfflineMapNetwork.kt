@@ -17,7 +17,7 @@ internal object OfflineMapNetwork {
 
     fun configure() {
         HttpRequestUtil.setOkHttpClient(
-            OkHttpClient.Builder()
+            OkHttpClient.Builder().connectionSpecs(listOf(okhttp3.ConnectionSpec.MODERN_TLS))
                 .dispatcher(Dispatcher().apply {
                     maxRequests = 4
                     maxRequestsPerHost = 4

@@ -15,7 +15,7 @@ Keep Carte, Enregistrer and Profil in the main navigation. The Profile header co
 
 ## Assistant IA
 
-The assistant is optional. Support an HTTPS provider with a user key or a personal server with an optional key, both using OpenAI-compatible Chat Completions. Allow HTTP only on localhost and 127.0.0.1 in personal mode. Show the destination and model. Testing sends a short prompt without user context. Never switch endpoints automatically.
+The assistant is optional. Support an HTTPS provider with a user key or a personal server with an optional key, both using OpenAI-compatible Chat Completions. In personal mode allow HTTP for localhost, 127.0.0.1 and literal RFC 1918 IPv4 addresses. Require acknowledgement of the cleartext warning before discovery, testing or saving a LAN HTTP connection. Persist consent through the saved connection. Discover Ollama models automatically without credentials at /api/tags. Support manual refresh with the optional key, manual model entry and pasted tags URLs. Show the destination and model. Testing sends a short prompt without user context. Never switch endpoints automatically.
 
 Before saving, explain what each question sends. Include up to four prior exchanges (up to 2,000 characters per answer), identity, biography (first 1,000 characters), birth date, current measurements, favorite sport, week/month/year/all-time totals by sport and combined, up to 30 latest dated activities with names (first 120 characters), distances, active times and ascent, and up to 30 goals closest to this month with actual progress. Use the dashboard and goal calculations. Exclude GPS tracks, photos and descriptions. Free text can itself contain personal information.
 

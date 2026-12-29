@@ -339,7 +339,7 @@
     <string name="ai_modes">Modes de connexion</string>
     <string name="ai_provider">Fournisseur d’API</string>
     <string name="ai_local">Serveur personnel</string>
-    <string name="ai_local_info">Ollama sur ce téléphone utilise http://localhost:11434/v1. Sur un autre appareil, indique une adresse HTTPS compatible OpenAI.</string>
+    <string name="ai_local_info">Ollama sur ce téléphone utilise http://localhost:11434/v1. Sur le réseau local, indique l’adresse du serveur Ollama.</string>
     <string name="ai_url">URL de base compatible OpenAI</string>
     <string name="ai_model">Identifiant du modèle</string>
     <string name="ai_optional">Clé API (facultative)</string>
@@ -351,7 +351,7 @@
     <string name="ai_privacy">Chaque question transmet au serveur choisi les 4 derniers échanges, ton profil (identité, bio, naissance, taille, poids et sport favori), tes statistiques, les 30 dernières sorties datées avec leurs noms et les 30 objectifs les plus proches. Les traces GPS et photos sont exclues. Le test envoie uniquement une demande de réponse « OK » au modèle.</string>
     <string name="ai_test">Tester la connexion</string>
     <string name="ai_success">Le modèle a répondu.</string>
-    <string name="ai_invalid">Vérifie le modèle, la clé et l’adresse HTTPS. HTTP est réservé à localhost et 127.0.0.1 en mode personnel.</string>
+    <string name="ai_invalid">Vérifie le modèle, la clé et l’adresse. HTTP est réservé au téléphone et aux adresses IPv4 privées en mode personnel.</string>
     <string name="ai_auth">Accès refusé. Vérifie la clé et les droits du modèle.</string>
     <string name="ai_model_error">Vérifie l’adresse, le modèle et la taille de la conversation.</string>
     <string name="ai_rate">Limite de requêtes ou de crédit atteinte.</string>
@@ -361,4 +361,8 @@
     <string name="ai_storage">Impossible de lire ou d’enregistrer les données locales.</string>
     <string name="ai_message">Ton message</string>
     <string name="ai_send">Envoyer</string>
+    <string name="ai_http">HTTP sans chiffrement. Sur ce réseau, tes messages, ton profil et ta clé éventuelle peuvent être lus ou modifiés. Utilise uniquement un réseau de confiance.</string>
+    <string name="ai_accept">J’accepte cette connexion HTTP</string>
+    <string name="ai_refresh">Actualiser les modèles Ollama</string>
+    <string name="ai_empty">Aucun modèle détecté. Tu peux saisir son identifiant.</string>
 </resources>

@@ -36,16 +36,18 @@ import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.ScreenPreview
 import org.ssmap.design.theme.Spacing
 
+private typealias DiscoverModels = (AssistantConnection, (List<String>) -> Unit) -> Unit
+
 @Composable
 internal fun AssistantScreen(
     session: AssistantSession?, settings: Boolean, busy: Boolean, notice: Int, question: String,
-    onQuestion: (String) -> Unit, onSettings: (Boolean) -> Unit, test: (AssistantConnection) -> Unit,
+    onQuestion: (String) -> Unit, onSettings: (Boolean) -> Unit, discover: DiscoverModels, test: (AssistantConnection) -> Unit,
     configure: (AssistantConnection?) -> Unit, clear: () -> Unit, send: () -> Unit, close: () -> Unit,
 ) {
     val back = { if (settings) onSettings(false) else close() }
     BackHandler(onBack = back)
     if (settings) {
-        AssistantSettings(session, busy, notice, test, configure, clear, back)
+        AssistantSettings(session, busy, notice, discover, test, configure, clear, back)
         return
     }
 
@@ -120,11 +122,22 @@ internal fun AssistantScreen(
 
 @Composable
 private fun AssistantSettings(
-    session: AssistantSession?, busy: Boolean, notice: Int, test: (AssistantConnection) -> Unit,
+    session: AssistantSession?, busy: Boolean, notice: Int, discover: DiscoverModels, test: (AssistantConnection) -> Unit,
     configure: (AssistantConnection?) -> Unit, clear: () -> Unit, back: () -> Unit,
 ) {
     var draft by remember(session?.connection) { mutableStateOf(session?.connection ?: AssistantConnection()) }
-    var tested by remember { mutableStateOf<AssistantConnection?>(null) }
+    val tags = draft.tagsUrl()
+    val insecure = tags != null && !tags.isHttps && tags.host !in setOf("localhost", "127.0.0.1")
+    var accepted by remember(draft.url, draft.local) { mutableStateOf(false) }
+    val allowed = !insecure || accepted
+    var models by remember(tags) { mutableStateOf(emptyList<String>()) }
+    LaunchedEffect(tags, allowed) {
+        if (tags != null && allowed) {
+            kotlinx.coroutines.delay(800)
+            if (!busy) discover(draft.copy(token = "")) { models = it }
+        }
+    }
+    var tested by remember(draft.url) { mutableStateOf<AssistantConnection?>(null) }
     var deletion by remember { mutableStateOf<Int?>(null) }
     deletion?.let { action ->
         AlertDialog(onDismissRequest = { deletion = null },
@@ -166,6 +179,28 @@ private fun AssistantSettings(
         }
         OutlinedTextField(draft.url, { draft = draft.copy(url = it.trim(), token = "") },
             Modifier.fillMaxWidth(), enabled = !busy, singleLine = true, label = { Text(stringResource(R.string.ai_url)) })
+        if (insecure) {
+            Text(stringResource(R.string.ai_http), color = MaterialTheme.colorScheme.error)
+            Row(Modifier.fillMaxWidth().selectable(accepted, enabled = !busy, role = Role.Checkbox) {
+                accepted = !accepted
+            }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.panel)) {
+                Checkbox(checked = accepted, onCheckedChange = null)
+                Text(stringResource(R.string.ai_accept))
+            }
+        }
+        if (draft.local && allowed) {
+            TextButton({ discover(draft) { models = it } }, enabled = !busy && tags != null) {
+                Text(stringResource(R.string.ai_refresh))
+            }
+            if (models.isNotEmpty()) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.panel)) {
+                    models.forEach { name ->
+                        FilterChip(draft.model == name, { draft = draft.copy(model = name) }, { Text(name) }, enabled = !busy)
+                    }
+                }
+            }
+        }
         OutlinedTextField(draft.model, { draft = draft.copy(model = it.trim()) },
             Modifier.fillMaxWidth(), enabled = !busy, singleLine = true, label = { Text(stringResource(R.string.ai_model)) })
         OutlinedTextField(draft.token, { draft = draft.copy(token = it.trim()) },
@@ -173,13 +208,13 @@ private fun AssistantSettings(
             label = { Text(stringResource(if (draft.local) R.string.ai_optional else R.string.ai_key)) })
         Text(stringResource(R.string.ai_privacy), style = MaterialTheme.typography.bodySmall)
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (notice != 0 && (notice != R.string.ai_success || tested == draft)) Text(stringResource(notice))
-        OutlinedButton({ tested = draft; test(draft) }, Modifier.fillMaxWidth(), enabled = !busy) { Text(stringResource(R.string.ai_test)) }
+        if (notice != 0 && allowed && (notice != R.string.ai_success || tested == draft)) Text(stringResource(notice))
+        OutlinedButton({ tested = draft; test(draft) }, Modifier.fillMaxWidth(), enabled = !busy && allowed) { Text(stringResource(R.string.ai_test)) }
         Button({
             if (!session?.history.isNullOrEmpty() && session?.connection != draft && draft.endpoint() != null)
                 deletion = R.string.ai_save
             else configure(draft)
-        }, Modifier.fillMaxWidth(), enabled = !busy) { Text(stringResource(R.string.ai_save)) }
+        }, Modifier.fillMaxWidth(), enabled = !busy && allowed) { Text(stringResource(R.string.ai_save)) }
         if (!session?.history.isNullOrEmpty()) {
             TextButton({ deletion = R.string.ai_clear }, enabled = !busy) { Text(stringResource(R.string.ai_clear)) }
         }
@@ -192,9 +227,9 @@ private fun AssistantSettings(
 @ScreenPreview
 @Composable
 private fun AssistantPreview() = DesignPreview {
-    AssistantScreen(null, false, false, 0, "", {}, {}, {}, {}, {}, {}, {})
+    AssistantScreen(null, false, false, 0, "", {}, {}, { _, _ -> }, {}, {}, {}, {}, {})
 }
 
 @ScreenPreview
 @Composable
-private fun AssistantSettingsPreview() = DesignPreview { AssistantSettings(null, false, 0, {}, {}, {}, {}) }
+private fun AssistantSettingsPreview() = DesignPreview { AssistantSettings(null, false, 0, { _, _ -> }, {}, {}, {}, {}) }

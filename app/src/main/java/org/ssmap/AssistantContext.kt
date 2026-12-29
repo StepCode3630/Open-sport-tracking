@@ -14,17 +14,23 @@ internal fun assistantContext(
         .put("prénom", profile.firstName).put("nom", profile.lastName).put("pseudo", profile.nickname)
         .put("bio", profile.biography.take(1000)).put("naissance", profile.birthDate?.toString())
         .put("taille_cm", profile.heightCm).put("poids_kg", profile.weightKg)
-        .put("sport_favori", profile.favoriteSport?.name))
+        .put("sport_favori", profile.favoriteSport?.name ?: "non renseigné"))
     appendLine("Totaux : période, sport, sorties, mètres, temps actif en ms, D+ en m. null = inconnu.")
-    for (period in listOf(StatisticsPeriod.ThisWeek, StatisticsPeriod.ThisMonth, StatisticsPeriod.ThisYear, StatisticsPeriod.AllTime)) {
+    val periods = mapOf(
+        StatisticsPeriod.ThisWeek to "Cette semaine",
+        StatisticsPeriod.ThisMonth to "Ce mois",
+        StatisticsPeriod.ThisYear to "Cette année",
+        StatisticsPeriod.AllTime to "Historique complet",
+    )
+    for ((period, label) in periods) {
         val dates = period.dates(today)
         val rows = stats.activities.filter { it.departure.toLocalDate() in dates }
         for ((sport, group) in rows.groupBy { it.workout.sport } + mapOf(null to rows)) {
             val totals = group.fold(ActivityTotals()) { sum, row -> sum.add(row.workout, row.track) }
             val extra = if (period == StatisticsPeriod.AllTime) stats.undated
                 .filter { sport == null || it.sport == sport }.sumOf { it.distanceMeters } else 0.0
-            val start = if (period == StatisticsPeriod.AllTime) "origine" else dates.start.toString()
-            appendLine("$start à ce jour,${sport ?: "tous"},${totals.count},${totals.distanceMeters + extra},${totals.activeMillis},${totals.gainMeters}")
+            val start = if (period == StatisticsPeriod.AllTime) "depuis le début" else "du ${dates.start}"
+            appendLine("$label $start au $today,${sport ?: "tous"},${totals.count},${totals.distanceMeters + extra},${totals.activeMillis},${totals.gainMeters}")
         }
     }
     appendLine("Détails des 30 dernières sorties datées au maximum : date, sport, mètres, ms actives, D+ en m, nom.")

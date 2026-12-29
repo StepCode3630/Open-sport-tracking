@@ -144,7 +144,7 @@ In **Profil → Sorties**, open a finished workout, tap **⋮ → Exporter en GP
 
 In **Profil → Paramètres → Archive locale**, use **Exporter une archive** and choose a private location. The unencrypted `.ost` file contains finished workouts (including GPX imports), GPS samples, track breaks, saved itineraries, names, descriptions and favorites. It excludes open workouts, memories, videos, personal settings, offline maps, goals and retained records.
 
-**Restaurer une archive** checks the format, checksum, geometry and recording data before adding items in one transaction. Identical entries are skipped. Edited versions remain separate. A failed restore leaves existing data unchanged. The app needs temporary private space for one file, up to 512 MiB. Version 1 accepts up to 100,000 entries per library, 300,000 points per track and 8 MiB per route geometry.
+**Restaurer une archive** checks the format, checksum, geometry and recording data and shows additions and skipped duplicates separately for workouts and routes. Confirm to add items in one transaction or cancel without changes. Identical entries are skipped. Edited versions remain separate. A failed restore leaves existing data unchanged. The app needs temporary private space for one file, up to 512 MiB. Version 1 accepts up to 100,000 entries per library, 300,000 points per track and 8 MiB per route geometry.
 
 ### Import a GPX workout
 

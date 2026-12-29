@@ -40,7 +40,19 @@ class LibraryArchiveTest {
         val gpx = route.copy(profile = ItineraryProfile.GPX,
             geometry = """{"type":"MultiLineString","coordinates":[[[7,46],[7,47]],[[8,47],[9,47]]]}""")
         val bytes = encode(imported, gpx)
-        runBlocking { readArchive(bytes.inputStream(), { assertEquals(imported, it) }, { assertEquals(gpx, it) }) }
+        runBlocking { readArchive(bytes.inputStream(), { assertEquals(imported, it); true }, { assertEquals(gpx, it); true }) }
+    }
+
+    @Test
+    fun previewCountsExistingAndRepeatedEntriesWithoutAddingThem() = runBlocking {
+        val bytes = ByteArrayOutputStream()
+        writeArchive(bytes, listOf(1L, 2L, 3L), listOf(1L, 2L, 3L),
+            { if (it == 1L) entry else entry.copy(workout = workout.copy(name = "New")) },
+            { if (it == 1L) route else route.copy(name = "New") })
+        val plan = readArchive(bytes.toByteArray().inputStream(), { it != entry }, { it != route })
+        assertEquals(listOf(false, true, false), plan.workouts)
+        assertEquals(listOf(false, true, false), plan.routes)
+        assertEquals(2, plan.total)
     }
 
     @Test

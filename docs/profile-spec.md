@@ -6,7 +6,7 @@ The AI assistant is deferred from the current Profile scope. See the [Profile ta
 
 ## Identity and navigation
 
-Profile settings offers local export and additive restore of finished workouts, ordered GPS points and saved routes, including library metadata. Explain the unencrypted file, exclusions and exact duplicate handling before selection. Validate before changing data and roll back the entire merge on failure. See [archive usage](../README.md#local-library-archive).
+Profile settings offers local export and additive restore of finished workouts, ordered GPS points and saved routes, including library metadata. Explain the unencrypted file, exclusions and exact duplicate handling before selection. Show counts of additions and skipped duplicates per library after validation. Require confirmation before writing, skip the action when nothing is new and roll back the entire merge on failure. See [archive usage](../README.md#local-library-archive).
 
 Keep Carte, Enregistrer and Profil in the main navigation. The Profile header collapses on scroll. A gear at the top opens app-wide settings, including access to appearance. Prefer recognizable action icons with French accessibility labels. Keep the app usable without entering any personal information.
 

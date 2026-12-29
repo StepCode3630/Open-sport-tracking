@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.ssmap.design.screens.profile.ArchiveConfirmation
 import org.ssmap.design.screens.profile.ArchiveSettings
 import org.ssmap.design.screens.profile.ImportProgressDialog
 import org.ssmap.design.screens.profile.WorkoutAction
@@ -261,6 +263,14 @@ internal fun ArchiveActions() {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
 
+    var pending by remember { mutableStateOf<Pair<ArchivePlan, CompletableDeferred<Boolean>>?>(null) }
+    pending?.let { (plan, decision) ->
+        ArchiveConfirmation(plan) { confirmed ->
+            pending = null
+            decision.complete(confirmed)
+        }
+    }
+
     fun transfer(uri: Uri?, restore: Boolean) {
         if (uri == null || busy) return
         busy = true
@@ -272,7 +282,11 @@ internal fun ArchiveActions() {
                     try {
                         if (restore) {
                             checkNotNull(app.contentResolver.openInputStream(uri)).use { it.copyArchiveTo(file) }
-                            app.getString(R.string.archive_restored, app.restoreArchive(file))
+                            val plan = app.previewArchive(file)
+                            val decision = CompletableDeferred<Boolean>()
+                            withContext(Dispatchers.Main) { pending = plan to decision }
+                            if (decision.await()) app.getString(R.string.archive_restored, app.restoreArchive(file, plan))
+                            else null
                         } else {
                             app.database.exportArchive(file)
                             checkNotNull(app.contentResolver.openOutputStream(uri, "wt")).use { output ->

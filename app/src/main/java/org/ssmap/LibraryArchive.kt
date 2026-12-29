@@ -6,6 +6,9 @@ import java.io.DataOutputStream
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
+import java.security.DigestInputStream
+import java.security.MessageDigest
+import java.util.Base64
 import java.util.zip.CRC32
 import java.util.zip.CheckedInputStream
 import java.util.zip.CheckedOutputStream
@@ -86,13 +89,25 @@ private fun DataInputStream.count(limit: Int) = readInt().also { require(it in 0
 private fun DataInputStream.number() = readDouble().also { require(it.isFinite()) }
 private fun DataInputStream.positiveOrZero() = number().also { require(it >= 0) }
 
+internal data class ArchivePlan(val workouts: List<Boolean>, val routes: List<Boolean>) {
+    val newWorkouts = workouts.count { it }
+    val newRoutes = routes.count { it }
+    val total = newWorkouts + newRoutes
+}
+
 internal suspend fun readArchive(
-    input: InputStream, workout: suspend (GpxWorkout) -> Unit = {}, route: suspend (SavedItinerary) -> Unit = {},
-) {
+    input: InputStream, workout: suspend (GpxWorkout) -> Boolean = { true },
+    route: suspend (SavedItinerary) -> Boolean = { true },
+): ArchivePlan {
     val crc = CRC32()
-    with(DataInputStream(CheckedInputStream(input, crc))) {
+    // Detect repeated entries without keeping all GPS tracks in memory.
+    val digest = MessageDigest.getInstance("SHA-256")
+    val seen = mutableSetOf<String>()
+    fun firstCopy() = seen.add(Base64.getEncoder().encodeToString(digest.digest()))
+    with(DataInputStream(CheckedInputStream(DigestInputStream(input, digest), crc))) {
         require(readUTF() == FORMAT)
-        repeat(count(MAX_ITEMS)) {
+        val workouts = List(count(MAX_ITEMS)) {
+            digest.reset()
             currentCoroutineContext().ensureActive()
             val w = Workout(sport = Sport.valueOf(readUTF()), startedAt = timestamp(),
                 finishedAt = if (flag()) timestamp() else null, status = WorkoutStatus.FINISHED,
@@ -114,9 +129,11 @@ internal suspend fun readArchive(
                 active = p.activeMillis
                 p
             }
-            workout(GpxWorkout(w, points))
+            firstCopy() && workout(GpxWorkout(w, points))
         }
-        repeat(count(MAX_ITEMS)) {
+        seen.clear()
+        val routes = List(count(MAX_ITEMS)) {
+            digest.reset()
             currentCoroutineContext().ensureActive()
             val r = SavedItinerary(departure = readUTF(), arrival = readUTF(), profile = ItineraryProfile.valueOf(readUTF()),
                 distanceMeters = positiveOrZero(),
@@ -131,9 +148,10 @@ internal suspend fun readArchive(
                 require(line.all { it.latitude() in -90.0..90.0 && it.longitude() in -180.0..180.0 &&
                     (!it.hasAltitude() || it.altitude().isFinite()) })
             }
-            route(r)
+            firstCopy() && route(r)
         }
         require(crc.value == readLong() && read() == -1)
+        return ArchivePlan(workouts, routes)
     }
 }
 
@@ -166,32 +184,33 @@ internal suspend fun InputStream.copyArchiveTo(file: File) {
     }
 }
 
-internal suspend fun TrackingApp.restoreArchive(file: File): Int {
-    // Validate a private snapshot in full before starting a single atomic merge.
-    file.inputStream().buffered().use { readArchive(it) }
+internal suspend fun TrackingApp.previewArchive(file: File) = processArchive(file, null)
+
+internal suspend fun TrackingApp.restoreArchive(file: File, confirmed: ArchivePlan) =
+    database.withTransaction {
+        val actual = processArchive(file, confirmed)
+        // Roll back if any entry changed duplicate status while the dialog was open.
+        check(actual == confirmed)
+        actual.total
+    }
+
+private suspend fun TrackingApp.processArchive(file: File, confirmed: ArchivePlan?): ArchivePlan {
     val history = database.workouts()
     val routes = database.itineraries()
-    return database.withTransaction {
-        var added = 0
-        file.inputStream().buffered().use { snapshot ->
-            readArchive(snapshot, workout = { entry ->
-                val w = entry.workout
-                val duplicate = history.finishedAtStart(w.startedAt).any { saved ->
-                    saved.copy(id = 0) == w && history.finishedTrackPoints(saved.id)
-                        .map { it.copy(id = 0, workoutId = 0) } == entry.points
-                }
-                if (!duplicate) {
-                    monthlyGoals.importWorkout(entry)
-                    added++
-                }
-            }, route = { r ->
-                if (!routes.contains(r.geometry, r.profile, r.departure, r.arrival, r.distanceMeters,
-                        r.name, r.description, r.favorite)) {
-                    routes.insert(r)
-                    added++
-                }
-            })
-        }
-        added
+    return file.inputStream().buffered().use { snapshot ->
+        readArchive(snapshot, workout = { entry ->
+            val w = entry.workout
+            val duplicate = history.finishedAtStart(w.startedAt).any { saved ->
+                saved.copy(id = 0) == w && history.finishedTrackPoints(saved.id)
+                    .map { it.copy(id = 0, workoutId = 0) } == entry.points
+            }
+            if (!duplicate && confirmed != null) monthlyGoals.importWorkout(entry)
+            !duplicate
+        }, route = { r ->
+            val duplicate = routes.contains(r.geometry, r.profile, r.departure, r.arrival, r.distanceMeters,
+                r.name, r.description, r.favorite)
+            if (!duplicate && confirmed != null) routes.insert(r)
+            !duplicate
+        })
     }
 }

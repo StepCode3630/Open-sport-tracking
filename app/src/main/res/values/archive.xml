@@ -4,6 +4,8 @@
     <string name="archive_merge">Le fichier est vérifié avant tout ajout. Tes données sont conservées et les copies identiques sont ignorées.</string>
     <string name="archive_export">Exporter une archive</string>
     <string name="archive_restore">Restaurer une archive</string>
+    <string name="archive_summary">À ajouter\nSorties : %1$d\nItinéraires : %2$d\n\nDoublons ignorés\nSorties : %3$d\nItinéraires : %4$d</string>
+    <string name="archive_confirm">Confirmer la restauration</string>
     <string name="archive_busy">Traitement de l’archive…</string>
     <string name="archive_exported">Archive exportée.</string>
     <string name="archive_restored">Archive restaurée. Éléments ajoutés : %1$d.</string>

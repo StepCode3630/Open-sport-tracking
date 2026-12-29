@@ -15,6 +15,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -79,6 +81,32 @@ internal fun ProfileSettings(
             archive()
         }
     }
+}
+
+@Composable
+internal fun ArchiveConfirmation(plan: ArchivePlan, decide: (Boolean) -> Unit) {
+    AlertDialog(
+        onDismissRequest = { decide(false) },
+        title = { Text(stringResource(R.string.archive_restore)) },
+        text = {
+            Text(stringResource(R.string.archive_summary, plan.newWorkouts, plan.newRoutes,
+                plan.workouts.size - plan.newWorkouts, plan.routes.size - plan.newRoutes))
+        },
+        confirmButton = {
+            if (plan.total > 0) TextButton(onClick = { decide(true) }) {
+                Text(stringResource(R.string.archive_confirm))
+            } else TextButton(onClick = { decide(false) }) { Text(stringResource(R.string.itinerary_close)) }
+        },
+        dismissButton = {
+            if (plan.total > 0) TextButton(onClick = { decide(false) }) { Text(stringResource(R.string.cancel)) }
+        },
+    )
+}
+
+@ComponentPreview
+@Composable
+private fun ArchiveConfirmationPreview() = DesignPreview {
+    ArchiveConfirmation(ArchivePlan(listOf(true, false), listOf(true))) {}
 }
 
 @Composable

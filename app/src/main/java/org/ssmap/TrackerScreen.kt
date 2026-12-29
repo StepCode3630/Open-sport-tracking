@@ -457,7 +457,7 @@ private fun CurrentWorkout(
     }
     CurrentWorkoutContent(insets, workout.sport, state, interrupted, paused,
         elapsed, distance, values, panelSize, resize, editMetrics, onPause, onResume, onFinish, warning, finishing,
-        lock, autoPaused = live?.autoPaused == true,
+        lock, autoPaused = live?.autoPaused == true, gpsLost = live?.gpsLost(freshFix) == true,
         primaryCount = metrics.visibleMetrics(RecordingPanelSize.STANDARD, paused).size) { offset ->
         WorkoutMap(workout.id, recordingTrack?.track ?: WorkoutTrack(emptyList(), null), trackReadFailed, freshFix,
             mapInsets = insets, bottomOverlay = offset, plannedSegments = plannedSegments,

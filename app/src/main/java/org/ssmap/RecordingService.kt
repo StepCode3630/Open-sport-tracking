@@ -36,7 +36,9 @@ internal data class LiveRecording(
     val lastFixAt: Long? = null,
     val speedMetersPerSecond: Double? = null,
     val autoPaused: Boolean = false,
-)
+) {
+    fun gpsLost(freshFix: Boolean) = !autoPaused && lastFixAt != null && !freshFix
+}
 
 class RecordingService : Service(), LocationListener {
     private val app get() = application as TrackingApp

@@ -255,7 +255,7 @@ internal fun CurrentWorkoutContent(
     size: RecordingPanelSize, resize: (RecordingPanelSize) -> Unit, editMetrics: () -> Unit,
     onPause: () -> Unit, onResume: () -> Unit, onFinish: () -> Unit,
     warning: (@Composable () -> Unit)? = null, finishing: Boolean = false,
-    lock: () -> Unit = {}, autoPaused: Boolean = false,
+    lock: () -> Unit = {}, autoPaused: Boolean = false, gpsLost: Boolean = false,
     editor: MetricEditor? = null, primaryCount: Int = 3, map: @Composable (Dp) -> Unit,
 ) {
     @Composable
@@ -277,7 +277,11 @@ internal fun CurrentWorkoutContent(
         RecordingPanelHeader(sport, state, lock.takeIf { editor == null })
     }, notice = {
         warning?.invoke()
-        if (interrupted) Text(stringResource(R.string.recovery_message))
+        if (interrupted || gpsLost) {
+            Text(stringResource(if (interrupted) R.string.recovery_message else R.string.recording_gps_lost),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = if (gpsLost) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+        }
     }, details = {
         if (!paused) metrics.firstOrNull()?.let { (label, value) ->
             val large = AppearanceSettings.map.outdoor
@@ -391,7 +395,7 @@ private fun ExpandedRecordingPreview() = DesignPreview {
             "00:15:00", "5,40 km", sampleMetrics + listOf(
                 R.string.average_speed to "20,4 km/h", R.string.replay_height to "680 m",
                 R.string.replay_elevation_gain to "160 m", R.string.recording_clock to "10:30"),
-            RecordingPanelSize.EXPANDED, {}, {}, {}, {}, {}) { PreviewBackdrop() }
+            RecordingPanelSize.EXPANDED, {}, {}, {}, {}, {}, gpsLost = true) { PreviewBackdrop() }
     }
 }
 

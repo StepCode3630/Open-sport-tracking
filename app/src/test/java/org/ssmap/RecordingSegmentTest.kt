@@ -6,6 +6,16 @@ import org.junit.Test
 
 class RecordingSegmentTest {
     @Test
+    fun signalLossRequiresAPreviousFixAndRunningTimer() {
+        val searching = LiveRecording(1, 0, 0)
+        val recording = searching.copy(lastFixAt = 1000)
+        assertEquals(false, searching.gpsLost(false))
+        assertEquals(true, recording.gpsLost(false))
+        assertEquals(false, recording.gpsLost(true))
+        assertEquals(false, recording.copy(autoPaused = true).gpsLost(false))
+    }
+
+    @Test
     fun gpsReadinessExpiresFromTheFixTimestamp() {
         assertEquals(15_000L, recordingFixValidityMillis(20_000L, 20_000L))
         assertEquals(1L, recordingFixValidityMillis(20_000L, 34_999L))

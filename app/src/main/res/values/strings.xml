@@ -230,6 +230,7 @@
     <string name="gps_signal_found">Signal GPS trouvé</string>
     <string name="paused">En pause</string>
     <string name="interrupted">Sortie interrompue</string>
+    <string name="recording_gps_lost">Signal GPS perdu. Le chrono continue.</string>
     <string name="recovery_message">Les points enregistrés ont été conservés. Tu peux reprendre ou terminer cette sortie.</string>
     <string name="notification_channel">Enregistrement des sorties</string>
     <string name="location_required">Autorise la localisation précise pour enregistrer ton trajet.</string>

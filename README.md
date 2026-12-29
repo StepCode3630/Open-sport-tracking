@@ -75,6 +75,8 @@ Open **Paramètres → Informations personnelles** to fill any optional profile 
 
 Open **Profil → Statistiques** and use the two selectors to change the period and sports. The app remembers both. Each sport has its own layout. Selecting two or more sports uses **Général**.
 
+Use **Comparer les mois** to see workout counts, distances and active times side by side for each selected sport. Both months start on the first day and stop at the same day number, including today when the previous month is long enough.
+
 Tap the pencil or hold a block to start editing. Keep dragging to move it, or drag its handle. Tap the handle or the block menu for move actions, duplication, hiding, **Ajouter après** and removal. Hidden blocks stay in the editor in their original position. Choose **Afficher** to restore them. Use **+** for the illustrated catalog.
 
 Tap an ordinary block to preview changes to its figures, chart and period. Changes save immediately. The undo button reverses the last change, including a whole drag, until you leave editing with **Terminé** or Back. To compare weekly and monthly distances, leave the global period on **Cette semaine**, duplicate **Distance** and set the copy to **Ce mois**. To show only the chart, enable it before clearing the last figure.

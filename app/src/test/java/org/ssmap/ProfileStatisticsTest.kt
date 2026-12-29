@@ -33,6 +33,35 @@ class ProfileStatisticsTest {
             accuracyMeters = 2f, speedMetersPerSecond = speed)
 
     @Test
+    fun comparesEqualLocalDaysBySportWithoutReadingTracks() = runBlocking {
+        val data = StatisticsHistory(listOf(
+            workout(1, 1), workout(2, 0), workout(3, 29, hour = 23), workout(4, 57),
+            workout(5, 2, Sport.RUNNING).copy(imported = true, activeMillis = 0),
+            workout(6, 2).copy(imported = true, finishedAt = null),
+            workout(7, 3).copy(status = WorkoutStatus.PAUSED), workout(8, 2, Sport.WALKING)
+        )) { error("No GPS data required") }
+        val (march, february) = data.compareMonths(setOf(Sport.CYCLING, Sport.RUNNING), zone, today)
+        assertEquals(today.minusDays(1), march.through)
+        assertEquals(LocalDate.of(2026, 2, 28), february.through)
+        assertEquals(ActivityTotals(1, 1000.0, 300000), march.sports[Sport.CYCLING])
+        assertEquals(ActivityTotals(1, 1000.0, 300000), february.sports[Sport.CYCLING])
+        assertEquals(ActivityTotals(1, 1000.0), march.sports[Sport.RUNNING])
+        assertEquals(ActivityTotals(), february.sports[Sport.RUNNING])
+        assertNull(march.sports[Sport.WALKING])
+    }
+
+    @Test
+    fun comparisonStopsAtTheSameDayAcrossNewYear() = runBlocking {
+        val day = LocalDate.of(2026, 1, 10)
+        val previous = day.minusMonths(1)
+        val first = workout(1).copy(startedAt = previous.atStartOfDay(zone).toInstant().toEpochMilli())
+        val later = first.copy(id = 2, startedAt = previous.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli())
+        val months = history(first, later).compareMonths(setOf(Sport.CYCLING), zone, day)
+        assertEquals(listOf(day, previous), months.map { it.through })
+        assertEquals(1, months.last().sports.getValue(Sport.CYCLING).count)
+    }
+
+    @Test
     fun resolvesCalendarAndRollingPeriodsAcrossYearAndLeapDay() {
         val first = LocalDate.of(2026, 1, 1)
         assertEquals(LocalDate.of(2025, 12, 29)..first, StatisticsPeriod.ThisWeek.dates(first))

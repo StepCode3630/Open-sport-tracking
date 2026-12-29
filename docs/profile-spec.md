@@ -46,6 +46,8 @@ Start with all sports and this week. Remember the selected sports and global per
 
 Offer this week, this month, this year, last 7 days, last 30 days, all time and custom dates. Ordinary statistics blocks can follow the global period, track their own relative period or stay on fixed dates. For example, an annual calendar can stay visible while browsing weekly totals.
 
+Use **Comparer les mois** to compare finished workout count, distance and measured active time for each selected sport, independently of the dashboard period. Start both months on day one and include today, limiting both ranges to the previous month’s length. Use local departure dates and omit undated workouts.
+
 The default layout shows active time as a total and bars, distance as a total and a line, activities and elevation change as numbers, and active time by sport as a pie chart.
 
 Add Records and Objectifs on demand. These summaries have fixed scopes, independent of the period selector. Keep them visible even when no ordinary workout matches the selected period. Each summary opens the same detail as the full section and links to that section.

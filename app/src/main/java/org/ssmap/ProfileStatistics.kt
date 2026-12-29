@@ -167,6 +167,25 @@ internal class StatisticsHistory(
         }.also { scores[id] = it }
     }
 
+    suspend fun compareMonths(sports: Set<Sport>, zone: ZoneId, today: LocalDate) = withContext(Dispatchers.Default) {
+        val first = today.withDayOfMonth(1)
+        val previous = first.minusMonths(1)
+        val days = minOf(today.dayOfMonth, previous.lengthOfMonth())
+        fun totals(start: LocalDate): MonthTotals {
+            val through = start.withDayOfMonth(days)
+            val from = start.atStartOfDay(zone).toInstant().toEpochMilli()
+            val endExclusive = through.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            val values = sports.associateWith { ActivityTotals() }.toMutableMap()
+            for (workout in finished) {
+                val time = workout.activityTimeMillis ?: continue
+                if (time !in from until endExclusive || workout.sport !in sports) continue
+                values[workout.sport] = values.getValue(workout.sport).add(workout)
+            }
+            return MonthTotals(through, values)
+        }
+        listOf(totals(first), totals(previous))
+    }
+
     suspend fun calculate(
         period: StatisticsPeriod,
         sports: Set<Sport> = Sport.entries.toSet(),
@@ -208,6 +227,8 @@ internal data class ActivityStatistics(
     val cumulative: ActivityTotals,
 )
 
+internal data class MonthTotals(val through: LocalDate, val sports: Map<Sport, ActivityTotals>)
+
 internal data class ActivityTotals(
     val count: Int = 0,
     val distanceMeters: Double = 0.0,
@@ -215,11 +236,11 @@ internal data class ActivityTotals(
     val gainMeters: Double? = null,
     val lossMeters: Double? = null,
 ) {
-    fun add(workout: Workout, track: TrackStatistics) = ActivityTotals(
+    fun add(workout: Workout, track: TrackStatistics? = null) = ActivityTotals(
         count + 1, distanceMeters + workout.distanceMeters,
         workout.measuredActiveMillis?.plus(activeMillis ?: 0L) ?: activeMillis,
-        track.gainMeters?.plus(gainMeters ?: 0.0) ?: gainMeters,
-        track.lossMeters?.plus(lossMeters ?: 0.0) ?: lossMeters,
+        track?.gainMeters?.plus(gainMeters ?: 0.0) ?: gainMeters,
+        track?.lossMeters?.plus(lossMeters ?: 0.0) ?: lossMeters,
     )
 }
 

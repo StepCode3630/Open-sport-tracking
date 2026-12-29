@@ -26,6 +26,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
 import org.ssmap.design.screens.statistics.DashboardAnalysis
 import org.ssmap.design.screens.statistics.DashboardContent
+import org.ssmap.design.screens.statistics.MonthComparison
 import org.ssmap.design.screens.statistics.PeriodSelection
 import org.ssmap.design.screens.statistics.SportSelection
 import org.ssmap.design.screens.statistics.periodLabel
@@ -53,7 +54,7 @@ internal fun localCalendar(): Pair<ZoneId, LocalDate> {
     return calendar
 }
 
-internal enum class DashboardDialog { SPORTS, PERIOD }
+internal enum class DashboardDialog { SPORTS, PERIOD, MONTHS }
 
 @Composable
 internal fun StatisticsDashboard(preferences: SharedPreferences, source: StateFlow<Result<StatisticsHistory>?>,
@@ -70,7 +71,15 @@ internal fun StatisticsDashboard(preferences: SharedPreferences, source: StateFl
     var blocks by remember(layout) { mutableStateOf(preferences.dashboard(layout)) }
     var dialog by rememberSaveable { mutableStateOf<DashboardDialog?>(null) }
     val dismiss = { dialog = null }
+    val history by source.collectAsStateWithLifecycle()
+    val (zone, today) = localCalendar()
     when (dialog) {
+        DashboardDialog.MONTHS -> key(history, sports, zone, today) {
+            val months by produceState<List<MonthTotals>?>(null) {
+                value = history?.getOrNull()?.compareMonths(sports, zone, today)
+            }
+            MonthComparison(months, history?.isFailure == true, dismiss)
+        }
         DashboardDialog.SPORTS -> SportSelection(sports, dismiss) { selection ->
             sports = selection
             preferences.edit { putStringSet("dashboardSports", sports.map { it.name }.toSet()) }
@@ -85,8 +94,6 @@ internal fun StatisticsDashboard(preferences: SharedPreferences, source: StateFl
     }
 
     var attempt by remember { mutableIntStateOf(0) }
-    val history by source.collectAsStateWithLifecycle()
-    val (zone, today) = localCalendar()
     var preview by remember { mutableStateOf(emptyList<DashboardBlock>()) }
     val regular = (blocks + preview).filter { it.family.section == null }
     val results = regular.map { it.period ?: period }.distinct().associateWith { range ->

@@ -82,6 +82,9 @@ internal fun DashboardContent(
                     Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.dashboard_edit))
                 }
             }
+            TextButton(onClick = { show(DashboardDialog.MONTHS) }) {
+                Text(stringResource(R.string.dashboard_compare_months))
+            }
             if (visible.isEmpty()) {
                 Text(stringResource(R.string.dashboard_empty_layout))
                 TextButton(onClick = edit) { Text(stringResource(R.string.dashboard_add)) }
@@ -199,4 +202,50 @@ internal fun DashboardSample() {
 @Composable
 private fun DashboardPreview() = DesignPreview {
     DashboardSample()
+}
+
+@Composable
+internal fun MonthComparison(months: List<MonthTotals>?, failed: Boolean, dismiss: () -> Unit) {
+    AlertDialog(onDismissRequest = dismiss,
+        title = { Text(stringResource(R.string.dashboard_compare_months)) },
+        text = {
+            when {
+                failed -> Text(stringResource(R.string.dashboard_error))
+                months == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                else -> Column(Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    val date = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH)
+                    for (sport in months.first().sports.keys) {
+                        SportLabel(sport) {
+                            Text(stringResource(sport.label), style = MaterialTheme.typography.titleMedium)
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                            for (month in months) {
+                                val totals = month.sports.getValue(sport)
+                                Column(Modifier.weight(1f)) {
+                                    Text(if (month.through.dayOfMonth == 1) month.through.format(date)
+                                        else stringResource(R.string.dashboard_month_span, month.through.format(date)),
+                                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                    Text(stringResource(R.string.dashboard_month_count, totals.count))
+                                    Text(distance(totals.distanceMeters))
+                                    Text(if (totals.count == 0) duration(0) else totals.activeMillis?.let(::duration)
+                                        ?: stringResource(R.string.no_speed))
+                                }
+                            }
+                        }
+                        HorizontalDivider()
+                    }
+                    Text(stringResource(R.string.dashboard_month_hint), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.itinerary_close)) } })
+}
+
+@ComponentPreview
+@Composable
+private fun MonthComparisonPreview() = DesignPreview {
+    val day = java.time.LocalDate.of(2026, 1, 14)
+    MonthComparison(listOf(MonthTotals(day, mapOf(Sport.RUNNING to ActivityTotals(3, 13200.0, 4200000L))),
+        MonthTotals(day.minusMonths(1), mapOf(Sport.RUNNING to ActivityTotals()))), false, {})
 }

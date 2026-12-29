@@ -1,4 +1,8 @@
 <resources>
+    <string name="dashboard_compare_months">Comparer les mois</string>
+    <string name="dashboard_month_span">1–%1$s</string>
+    <string name="dashboard_month_count">Sorties : %1$d</string>
+    <string name="dashboard_month_hint">Distance et temps actif cumulés sur le même nombre de jours. Le tiret indique un temps indisponible.</string>
     <string name="dashboard_essential">Essentiel</string>
     <string name="dashboard_performance_template">Performance</string>
     <string name="dashboard_regularity">Régularité</string>

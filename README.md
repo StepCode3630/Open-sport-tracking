@@ -150,7 +150,7 @@ In **Profil → Paramètres → Archive locale**, use **Exporter une archive** a
 
 In **Profil → Paramètres → Import Strava**, choose the English ZIP from Strava. Keep it zipped. Review the list and confirm or cancel. No data is uploaded. The app uses a temporary private copy and needs enough free space for it.
 
-- The preview shows the original type and date, mapped sport, distance, duration and track status. It skips unsupported sports, invalid rows, repeated activity IDs within the ZIP and potential duplicates (same sport within 60 seconds of another departure). Check the list for separate activities that started close together.
+- The preview shows the original type and date, mapped sport, distance, duration and track status. Select the activities to import. Potential duplicates (repeated ZIP IDs or same-sport starts within 60 seconds) show the matching saved workout or ZIP entry and start unchecked. You can select them to add a separate copy. Unsupported sports and invalid rows cannot be selected.
 - History stores the name, description, mapped sport, start date (UTC), elapsed and moving times when available, distance and usable GPS samples. The importer prefers the detailed distance in metres and assumes kilometres for the display-only distance. The original ZIP remains the source for other fields such as gear, heart rate and power.
 - Supported activities without GPS remain in history. Missing or unreadable tracks are flagged and only the activity summary is imported. GPX, FIT and TCX files may be gzip-compressed.
 - Limits: 512 MiB ZIP, 100,000 entries, 50,000 CSV rows, 8 MiB per CSV or track before and after gzip, 100,000 points per track and 1 GiB total decoded track data.

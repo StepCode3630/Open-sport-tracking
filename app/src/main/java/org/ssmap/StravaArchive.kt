@@ -6,7 +6,7 @@ import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import java.util.TreeSet
+import java.util.TreeMap
 import java.util.zip.CRC32
 import java.util.zip.GZIPInputStream
 import java.util.zip.ZipFile
@@ -25,12 +25,14 @@ internal fun stravaSport(type: String): Sport? = when (type.lowercase().filter {
     else -> null
 }
 
-internal data class StravaStart(val sport: Sport, val startedAt: Long)
+internal data class StravaStart(
+    val id: Long, val sport: Sport, val startedAt: Long, val name: String, val distanceMeters: Double,
+)
 internal data class StravaRow(
     val title: String, val type: String, val date: String, val workout: Workout? = null,
-    val duplicate: Boolean = false, val gps: Boolean = false, val unreadable: String? = null,
+    val match: StravaStart? = null, val gps: Boolean = false, val unreadable: String? = null,
 ) {
-    val add get() = workout != null && !duplicate
+    val selectedByDefault get() = workout != null && match == null
 }
 
 private val dates = listOf("MMM d, uuuu, h:mm:ss a", "MMM d, uuuu h:mm:ss a", "uuuu-MM-dd HH:mm:ss")
@@ -55,16 +57,16 @@ private fun ZipFile.bytes(path: String): ByteArray {
 
 internal suspend fun scanStrava(
     file: File, existing: List<StravaStart>, parser: () -> XmlPullParser,
-    save: suspend (GpxWorkout) -> Unit = {},
+    selected: Set<Int> = emptySet(), save: suspend (GpxWorkout) -> Unit = {},
 ): List<StravaRow> = ZipFile(file).use { zip ->
     require(zip.size() <= 100_000)
     val paths = zip.entries().asSequence().map { it.name }.toSet()
     require(paths.size == zip.size())
     val csv = paths.single { it == "activities.csv" || it.endsWith("/activities.csv") }
     val prefix = csv.removeSuffix("activities.csv")
-    val starts = Sport.entries.associateWith { TreeSet<Long>() }
-    existing.forEach { starts.getValue(it.sport).add(it.startedAt) }
-    val ids = mutableSetOf<String>()
+    val starts = Sport.entries.associateWith { TreeMap<Long, StravaStart>() }
+    existing.forEach { starts.getValue(it.sport)[it.startedAt] = it }
+    val ids = mutableMapOf<String, StravaStart>()
     val results = mutableListOf<StravaRow>()
     var totalBytes = 0L
     val text = zip.bytes(csv).decodeToString(throwOnInvalidSequence = true).removePrefix("\uFEFF")
@@ -141,22 +143,28 @@ internal suspend fun scanStrava(
                 continue
             }
             require(totalBytes <= 1024L * 1024 * 1024)
-            val start = data.workout.startedAt
-            val times = starts.getValue(data.workout.sport)
-            val duplicate = !ids.add(id) || times.ceiling(start - 60_000)?.let { it <= start + 60_000 } == true
-            results.add(base.copy(workout = data.workout, duplicate = duplicate, gps = data.points.isNotEmpty(), unreadable = failure))
-            if (!duplicate) {
-                times.add(start)
-                save(data)
-            }
+            val w = data.workout
+            val times = starts.getValue(w.sport)
+            val start = w.startedAt
+            val candidate = StravaStart(0, w.sport, start, w.name, w.distanceMeters)
+            val nearby = times.subMap(start - 60_000, true, start + 60_000, true).values
+            val match = nearby.minByOrNull { kotlin.math.abs(it.startedAt - start) } ?: ids[id]
+            ids.putIfAbsent(id, candidate)
+            // Keep matching independent of the user's choices during the second pass.
+            if (match == null) times[start] = candidate
+            if (results.size in selected) save(data)
+            results.add(base.copy(workout = w, match = match, gps = data.points.isNotEmpty(), unreadable = failure))
         }
     }
     results
 }
 
-internal suspend fun TrackingApp.importStrava(file: File, preview: List<StravaRow>, parser: () -> XmlPullParser) =
+internal suspend fun TrackingApp.importStrava(file: File, preview: List<StravaRow>, selected: Set<Int>, parser: () -> XmlPullParser) =
     database.withTransaction {
-        val actual = scanStrava(file, database.workouts().stravaStarts(), parser) { monthlyGoals.importWorkout(it) }
+        require(selected.isNotEmpty() && selected.all { preview.getOrNull(it)?.workout != null })
+        val actual = scanStrava(file, database.workouts().stravaStarts(), parser, selected) {
+            monthlyGoals.importWorkout(it)
+        }
         check(actual == preview)
-        actual.count { it.add }
+        selected.size
     }

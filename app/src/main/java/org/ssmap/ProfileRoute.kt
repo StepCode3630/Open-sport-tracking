@@ -272,7 +272,7 @@ internal fun ArchiveActions() {
         }
     }
 
-    var strava by remember { mutableStateOf<Pair<List<StravaRow>, CompletableDeferred<Boolean>>?>(null) }
+    var strava by remember { mutableStateOf<Pair<List<StravaRow>, CompletableDeferred<Set<Int>>>?>(null) }
     strava?.let { (rows, decision) ->
         StravaConfirmation(rows) { confirmed ->
             strava = null
@@ -293,10 +293,11 @@ internal fun ArchiveActions() {
                             checkNotNull(app.contentResolver.openInputStream(uri)).use { it.copyArchiveTo(file) }
                             if (fromStrava) {
                                 val rows = scanStrava(file, app.database.workouts().stravaStarts(), Xml::newPullParser)
-                                val answer = CompletableDeferred<Boolean>()
+                                val answer = CompletableDeferred<Set<Int>>()
                                 withContext(Dispatchers.Main) { strava = rows to answer }
-                                if (!answer.await()) return@withContext null
-                                val added = app.importStrava(file, rows, Xml::newPullParser)
+                                val selected = answer.await()
+                                if (selected.isEmpty()) return@withContext null
+                                val added = app.importStrava(file, rows, selected, Xml::newPullParser)
                                 return@withContext app.getString(R.string.strava_success, added)
                             }
                             val plan = app.previewArchive(file)

@@ -12,11 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
@@ -25,6 +26,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -195,45 +198,64 @@ private fun ProfileSectionsPreview() = DesignPreview {
 }
 
 @Composable
-internal fun StravaConfirmation(rows: List<StravaRow>, decide: (Boolean) -> Unit) {
-    val count = rows.count { it.add }
+internal fun StravaConfirmation(rows: List<StravaRow>, decide: (Set<Int>) -> Unit) {
+    val selected = remember(rows) {
+        mutableStateMapOf<Int, Unit>().apply {
+            rows.forEachIndexed { index, row -> if (row.selectedByDefault) put(index, Unit) }
+        }
+    }
+    val count = selected.size
     AlertDialog(
-        onDismissRequest = { decide(false) },
+        onDismissRequest = { decide(emptySet()) },
         title = { Text(stringResource(R.string.strava_title)) },
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(Spacing.panel)) {
                 item {
-                    Text(stringResource(R.string.strava_summary, count, rows.count { it.add && !it.gps },
-                        rows.count { it.duplicate }, rows.count { it.unreadable != null },
+                    Text(stringResource(R.string.strava_summary, count, selected.keys.count { !rows[it].gps },
+                        rows.count { it.match != null }, rows.count { it.unreadable != null },
                         rows.count { it.workout == null && it.unreadable == null }))
                 }
-                items(rows) { row ->
-                    Column {
-                        Text(row.title, style = MaterialTheme.typography.titleSmall)
-                        Text(listOf(row.date, row.type).filter { it.isNotBlank() }.joinToString(" · "))
-                        val workout = row.workout
-                        if (workout != null) {
-                            Text(listOf(stringResource(workout.sport.label), distance(workout.distanceMeters),
-                                workoutDuration(workout)).joinToString(" · "))
+                items(rows.size) { index ->
+                    val row = rows[index]
+                    val checked = index in selected
+                    val modifier = if (row.workout == null) Modifier else Modifier.fillMaxWidth()
+                        .toggleable(checked, role = Role.Checkbox) {
+                            if (it) selected[index] = Unit else selected.remove(index)
                         }
-                        if (row.unreadable != null) Text(stringResource(R.string.strava_unreadable, row.unreadable),
-                            color = MaterialTheme.colorScheme.error)
-                        Text(stringResource(when {
-                            row.duplicate -> R.string.strava_duplicate
-                            workout == null -> R.string.strava_excluded
-                            row.gps -> R.string.strava_gps
-                            else -> R.string.strava_no_gps
-                        }))
+                    Row(modifier) {
+                        if (row.workout != null) Checkbox(checked, onCheckedChange = null, modifier = Modifier.padding(end = 8.dp))
+                        Column {
+                            Text(row.title, style = MaterialTheme.typography.titleSmall)
+                            Text(listOf(row.date, row.type).filter { it.isNotBlank() }.joinToString(" · "))
+                            val workout = row.workout
+                            if (workout != null) {
+                                Text(listOf(stringResource(workout.sport.label), distance(workout.distanceMeters),
+                                    workoutDuration(workout)).joinToString(" · "))
+                            }
+                            if (row.unreadable != null) Text(stringResource(R.string.strava_unreadable, row.unreadable),
+                                color = MaterialTheme.colorScheme.error)
+                            Text(stringResource(when {
+                                workout == null -> R.string.strava_excluded
+                                row.gps -> R.string.strava_gps
+                                else -> R.string.strava_no_gps
+                            }))
+                            row.match?.let { match ->
+                                val source = if (match.id == 0L) R.string.strava_zip_match else R.string.strava_history_match
+                                Text(stringResource(source, match.name.ifBlank { stringResource(match.sport.label) },
+                                    workoutDate(match.startedAt), distance(match.distanceMeters)),
+                                    color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
                     }
                 }
             }
         },
         confirmButton = {
-            if (count > 0) TextButton(onClick = { decide(true) }) { Text(stringResource(R.string.strava_confirm, count)) }
-            else TextButton(onClick = { decide(false) }) { Text(stringResource(R.string.itinerary_close)) }
+            if (rows.any { it.workout != null }) TextButton(enabled = count > 0, onClick = { decide(selected.keys.toSet()) }) { Text(stringResource(R.string.strava_confirm, count)) }
+            else TextButton(onClick = { decide(emptySet()) }) { Text(stringResource(R.string.itinerary_close)) }
         },
         dismissButton = {
-            if (count > 0) TextButton(onClick = { decide(false) }) { Text(stringResource(R.string.cancel)) }
+            if (rows.any { it.workout != null }) TextButton(onClick = { decide(emptySet()) }) { Text(stringResource(R.string.cancel)) }
         },
     )
 }
@@ -242,5 +264,5 @@ internal fun StravaConfirmation(rows: List<StravaRow>, decide: (Boolean) -> Unit
 @Composable
 private fun StravaConfirmationPreview() = DesignPreview {
     StravaConfirmation(listOf(StravaRow("Sortie du matin", "Gravel Ride", "May 3, 2024",
-        Workout(sport = Sport.CYCLING, startedAt = 0), unreadable = "activities/1.fit"))) {}
+        Workout(sport = Sport.CYCLING, startedAt = 0), match = StravaStart(1, Sport.CYCLING, 0, "Lac", 1200.0), unreadable = "activities/1.fit"))) {}
 }

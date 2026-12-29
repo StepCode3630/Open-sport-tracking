@@ -49,12 +49,12 @@ two",300,1.2,activities/a.gpx.gz,250,1234.5
         }
         archive(csv, mapOf("activities/a.gpx.gz" to compressed.toByteArray(), "activities/b.fit" to byteArrayOf(0))) { file ->
             val preview = scanStrava(file, emptyList(), ::KXmlParser)
-            assertEquals(4, preview.count { it.add })
-            assertEquals(2, preview.count { it.duplicate })
+            assertEquals(4, preview.count { it.selectedByDefault })
+            assertEquals(2, preview.count { it.match != null })
             assertEquals(3, preview.count { it.unreadable != null })
             assertNull(preview[3].workout)
             val saved = mutableListOf<GpxWorkout>()
-            assertEquals(preview, scanStrava(file, emptyList(), ::KXmlParser) { saved.add(it) })
+            assertEquals(preview, scanStrava(file, emptyList(), ::KXmlParser, setOf(0, 1, 2, 6)) { saved.add(it) })
             assertEquals(2, saved.first().points.size)
             val w = saved.first().workout
             assertEquals("A, B", w.name)
@@ -65,7 +65,15 @@ two",300,1.2,activities/a.gpx.gz,250,1234.5
             assertEquals(1200.0, saved[1].workout.distanceMeters, 0.0)
             assertTrue(saved.drop(1).all { it.points.isEmpty() && it.workout.segment == 0 })
             assertEquals(listOf(Sport.CYCLING, Sport.CYCLING, Sport.RUNNING, Sport.WALKING), saved.map { it.workout.sport })
-            assertFalse(scanStrava(file, saved.map { StravaStart(it.workout.sport, it.workout.startedAt) }, ::KXmlParser).any { it.add })
+            assertEquals("Indoor", preview[4].match?.name)
+            assertEquals("A, B", preview[7].match?.name)
+            val existing = saved.map { with(it.workout) { StravaStart(42, sport, startedAt, name, distanceMeters) } }
+            val again = scanStrava(file, existing, ::KXmlParser)
+            assertFalse(again.any { it.selectedByDefault })
+            assertEquals(42L, again[4].match?.id)
+            val chosen = mutableListOf<String>()
+            assertEquals(again, scanStrava(file, existing, ::KXmlParser, setOf(4, 7)) { chosen.add(it.workout.name) })
+            assertEquals(listOf("Again", "Repeated"), chosen)
         }
     }
 

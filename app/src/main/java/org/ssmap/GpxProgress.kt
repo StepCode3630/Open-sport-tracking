@@ -5,6 +5,13 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import org.maplibre.geojson.Point
 
+internal data class RouteProgress(val meters: Double?, val remaining: Double?)
+
+internal fun WorkoutReplay.routeProgress(position: Point, previous: Double?): RouteProgress {
+    val meters = progressAt(position, previous)
+    return RouteProgress(meters, meters?.let { (samples.last().frame.distanceMeters - it).coerceAtLeast(0.0) })
+}
+
 // Project onto actual GPX edges only. At crossings prefer the pass near the previous fix.
 internal fun WorkoutReplay.progressAt(position: Point, previous: Double?): Double? {
     val latitude = position.latitude()

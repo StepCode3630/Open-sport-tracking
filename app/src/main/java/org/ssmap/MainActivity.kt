@@ -111,7 +111,7 @@ class MainActivity : ComponentActivity() {
                 onOpenSettings = ::openSettings,
                 mapCachedMinutes = routeMap.cachedMinutes,
                 mapGpsSignalFound = routeMap.gpsSignalFound,
-                mapContent = { insets -> routeMap.Content(insets) },
+                mapContent = { insets, record -> routeMap.Content(insets, record) },
                 itineraries = itineraries,
                 onOpenItinerary = routeMap::openItinerary,
                 monthlyGoals = app.monthlyGoals,

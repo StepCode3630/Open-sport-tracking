@@ -256,6 +256,7 @@ internal fun CurrentWorkoutContent(
     onPause: () -> Unit, onResume: () -> Unit, onFinish: () -> Unit,
     warning: (@Composable () -> Unit)? = null, finishing: Boolean = false,
     lock: () -> Unit = {}, autoPaused: Boolean = false, gpsLost: Boolean = false,
+    progress: RouteProgress? = null,
     editor: MetricEditor? = null, primaryCount: Int = 3, map: @Composable (Dp) -> Unit,
 ) {
     @Composable
@@ -277,6 +278,11 @@ internal fun CurrentWorkoutContent(
         RecordingPanelHeader(sport, state, lock.takeIf { editor == null })
     }, notice = {
         warning?.invoke()
+        if (progress != null) {
+            if (progress.remaining == null) Text(stringResource(R.string.gpx_off_route),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
+            else Text(stringResource(R.string.route_remaining, distance(progress.remaining)))
+        }
         if (interrupted || gpsLost) {
             Text(stringResource(if (interrupted) R.string.recovery_message else R.string.recording_gps_lost),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },

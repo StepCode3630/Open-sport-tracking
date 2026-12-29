@@ -164,7 +164,7 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
     }
 
     @Composable
-    fun Content(insets: PaddingValues) {
+    fun Content(insets: PaddingValues, onRecord: ((Long) -> Unit)?) {
         val current = AppearanceSettings.map
         val currentDark = current.isDark(useDarkAppearance())
         LaunchedEffect(currentDark, current) {
@@ -381,7 +381,10 @@ internal class RouteMapController(private val activity: ComponentActivity) : Loc
                             start.latitude(), start.longitude()) else null
                     } else if (draft != null || selected != null) distanceToPlace() else null,
                     ::cancelPicking, ::close, ::follow, ::stopFollowing,
-                    ::save, ::edit, ::swap, ::calculate, ::start, ::selectProfile, ::changeEndpoint, ::pick)
+                    { save() }, ::edit, ::swap, ::calculate, ::start, ::selectProfile, ::changeEndpoint, ::pick,
+                    record = onRecord?.let { record ->
+                        { id -> if (id == 0L) save(record) else record(id) }
+                    })
             },
             frameRequest = frameRequest,
             onFrameItinerary = ::frameItinerary,

@@ -184,7 +184,7 @@ internal class ItineraryPlanner(
         }
     }
 
-    fun save() {
+    fun save(onSaved: ((Long) -> Unit)? = null) {
         val route = preview?.takeIf { it.id == 0L } ?: return
         if (saving) return
         saving = true
@@ -192,7 +192,10 @@ internal class ItineraryPlanner(
         scope.launch {
             try {
                 val id = dao.insert(route)
-                if (preview === route) preview = route.copy(id = id)
+                if (preview === route) {
+                    preview = route.copy(id = id)
+                    onSaved?.invoke(id)
+                }
             } catch (_: android.database.SQLException) {
                 if (preview === route) message = R.string.itinerary_save_error
             } finally {

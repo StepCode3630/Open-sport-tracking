@@ -96,7 +96,7 @@ internal fun TrackerScreen(
     onOpenSettings: (Int) -> Unit,
     mapCachedMinutes: Int?,
     mapGpsSignalFound: Boolean?,
-    mapContent: @Composable (PaddingValues) -> Unit,
+    mapContent: @Composable (PaddingValues, ((Long) -> Unit)?) -> Unit,
     itineraries: Flow<List<ItinerarySummary>>,
     onOpenItinerary: (Long) -> Unit,
     monthlyGoals: MonthlyGoalStore,
@@ -158,8 +158,8 @@ internal fun TrackerScreen(
     }
     val mapBanner = visibleGpsSignal(mapGpsSignalFound)
     var frameRequest by remember { mutableIntStateOf(0) }
-    fun chooseRoute(item: LibraryItem?) {
-        routeKey = item?.key
+    fun chooseRoute(key: String?) {
+        routeKey = key
         onRecordingItineraryChanged(routeKey)
         showItineraryPicker = false
         frameRequest++
@@ -227,7 +227,16 @@ internal fun TrackerScreen(
             tab = item
         }) { insets ->
             when (tab) {
-                AppTab.MAP -> tabState.SaveableStateProvider(tab.name) { mapContent(insets) }
+                AppTab.MAP -> tabState.SaveableStateProvider(tab.name) {
+                    mapContent(insets, if (saved == null || saved?.readFailed == true || open != null || live != null) null
+                    else { id ->
+                        if (tab == AppTab.MAP && saved?.open == null && live == null) {
+                            chooseRoute("route-$id")
+                            departureExpanded = true
+                            tab = AppTab.RECORD
+                        }
+                    })
+                }
                 AppTab.RECORD -> {
                     val warning = error ?: R.string.recording_error.takeIf { saved?.readFailed == true }
                     val showWarning: @Composable () -> Unit = {
@@ -253,6 +262,17 @@ internal fun TrackerScreen(
                                 }, onRequestLocation) { onOpenSettings(R.string.location_disabled) }
                             }, notice = {
                                 showWarning()
+                                if (route != null) {
+                                    val maps = (LocalContext.current.applicationContext as TrackingApp).offlineMaps
+                                    val downloads by maps.state.collectAsStateWithLifecycle()
+                                    val covered by produceState<Boolean?>(null, route, downloads.areas) {
+                                        value = null
+                                        value = withContext(Dispatchers.Default) {
+                                            coversRoute(downloads.areas.map { it.bounds }, route.segments)
+                                        }
+                                    }
+                                    covered?.let { Text(stringResource(if (it) R.string.area_covered else R.string.area_incomplete)) }
+                                }
                                 if (failedRoute) RecordingWarning(R.string.itinerary_open_error, dismiss = {
                                     chooseRoute(null)
                                 }, openSettings = {})
@@ -275,7 +295,7 @@ internal fun TrackerScreen(
                             key(open.id) {
                                 CurrentWorkout(open, activeRecording, now.value, freshFix, observeTrack, insets,
                                     recordingMetrics.getValue(open.sport), panelSize, { panelSize = it },
-                                    { editMetricsFor = open.sport }, route?.segments.orEmpty(),
+                                    { editMetricsFor = open.sport }, route,
                                     { showMapSettings = true },
                                     finishing = finishingId == open.id, onPause, onResume, { lockedWorkout = open.id },
                                     warning = showWarning.takeIf { warning != null }) {
@@ -320,7 +340,7 @@ internal fun TrackerScreen(
         }
         if (tab == AppTab.RECORD && showItineraryPicker && saved?.open == null) {
             RecordingLibrary(database, saved, itineraries, sport, departureGps as? RecordingGps.Ready,
-                routeKey, { showItineraryPicker = false }, ::chooseRoute)
+                routeKey, { showItineraryPicker = false }, { chooseRoute(it?.key) })
         }
         if (tab == AppTab.RECORD) editMetricsFor?.let { editing ->
             RecordingMetricPicker(editing, recordingMetrics, dismiss = { editMetricsFor = null }, map = { offset ->
@@ -408,7 +428,7 @@ private fun CurrentWorkout(
     panelSize: RecordingPanelSize,
     resize: (RecordingPanelSize) -> Unit,
     editMetrics: () -> Unit,
-    plannedSegments: List<List<Point>>,
+    route: RecordingRoute?,
     onMapSettings: () -> Unit,
     finishing: Boolean,
     onPause: () -> Unit,
@@ -439,6 +459,14 @@ private fun CurrentWorkout(
         }.flowOn(Dispatchers.Default).onEach { trackReadFailed = false }.catch { trackReadFailed = true }
     }.collectAsStateWithLifecycle(initialValue = null)
     val context = LocalContext.current
+    val position = recordingTrack?.track?.position?.takeIf { freshFix && !paused && !trackReadFailed }
+    var progress by remember(route) { mutableStateOf<RouteProgress?>(null) }
+    LaunchedEffect(route, position) {
+        val previous = progress?.meters
+        progress = if (route == null || position == null) null else withContext(Dispatchers.Default) {
+            route.replay.routeProgress(position, previous)
+        }
+    }
     val running = workout.sport == Sport.RUNNING
     val elapsed = duration(activeMillis)
     val distance = distance(workout.distanceMeters)
@@ -458,9 +486,10 @@ private fun CurrentWorkout(
     CurrentWorkoutContent(insets, workout.sport, state, interrupted, paused,
         elapsed, distance, values, panelSize, resize, editMetrics, onPause, onResume, onFinish, warning, finishing,
         lock, autoPaused = live?.autoPaused == true, gpsLost = live?.gpsLost(freshFix) == true,
+        progress = progress.takeIf { position != null },
         primaryCount = metrics.visibleMetrics(RecordingPanelSize.STANDARD, paused).size) { offset ->
         WorkoutMap(workout.id, recordingTrack?.track ?: WorkoutTrack(emptyList(), null), trackReadFailed, freshFix,
-            mapInsets = insets, bottomOverlay = offset, plannedSegments = plannedSegments,
+            mapInsets = insets, bottomOverlay = offset, plannedSegments = route?.segments.orEmpty(),
             onMapSettings = onMapSettings)
     }
 }

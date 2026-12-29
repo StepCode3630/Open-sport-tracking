@@ -47,18 +47,20 @@ internal fun suggestions(items: List<LibraryItem>, sport: Sport, distances: Map<
         .take(10)
 }
 
-internal data class RecordingRoute(val item: LibraryItem, val segments: List<List<Point>>, val preview: LibraryPreview)
+internal data class RecordingRoute(val item: LibraryItem, val segments: List<List<Point>>, val preview: LibraryPreview,
+                                   val replay: WorkoutReplay)
 
 internal suspend fun WorkoutDatabase.recordingRoute(key: String): RecordingRoute {
     val id = key.substringAfter('-').toLong()
     if (key.startsWith("workout-")) {
         val workout = checkNotNull(workouts().finishedWorkout(id))
         val replay = WorkoutReplay(workouts().finishedTrackPoints(id), workout.imported, workout.usesConstantSpeedReplay)
-        return RecordingRoute(workout, replay.track.segments, replay.preview(false))
+        return RecordingRoute(workout, replay.track.segments, replay.preview(false), replay)
     }
     val route = checkNotNull(itineraries().find(id))
     val item = ItinerarySummary(id, route.departure, route.arrival, route.profile, route.distanceMeters,
         route.name, route.description, route.favorite)
-    val gpx = if (route.profile == ItineraryProfile.GPX) PreparedGpx.fromSaved(route) else null
-    return RecordingRoute(item, gpx?.segments ?: route.routeSegments(), gpx?.replay?.preview(false) ?: LibraryPreview())
+    val prepared = PreparedGpx.fromSaved(route)
+    val preview = if (route.profile == ItineraryProfile.GPX) prepared.replay.preview(false) else LibraryPreview()
+    return RecordingRoute(item, prepared.segments, preview, prepared.replay)
 }

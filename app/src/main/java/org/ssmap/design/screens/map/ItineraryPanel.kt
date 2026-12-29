@@ -53,6 +53,7 @@ internal class ItineraryPanelState(
     val save: () -> Unit, val edit: () -> Unit, val swap: () -> Unit, val calculate: () -> Unit,
     val start: () -> Unit, val selectProfile: (ItineraryProfile) -> Unit,
     val changeEndpoint: (ItineraryEnd, MapPlace?) -> Unit, val pick: (ItineraryEnd, EndpointPicker) -> Unit,
+    val record: ((Long) -> Unit)? = null,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -166,6 +167,13 @@ internal fun ItineraryActions(state: ItineraryPanelState, preview: SavedItinerar
             Text(stringResource(R.string.itinerary_saved), Modifier.align(Alignment.CenterVertically),
                 style = MaterialTheme.typography.labelMedium)
         }
+    }
+    state.record?.let { record ->
+        OutlinedButton(onClick = { record(preview.id) }, enabled = !state.saving && !state.loading) {
+            Text(stringResource(R.string.itinerary_record))
+        }
+        if (preview.id == 0L) Text(stringResource(R.string.itinerary_record_save),
+            style = MaterialTheme.typography.bodySmall)
     }
     if (draft != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
         TextButton(onClick = state.edit, enabled = !state.saving && !state.loading) {

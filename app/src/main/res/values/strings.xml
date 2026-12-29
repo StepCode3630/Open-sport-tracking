@@ -253,6 +253,9 @@
     <string name="gpx_download">Hors ligne</string>
     <string name="gpx_preview">Aperçu 3D</string>
     <string name="gpx_start_distance">Départ à %1$s à vol d’oiseau</string>
+    <string name="itinerary_record">Enregistrer sur cet itinéraire</string>
+    <string name="itinerary_record_save">Cet itinéraire sera ajouté à tes itinéraires sur ce téléphone.</string>
+    <string name="route_remaining">Distance restante : %1$s</string>
     <string name="gpx_progress">%1$s parcourus · %2$s restants</string>
     <string name="gpx_off_route">Hors du parcours</string>
     <string name="gpx_inspection">%1$s · %2$s</string>

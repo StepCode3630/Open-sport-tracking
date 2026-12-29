@@ -78,6 +78,7 @@ internal fun TrackerScreen(
     liveRecording: StateFlow<LiveRecording?>,
     recordingError: StateFlow<Int?>,
     observeTrack: (Long) -> Flow<List<TrackPoint>>,
+    initialSport: Sport,
     initialFavorites: Set<Sport>,
     onFavoritesChanged: (Set<Sport>) -> Unit,
     initialRecordingMetrics: Map<Sport, List<RecordingMetric>>,
@@ -119,7 +120,7 @@ internal fun TrackerScreen(
         }
         previousLive = live
     }
-    var sport by rememberSaveable { mutableStateOf(Sport.CYCLING) }
+    var sport by rememberSaveable { mutableStateOf(initialSport) }
     var favorites by remember { mutableStateOf(initialFavorites) }
     var showSportPicker by rememberSaveable { mutableStateOf(false) }
     var showItineraryPicker by rememberSaveable { mutableStateOf(false) }

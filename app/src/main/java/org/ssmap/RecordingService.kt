@@ -17,6 +17,7 @@ import android.os.Bundle
 import android.os.IBinder
 import android.os.SystemClock
 import android.util.Log
+import androidx.core.content.edit
 import androidx.room.withTransaction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -139,11 +140,13 @@ class RecordingService : Service(), LocationListener {
 
         val startedAt = SystemClock.elapsedRealtime()
         activeWorkout = workout
-        autoPause = if (autoPauseEnabled(workout.sport, getSharedPreferences(RECORDING_OPTIONS, MODE_PRIVATE)::getBoolean))
+        val options = getSharedPreferences(RECORDING_OPTIONS, MODE_PRIVATE)
+        autoPause = if (autoPauseEnabled(workout.sport, options::getBoolean))
             AutoPause(startedAt) else null
         segment = RecordingSegment(startedAt, workout.activeMillis, workout.distanceMeters)
         app.liveRecording.value = LiveRecording(workout.id, workout.activeMillis, startedAt)
         locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1_000L, 0f, this, mainLooper)
+        options.edit { putString(LAST_RECORDING_SPORT, workout.sport.name) }
         checkpointJob?.cancel()
         checkpointJob = scope.launch {
             while (isActive) {

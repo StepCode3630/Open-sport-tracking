@@ -12,6 +12,7 @@ Use the [architecture guide](architecture.md#where-to-start) to select a section
 ## Recording
 
 - Record cycling, running, and walking without a destination or an internet connection. Support manual pause, resume, and finish. Keep recording when the screen is locked and exclude paused time. Show current speed, distance traveled, and active time by default, with configurable metrics.
+- Prefill Record with the last sport started or resumed on this device, defaulting to cycling. Explain precise location when requesting it. Distinguish following a GPX on Map from importing a completed workout in Profile.
 - Use consistent pictograms alongside the labels for cycling, running and walking across the app. Reuse the cycling and walking pictograms for their routing profiles.
 - Show GPS readiness and estimated accuracy before departure. Allow starting while the app is searching for a fix. Emphasize current speed during recording and keep distance and active time visible below it. Offer finish when paused or after an interruption, and confirm with distance and active time before saving.
 - Warn after 15 seconds without a new GPS fix while the timer runs, once the current segment has received a fix. Clear the warning on recovery or pause. When reopening an interrupted workout, explain that recorded points are preserved and offer resume and finish.

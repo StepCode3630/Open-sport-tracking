@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
                 liveRecording = app.liveRecording,
                 recordingError = app.recordingError,
                 observeTrack = dao::observeTrackPoints,
+                initialSport = lastRecordingSport(recordingOptions.getString(LAST_RECORDING_SPORT, null)),
                 initialFavorites = Sport.entries.filter { it.name in favoriteNames }.toSet(),
                 onFavoritesChanged = { favorites ->
                     preferences.edit { putStringSet(FAVORITE_SPORTS, favorites.map { it.name }.toSet()) }

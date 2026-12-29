@@ -45,7 +45,7 @@ Use the actual filename if Android added a suffix. Expect one H.264 video stream
 
 ### Recreate the synthetic route
 
-This Python 3 snippet reproduces the geometry and timestamps of the original emulator fixture as GPX. Import through **Profil → Importer un GPX** and choose **Vélo** on a test device. The original test used a recorded-workout fixture. GPX import exercises a different loading path and computes its own speeds. No temporary files from the original session are required.
+This Python 3 snippet reproduces the geometry and timestamps of the original emulator fixture as GPX. Import through **Profil → Sorties → +** and choose **Vélo** on a test device. The original test used a recorded-workout fixture. GPX import exercises a different loading path and computes its own speeds. No temporary files from the original session are required.
 
 ```sh
 python3 - <<'PY'

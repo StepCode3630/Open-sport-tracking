@@ -5,6 +5,13 @@ import org.junit.Test
 
 class RecordingOptionsTest {
     @Test
+    fun lastSportRestoresKnownNamesAndDefaultsToCycling() {
+        Sport.entries.forEach { assertEquals(it, lastRecordingSport(it.name)) }
+        assertEquals(Sport.CYCLING, lastRecordingSport(null))
+        assertEquals(Sport.CYCLING, lastRecordingSport("UNKNOWN"))
+    }
+
+    @Test
     fun mapFollowsAppUnlessOverriddenAndOutdoorTemporarilyRaisesContrast() {
         val defaults = MapAppearance()
         assertEquals(true, defaults.isDark(true))

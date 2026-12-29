@@ -121,7 +121,7 @@ In **Carte**, tap **+** or **−** for one zoom level, or hold either button for
 
 ### Follow a GPX route offline
 
-1. In **Carte**, open **Outils de carte**, select **Ouvrir un GPX**, and choose a GPX track or route from the Android file picker.
+1. In **Carte**, open **Outils de carte**, select **Ouvrir un GPX à suivre**, and choose a GPX track or route from the Android file picker.
 2. Use the chevron or swipe the header to resize the GPX card. Tap the gold line to reopen it. Drag across the elevation chart to locate a point on the map. **Inverser** changes direction, including the chart and start distance. **Sauvegarder** saves the displayed direction in **Profil → Itinéraires**. **Aperçu 3D** opens the constant-speed player without adding a workout.
 3. While connected, tap **Hors ligne** to preview the area around the entire GPX. For a smaller area, choose **Outils de carte → Télécharger cette zone** and pan or zoom inside the highlighted frame. Check the dimensions, edit the suggested name and tap **Télécharger**. Wait for **Zone disponible hors ligne**. The expanded GPX panel checks the continuous route against all completed areas, respecting track breaks. Save multiple areas for longer routes.
 4. Switch to airplane mode and use **Outils de carte → Cartes hors ligne** to jump to a saved area. On the GPX card, press **Suivre le parcours** and allow precise location to center the map on the GPS marker. The card collapses and shows estimated route progress and remaining distance when a fix is within 50 m of the track. Reopen it and press **Arrêter le suivi** to stop centering.

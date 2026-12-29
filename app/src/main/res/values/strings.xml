@@ -183,7 +183,7 @@
     <string name="recording_gps_ready">GPS prêt</string>
     <string name="recording_gps_limited">GPS peu précis</string>
     <string name="recording_gps_accuracy">± %1$d m</string>
-    <string name="recording_gps_permission">Localisation précise requise</string>
+    <string name="recording_gps_permission">Choisis la localisation précise pour enregistrer ton tracé.</string>
     <string name="recording_gps_disabled">GPS désactivé</string>
     <string name="recording_allow_location">Autoriser</string>
     <string name="recording_metrics">Personnaliser les statistiques</string>
@@ -233,7 +233,7 @@
     <string name="recording_gps_lost">Signal GPS perdu. Le chrono continue.</string>
     <string name="recovery_message">Les points enregistrés ont été conservés. Tu peux reprendre ou terminer cette sortie.</string>
     <string name="notification_channel">Enregistrement des sorties</string>
-    <string name="location_required">Autorise la localisation précise pour enregistrer ton trajet.</string>
+    <string name="location_required">Active la localisation précise pour que le GPS puisse suivre ta position.</string>
     <string name="location_disabled">Active la localisation du téléphone, puis réessaie.</string>
     <string name="recording_error">Une erreur a interrompu l’enregistrement. Vérifie l’espace disponible, puis réessaie.</string>
     <string name="settings">Paramètres</string>
@@ -241,7 +241,7 @@
     <string name="route_map_follow">Suivre ma position</string>
     <string name="route_map_suspend">Suspendre le suivi de ma position</string>
     <string name="route_map_locate">Me localiser</string>
-    <string name="gpx_open">Ouvrir un GPX</string>
+    <string name="gpx_open">Ouvrir un GPX à suivre</string>
     <string name="gpx_route">Itinéraire GPX</string>
     <string name="gpx_details">Afficher la fiche GPX</string>
     <string name="gpx_collapse">Réduire</string>
@@ -268,8 +268,8 @@
     <string name="gpx_export">Exporter en GPX</string>
     <string name="gpx_export_success">Fichier GPX enregistré.</string>
     <string name="gpx_export_error">Échec de l’export GPX. Vérifie l’emplacement et réessaie.</string>
-    <string name="gpx_import">Importer un GPX</string>
-    <string name="gpx_import_sport">Choisis le sport de cette sortie.</string>
+    <string name="gpx_import">Importer un GPX comme sortie</string>
+    <string name="gpx_import_sport">Choisis le sport de cette sortie terminée. Pour suivre le tracé, ouvre le GPX dans Carte.</string>
     <string name="gpx_import_confirm">Importer la sortie</string>
     <string name="gpx_import_loading">Importation…</string>
     <string name="gpx_import_success">Sortie importée</string>

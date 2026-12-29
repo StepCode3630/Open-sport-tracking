@@ -83,7 +83,7 @@ internal fun parseGpx(input: InputStream, parser: XmlPullParser): List<List<Rout
     return segments
 }
 
-private fun gpxTime(value: String): Long? = try {
+internal fun gpxTime(value: String): Long? = try {
     OffsetDateTime.parse(value).takeIf { it.year in 1..9999 }?.toInstant()?.toEpochMilli()
 } catch (_: DateTimeParseException) {
     null

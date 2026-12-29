@@ -33,7 +33,7 @@ internal fun writeGpx(workout: Workout, points: List<TrackPoint>, output: Output
     element("name", workout.gpxFileName().removeSuffix(".gpx"))
     element("type", sport)
     // Untimed imports use the import date as a placeholder in Room.
-    val exportTimes = workout.measuredActiveMillis != null
+    val exportTimes = workout.measuredActiveMillis != null && (!workout.imported || points.last().activeMillis > 0)
     var previous: TrackPoint? = null
     for (point in points) {
         if (previous == null || !previous.connectsTo(point, workout.imported)) {

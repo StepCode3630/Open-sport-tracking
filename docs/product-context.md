@@ -53,12 +53,11 @@ Use the [architecture guide](architecture.md#where-to-start) to select a section
 
 See the [Profile specification](profile-spec.md) for the confirmed rules and deferred features.
 
-## Planned local activity migration
+## Local activity migration
 
-- After the first personal trial, offer an optional Strava history import on first launch. The user downloads their [Strava account archive](https://support.strava.com/en-us/articles/15401919-how-do-i-export-my-strava-data) from Strava, then selects the ZIP on the phone. The app imports the archive offline without a backend, an app account, or OAuth. This is a one-time transfer of the selected archive.
-- The confirmed scope covers the English-language archive, its activity metadata, activities without GPS, and available GPX, FIT, and TCX tracks.
-- The proposed flow lets users skip onboarding import and return to it from Profile. Before saving, it previews the activities and reports duplicates or entries that cannot be imported. Activities without GPS appear in the history with their available statistics.
-- Consider file-based imports from other providers later. The next provider, additional archive languages, and duplicate handling are open decisions.
+- Offer English Strava ZIP import only in Profile settings. Process the selected [account archive](https://support.strava.com/en-us/articles/15401919-how-do-i-export-my-strava-data) locally without a backend, sign-in or OAuth.
+- Group road, gravel and mountain bike activities with cycling, trail runs with running and hikes with walking. Show the original type in the preview. Exclude unsupported sports. Keep supported activities without GPS and flag unreadable or missing tracks. Read GPX, FIT and TCX, including gzip.
+- Require explicit confirmation after showing the activities, unavailable files, unsupported sports and likely duplicates. Skip repeated IDs in the file and same-sport departures within one minute. Recheck before completing the atomic import. See [usage and limits](../README.md#import-a-strava-archive).
 
 ## Motion and accessibility
 

@@ -1,0 +1,14 @@
+<resources>
+    <string name="strava_title">Import Strava</string>
+    <string name="strava_help">Choisis l’archive ZIP en anglais de ton compte Strava. L’analyse reste sur ton téléphone. Vérifie les sorties avant de confirmer.</string>
+    <string name="strava_open">Choisir le ZIP Strava</string>
+    <string name="strava_summary">À importer : %1$d (sans GPS : %2$d)\nDoublons potentiels ignorés : %3$d\nFichiers ou lignes illisibles : %4$d\nSports non pris en charge : %5$d\n\nUn même identifiant ou un départ à une minute près pour le même sport signale un doublon potentiel.</string>
+    <string name="strava_unreadable">Absent ou illisible : %1$s</string>
+    <string name="strava_duplicate">Doublon potentiel · ignoré</string>
+    <string name="strava_excluded">Activité exclue</string>
+    <string name="strava_gps">Avec tracé GPS</string>
+    <string name="strava_no_gps">Sans GPS · métadonnées uniquement</string>
+    <string name="strava_confirm">Importer (%1$d)</string>
+    <string name="strava_success">Import Strava terminé. Sorties ajoutées : %1$d.</string>
+    <string name="strava_error">Import impossible. Vérifie le ZIP en anglais, la présence de activities.csv et l’espace disponible. Aucune sortie ajoutée.</string>
+</resources>

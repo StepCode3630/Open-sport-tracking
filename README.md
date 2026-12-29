@@ -93,7 +93,7 @@ For a heatmap, edit **Séries de jours actifs** and choose **Calendrier d’acti
 
 Open **Profil → Plus → Records** or **Objectifs**. Pin either under **Personnaliser les onglets**. In **Statistiques**, use the pencil and **Ajouter un bloc** to add either summary. Their periods stay fixed when you change the dashboard period.
 
-- **Records** shows up to three recent personal bests per selected sport across the entire history. Tap one for the progression chart, step through the improvements with the arrows and tap a workout to review it. Under **Tous les records**, choose a sport and use **+** to track a distance in kilometres or a duration. Removing a custom event stops tracking it. Adding it again restores retained records. GPX imports never set records.
+- **Records** shows up to three recent personal bests per selected sport across the entire history. Tap one for the progression chart, step through the improvements with the arrows and tap a workout to review it. Under **Tous les records**, choose a sport and use **+** to track a distance in kilometres or a duration. Removing a custom event stops tracking it. Adding it again restores retained records. Imported workouts never set records.
 - **Objectifs** shows the current month for the selected sports plus combined goals with their full progress. Tap a goal to see contributing workouts by day and other months of the same series. **Tous les objectifs** also shows upcoming goals and past results. Use **+** to set a goal starting next month or later. Select **Répéter chaque mois** for a series.
 - Edit a scheduled goal with the pencil. From a running series, the pencil changes the next target and the bin stops future months. A one-off goal can be deleted during its month. Completed months stay frozen. See the [eligibility and timing rules](docs/profile-spec.md#monthly-goals).
 
@@ -146,9 +146,18 @@ In **Profil → Paramètres → Archive locale**, use **Exporter une archive** a
 
 **Restaurer une archive** checks the format, checksum, geometry and recording data and shows additions and skipped duplicates separately for workouts and routes. Confirm to add items in one transaction or cancel without changes. Identical entries are skipped. Edited versions remain separate. A failed restore leaves existing data unchanged. The app needs temporary private space for one file, up to 512 MiB. Version 1 accepts up to 100,000 entries per library, 300,000 points per track and 8 MiB per route geometry.
 
+### Import a Strava archive
+
+In **Profil → Paramètres → Import Strava**, choose the English ZIP from Strava. Keep it zipped. Review the list and confirm or cancel. No data is uploaded. The app uses a temporary private copy and needs enough free space for it.
+
+- The preview shows the original type and date, mapped sport, distance, duration and track status. It skips unsupported sports, invalid rows, repeated activity IDs within the ZIP and potential duplicates (same sport within 60 seconds of another departure). Check the list for separate activities that started close together.
+- History stores the name, description, mapped sport, start date (UTC), elapsed and moving times when available, distance and usable GPS samples. The importer prefers the detailed distance in metres and assumes kilometres for the display-only distance. The original ZIP remains the source for other fields such as gear, heart rate and power.
+- Supported activities without GPS remain in history. Missing or unreadable tracks are flagged and only the activity summary is imported. GPX, FIT and TCX files may be gzip-compressed.
+- Limits: 512 MiB ZIP, 100,000 entries, 50,000 CSV rows, 8 MiB per CSV or track before and after gzip, 100,000 points per track and 1 GiB total decoded track data.
+
 ### Import a GPX workout
 
-In **Profil → Sorties**, tap **+**, pick a local GPX file, and choose its sport. The app saves it as a completed workout with its track and distance. The **GPX** label identifies imported workouts.
+In **Profil → Sorties**, tap **+**, pick a local GPX file, and choose its sport. The app saves it as a completed workout with its track and distance. The **Importée** label identifies imported workouts.
 
 The earliest valid point timestamp gives the workout date. Even if the workout crosses midnight, date filters use the departure day in the phone's time zone. Partially timed tracks keep this date and play at constant speed without measured duration or speed. Tracks without any valid timestamps appear under **Date inconnue**. Date filters exclude them, and their suggested GPX export filenames omit the date.
 

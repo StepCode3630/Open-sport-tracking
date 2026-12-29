@@ -18,6 +18,8 @@ Keep Carte, Enregistrer and Profil in the main navigation. The Profile header co
 
 ## Sorties, Itinéraires and Favoris
 
+Offer [local Strava migration](product-context.md#local-activity-migration) in settings only. Strava workouts follow the same statistics and record rules as other imported workouts.
+
 Keep completed workouts separate from prepared routes. The plus icon imports GPX into the current list. In Sorties it creates a completed workout. In Itinéraires it saves a route for following. A prepared route contributes nothing to activity totals.
 
 Both lists support custom names, descriptions, favorites, search, filters, sorting and a favorites filter. Favoris also provides direct access to favorites from both lists. Group workout history chronologically. Show sport, known date and time and two or three user-selected metrics per sport. Use only available route information for itineraries. Preserve workout detail, sport correction, deletion, analysis, replay, memories, video, GPX export and route reopening for offline following.
@@ -94,7 +96,7 @@ Use the existing [workout measurement rules](product-context.md#workout-details-
 | Source | Statistics | Personal records | Monthly goals |
 | --- | --- | --- | --- |
 | Finished in-app recording | Available measures | Eligible | Eligible for matching goals |
-| Imported GPX with usable date | Available measures for the activity date | Never | Only valid imports with sufficient data for the goal |
+| Imported workout with usable date | Available measures for the activity date | Never | Only valid imports with sufficient data for the goal |
 | GPX without a usable date | Only the all-time distance total for the selected sports. Exclude from counts, averages, extremes, distributions, calendar and cumulative series | Never | Never |
 | Prepared itinerary | None | None | None |
 

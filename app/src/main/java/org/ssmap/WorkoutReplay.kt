@@ -72,8 +72,10 @@ private fun median(a: Double?, b: Double?, c: Double?): Double? {
 internal class WorkoutReplay(
     points: List<TrackPoint>,
     imported: Boolean = false,
-    val constantSpeed: Boolean = false,
+    constantSpeed: Boolean = false,
 ) {
+    // Strava may provide a duration without timestamps on the track.
+    val constantSpeed = constantSpeed || (imported && points.lastOrNull()?.activeMillis == 0L)
     data class Sample(val time: Long, val connected: Boolean, val frame: ReplayFrame, val medianSpeed: Double?)
 
     val firstFixMillis = points.firstOrNull()?.activeMillis ?: 0L
@@ -110,7 +112,7 @@ internal class WorkoutReplay(
             }
             val altitude = median(last?.altitudeMeters, point.altitudeMeters, next?.altitudeMeters)
                 ?: point.altitudeMeters
-            val medianSpeed = if (constantSpeed) null else median(
+            val medianSpeed = if (this.constantSpeed) null else median(
                 last?.speedMetersPerSecond, point.speedMetersPerSecond, next?.speedMetersPerSecond)
 
             // Keep the last extreme until a 3 m reversal, including gradual changes across many fixes.
@@ -133,8 +135,8 @@ internal class WorkoutReplay(
                 }
             }
             // A millisecond per millimeter lets the same player interpolate by distance.
-            val time = if (constantSpeed) (distance * 1000).roundToLong() else point.activeMillis - firstFixMillis
-            val speed = point.speedMetersPerSecond.takeUnless { constantSpeed }
+            val time = if (this.constantSpeed) (distance * 1000).roundToLong() else point.activeMillis - firstFixMillis
+            val speed = point.speedMetersPerSecond.takeUnless { this.constantSpeed }
             // Average over the last 50 m and restart at gaps to limit GPS noise.
             if (!connected || altitude == null) slopeStart = result.size
             while (slopeStart < result.size && (result[slopeStart].frame.altitudeMeters == null ||
@@ -155,8 +157,8 @@ internal class WorkoutReplay(
 
     val availableMetrics = ReplayMetric.entries.filter { metric ->
         when (metric) {
-            ReplayMetric.SPEED -> !constantSpeed && samples.any { it.frame.speedMetersPerSecond != null }
-            ReplayMetric.ELAPSED, ReplayMetric.AVERAGE -> !constantSpeed
+            ReplayMetric.SPEED -> !this.constantSpeed && samples.any { it.frame.speedMetersPerSecond != null }
+            ReplayMetric.ELAPSED, ReplayMetric.AVERAGE -> !this.constantSpeed
             ReplayMetric.GAIN -> samples.lastOrNull()?.frame?.elevationGainMeters != null
             ReplayMetric.ALTITUDE -> samples.any { it.frame.altitudeMeters != null }
             ReplayMetric.GRADE -> samples.any { it.frame.grade != null }

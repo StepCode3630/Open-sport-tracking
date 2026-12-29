@@ -35,4 +35,4 @@ Confirm broader priorities with more Android users. See the [initial survey](his
 
 ## Activity migration
 
-The [confirmed Strava archive scope and proposed flow](product-context.md#planned-local-activity-migration) are for after the first personal trial. Additional languages, duplicate handling and the next provider remain open.
+[English Strava archive import](product-context.md#local-activity-migration) is available from Profile settings. Additional languages and other providers remain deferred.

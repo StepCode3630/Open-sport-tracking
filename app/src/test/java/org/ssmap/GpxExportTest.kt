@@ -49,6 +49,9 @@ class GpxExportTest {
         assertEquals("sortie-42.gpx", workout.gpxFileName())
         assertTrue(xml.contains("<name>sortie-42</name>"))
         assertFalse(xml.contains("<time>"))
+        val summaryOnly = workout.copy(activeMillis = 60_000, finishedAt = workout.startedAt + 60_000)
+        assertFalse(export(summaryOnly, imported.points).contains("<time>"))
+        assertTrue(WorkoutReplay(imported.points, imported = true).constantSpeed)
         assertEquals(segments, parseGpx(xml.byteInputStream(), KXmlParser()))
     }
 

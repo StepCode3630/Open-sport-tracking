@@ -100,6 +100,9 @@ internal interface WorkoutDao {
     @Query("SELECT id FROM Workout WHERE status = 'FINISHED' ORDER BY id")
     suspend fun finishedIds(): List<Long>
 
+    @Query("SELECT sport, startedAt FROM Workout WHERE status = 'FINISHED'")
+    suspend fun stravaStarts(): List<StravaStart>
+
     @Query("SELECT * FROM Workout WHERE status = 'FINISHED' AND startedAt = :start")
     suspend fun finishedAtStart(start: Long): List<Workout>
 

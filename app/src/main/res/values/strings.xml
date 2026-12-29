@@ -275,8 +275,8 @@
     <string name="gpx_import_success">Sortie importée</string>
     <string name="gpx_import_error">Impossible d’importer ce fichier. Vérifie qu’il contient un tracé GPX valide et que le téléphone dispose d’assez d’espace.</string>
     <string name="workout_unknown_date">Date inconnue</string>
-    <string name="gpx_source">Import GPX</string>
-    <string name="gpx_source_date">GPX · %1$s</string>
+    <string name="gpx_source">Importée</string>
+    <string name="gpx_source_date">Importée · %1$s</string>
     <string name="offline_map_download">Télécharger cette zone</string>
     <string name="offline_maps_title">Cartes hors ligne</string>
     <string name="offline_maps_empty">Aucune zone téléchargée.</string>

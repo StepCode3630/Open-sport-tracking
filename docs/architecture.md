@@ -35,6 +35,7 @@ Pick the row for the request. Use the source entry for implementation questions 
 
 ## Profile and workout details
 
+- [StravaArchive](../app/src/main/java/org/ssmap/StravaArchive.kt) checks the ZIP and English CSV, groups sports and compares departures. [StravaTracks](../app/src/main/java/org/ssmap/StravaTracks.kt) reads GPX, TCX and Garmin FIT data. ProfileRoute manages confirmation and private file cleanup.
 - [LibraryArchive](../app/src/main/java/org/ssmap/LibraryArchive.kt) streams versioned local snapshots through private cache files. [ProfileRoute](../app/src/main/java/org/ssmap/ProfileRoute.kt) handles the document pickers. Restore validates the snapshot before merging through Room and MonthlyGoalStore in one transaction.
 
 - [ProfileRoute](../app/src/main/java/org/ssmap/ProfileRoute.kt) connects the libraries and dashboard. [ProfileIdentity](../app/src/main/java/org/ssmap/ProfileIdentity.kt) stores optional identity separately in preferences. [ProfileLibrary](../app/src/main/java/org/ssmap/ProfileLibrary.kt) connects library rows and previews to detail actions.

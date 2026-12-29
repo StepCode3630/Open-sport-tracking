@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -110,7 +112,7 @@ private fun ArchiveConfirmationPreview() = DesignPreview {
 }
 
 @Composable
-internal fun ArchiveSettings(busy: Boolean, message: String?, export: () -> Unit, restore: () -> Unit) {
+internal fun ArchiveSettings(busy: Boolean, message: String?, export: () -> Unit, restore: () -> Unit, strava: () -> Unit) {
     Heading(stringResource(R.string.archive_title), compact = true)
     Text(stringResource(R.string.archive_contents), style = MaterialTheme.typography.bodyMedium)
     Text(stringResource(R.string.archive_merge), style = MaterialTheme.typography.bodyMedium)
@@ -121,6 +123,9 @@ internal fun ArchiveSettings(busy: Boolean, message: String?, export: () -> Unit
     if (!busy) {
         ProfileRow(R.drawable.ic_download, R.string.archive_export, export)
         ProfileRow(R.drawable.ic_add, R.string.archive_restore, restore)
+        Heading(stringResource(R.string.strava_title), compact = true)
+        Text(stringResource(R.string.strava_help), style = MaterialTheme.typography.bodyMedium)
+        ProfileRow(R.drawable.ic_add, R.string.strava_open, strava)
     }
 }
 
@@ -179,7 +184,7 @@ private fun ProfileEditor(pinned: List<ProfileSection>, hidden: List<ProfileSect
 @Composable
 private fun ProfileSettingsPreview() = DesignPreview {
     ProfileSettings(Samples.identity, ProfileSection.pinned(null), emptyList(), false, false,
-        Appearance.SYSTEM, {}, {}, {}, {}, {}, {}) { ArchiveSettings(false, null, {}, {}) }
+        Appearance.SYSTEM, {}, {}, {}, {}, {}, {}) { ArchiveSettings(false, null, {}, {}, {}) }
 }
 
 @ComponentPreview
@@ -187,4 +192,55 @@ private fun ProfileSettingsPreview() = DesignPreview {
 private fun ProfileSectionsPreview() = DesignPreview {
     val pinned = ProfileSection.pinned(null)
     Column { ProfileEditor(pinned, ProfileSection.available - pinned) {} }
+}
+
+@Composable
+internal fun StravaConfirmation(rows: List<StravaRow>, decide: (Boolean) -> Unit) {
+    val count = rows.count { it.add }
+    AlertDialog(
+        onDismissRequest = { decide(false) },
+        title = { Text(stringResource(R.string.strava_title)) },
+        text = {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(Spacing.panel)) {
+                item {
+                    Text(stringResource(R.string.strava_summary, count, rows.count { it.add && !it.gps },
+                        rows.count { it.duplicate }, rows.count { it.unreadable != null },
+                        rows.count { it.workout == null && it.unreadable == null }))
+                }
+                items(rows) { row ->
+                    Column {
+                        Text(row.title, style = MaterialTheme.typography.titleSmall)
+                        Text(listOf(row.date, row.type).filter { it.isNotBlank() }.joinToString(" · "))
+                        val workout = row.workout
+                        if (workout != null) {
+                            Text(listOf(stringResource(workout.sport.label), distance(workout.distanceMeters),
+                                workoutDuration(workout)).joinToString(" · "))
+                        }
+                        if (row.unreadable != null) Text(stringResource(R.string.strava_unreadable, row.unreadable),
+                            color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(when {
+                            row.duplicate -> R.string.strava_duplicate
+                            workout == null -> R.string.strava_excluded
+                            row.gps -> R.string.strava_gps
+                            else -> R.string.strava_no_gps
+                        }))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (count > 0) TextButton(onClick = { decide(true) }) { Text(stringResource(R.string.strava_confirm, count)) }
+            else TextButton(onClick = { decide(false) }) { Text(stringResource(R.string.itinerary_close)) }
+        },
+        dismissButton = {
+            if (count > 0) TextButton(onClick = { decide(false) }) { Text(stringResource(R.string.cancel)) }
+        },
+    )
+}
+
+@ComponentPreview
+@Composable
+private fun StravaConfirmationPreview() = DesignPreview {
+    StravaConfirmation(listOf(StravaRow("Sortie du matin", "Gravel Ride", "May 3, 2024",
+        Workout(sport = Sport.CYCLING, startedAt = 0), unreadable = "activities/1.fit"))) {}
 }

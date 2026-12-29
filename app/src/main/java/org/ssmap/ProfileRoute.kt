@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ssmap.design.screens.profile.ArchiveConfirmation
 import org.ssmap.design.screens.profile.ArchiveSettings
+import org.ssmap.design.screens.profile.StravaConfirmation
 import org.ssmap.design.screens.profile.ImportProgressDialog
 import org.ssmap.design.screens.profile.WorkoutAction
 import org.ssmap.design.screens.profile.WorkoutActionDialog
@@ -271,7 +272,15 @@ internal fun ArchiveActions() {
         }
     }
 
-    fun transfer(uri: Uri?, restore: Boolean) {
+    var strava by remember { mutableStateOf<Pair<List<StravaRow>, CompletableDeferred<Boolean>>?>(null) }
+    strava?.let { (rows, decision) ->
+        StravaConfirmation(rows) { confirmed ->
+            strava = null
+            decision.complete(confirmed)
+        }
+    }
+
+    fun transfer(uri: Uri?, restore: Boolean, fromStrava: Boolean = false) {
         if (uri == null || busy) return
         busy = true
         message = null
@@ -282,6 +291,14 @@ internal fun ArchiveActions() {
                     try {
                         if (restore) {
                             checkNotNull(app.contentResolver.openInputStream(uri)).use { it.copyArchiveTo(file) }
+                            if (fromStrava) {
+                                val rows = scanStrava(file, app.database.workouts().stravaStarts(), Xml::newPullParser)
+                                val answer = CompletableDeferred<Boolean>()
+                                withContext(Dispatchers.Main) { strava = rows to answer }
+                                if (!answer.await()) return@withContext null
+                                val added = app.importStrava(file, rows, Xml::newPullParser)
+                                return@withContext app.getString(R.string.strava_success, added)
+                            }
                             val plan = app.previewArchive(file)
                             val decision = CompletableDeferred<Boolean>()
                             withContext(Dispatchers.Main) { pending = plan to decision }
@@ -301,7 +318,11 @@ internal fun ArchiveActions() {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                message = app.getString(if (restore) R.string.archive_restore_error else R.string.archive_export_error)
+                message = app.getString(when {
+                    fromStrava -> R.string.strava_error
+                    restore -> R.string.archive_restore_error
+                    else -> R.string.archive_export_error
+                })
             } finally {
                 busy = false
             }
@@ -312,6 +333,8 @@ internal fun ArchiveActions() {
         transfer(it, false)
     }
     val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { transfer(it, true) }
+    val zip = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { transfer(it, true, true) }
     ArchiveSettings(busy, message,
-        { export.launch("OpenSportTracking.ost") }, { restore.launch(arrayOf("*/*")) })
+        { export.launch("OpenSportTracking.ost") }, { restore.launch(arrayOf("*/*")) },
+        { zip.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) })
 }

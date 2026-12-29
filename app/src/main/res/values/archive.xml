@@ -1,0 +1,12 @@
+<resources>
+    <string name="archive_title">Archive locale</string>
+    <string name="archive_contents">Le fichier .ost contient tes sorties terminées, leurs points GPS et tes itinéraires enregistrés, avec les noms, descriptions et favoris. Il exclut les souvenirs, vidéos, objectifs, réglages et cartes hors ligne. Le fichier n’est pas chiffré. Garde-le en lieu sûr.</string>
+    <string name="archive_merge">Le fichier est vérifié avant tout ajout. Tes données sont conservées et les copies identiques sont ignorées.</string>
+    <string name="archive_export">Exporter une archive</string>
+    <string name="archive_restore">Restaurer une archive</string>
+    <string name="archive_busy">Traitement de l’archive…</string>
+    <string name="archive_exported">Archive exportée.</string>
+    <string name="archive_restored">Archive restaurée. Éléments ajoutés : %1$d.</string>
+    <string name="archive_export_error">Export impossible. Vérifie l’espace disponible et l’emplacement choisi.</string>
+    <string name="archive_restore_error">Impossible de restaurer l’archive. Vérifie le fichier .ost et l’espace disponible. Aucune donnée modifiée.</string>
+</resources>

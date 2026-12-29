@@ -27,6 +27,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import org.ssmap.*
@@ -43,6 +46,7 @@ internal fun ProfileSettings(
     customize: Boolean, editIdentity: Boolean, appearance: Appearance, back: () -> Unit,
     onEdit: () -> Unit, onCustomize: () -> Unit, onAppearance: (Appearance) -> Unit,
     onPin: (List<ProfileSection>) -> Unit, onIdentity: (ProfileIdentity) -> Unit,
+    archive: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.page),
         verticalArrangement = Arrangement.spacedBy(Spacing.panel)) {
@@ -72,7 +76,23 @@ internal fun ProfileSettings(
             }
             Heading(stringResource(R.string.recording_map_appearance), compact = true)
             MapSettings()
+            archive()
         }
+    }
+}
+
+@Composable
+internal fun ArchiveSettings(busy: Boolean, message: String?, export: () -> Unit, restore: () -> Unit) {
+    Heading(stringResource(R.string.archive_title), compact = true)
+    Text(stringResource(R.string.archive_contents), style = MaterialTheme.typography.bodyMedium)
+    Text(stringResource(R.string.archive_merge), style = MaterialTheme.typography.bodyMedium)
+    if (busy || message != null) {
+        Text(if (busy) stringResource(R.string.archive_busy) else message.orEmpty(),
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    }
+    if (!busy) {
+        ProfileRow(R.drawable.ic_download, R.string.archive_export, export)
+        ProfileRow(R.drawable.ic_add, R.string.archive_restore, restore)
     }
 }
 
@@ -131,7 +151,7 @@ private fun ProfileEditor(pinned: List<ProfileSection>, hidden: List<ProfileSect
 @Composable
 private fun ProfileSettingsPreview() = DesignPreview {
     ProfileSettings(Samples.identity, ProfileSection.pinned(null), emptyList(), false, false,
-        Appearance.SYSTEM, {}, {}, {}, {}, {}, {})
+        Appearance.SYSTEM, {}, {}, {}, {}, {}, {}) { ArchiveSettings(false, null, {}, {}) }
 }
 
 @ComponentPreview

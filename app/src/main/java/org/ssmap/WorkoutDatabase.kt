@@ -97,6 +97,12 @@ internal interface WorkoutDao {
     @Query("SELECT * FROM Workout WHERE status = 'FINISHED' ORDER BY startedAt DESC, id DESC")
     fun observeHistory(): Flow<List<Workout>>
 
+    @Query("SELECT id FROM Workout WHERE status = 'FINISHED' ORDER BY id")
+    suspend fun finishedIds(): List<Long>
+
+    @Query("SELECT * FROM Workout WHERE status = 'FINISHED' AND startedAt = :start")
+    suspend fun finishedAtStart(start: Long): List<Workout>
+
     @Query("SELECT * FROM Workout WHERE id = :workoutId AND status = 'FINISHED'")
     suspend fun finishedWorkout(workoutId: Long): Workout?
 

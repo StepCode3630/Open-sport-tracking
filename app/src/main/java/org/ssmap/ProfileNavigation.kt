@@ -105,7 +105,7 @@ internal fun ProfileNavigation(
                 it.save(preferences)
                 identity = it
                 editIdentity = false
-            })
+            }, archive = { ArchiveActions() })
         return
     }
 

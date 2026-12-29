@@ -140,6 +140,12 @@ To plan a route, select a place, open **Itinéraire**, and choose a GPS location
 
 In **Profil → Sorties**, open a finished workout, tap **⋮ → Exporter en GPX**, and choose a filename and destination. The GPX 1.1 file includes the track, sport, available elevations, and recorded timestamps. Pauses and GPS gaps start new segments. Constant-speed imports are exported without timestamps.
 
+### Local library archive
+
+In **Profil → Paramètres → Archive locale**, use **Exporter une archive** and choose a private location. The unencrypted `.ost` file contains finished workouts (including GPX imports), GPS samples, track breaks, saved itineraries, names, descriptions and favorites. It excludes open workouts, memories, videos, personal settings, offline maps, goals and retained records.
+
+**Restaurer une archive** checks the format, checksum, geometry and recording data before adding items in one transaction. Identical entries are skipped. Edited versions remain separate. A failed restore leaves existing data unchanged. The app needs temporary private space for one file, up to 512 MiB. Version 1 accepts up to 100,000 entries per library, 300,000 points per track and 8 MiB per route geometry.
+
 ### Import a GPX workout
 
 In **Profil → Sorties**, tap **+**, pick a local GPX file, and choose its sport. The app saves it as a completed workout with its track and distance. The **GPX** label identifies imported workouts.

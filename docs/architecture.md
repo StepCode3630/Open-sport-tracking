@@ -35,6 +35,8 @@ Pick the row for the request. Use the source entry for implementation questions 
 
 ## Profile and workout details
 
+- [LibraryArchive](../app/src/main/java/org/ssmap/LibraryArchive.kt) streams versioned local snapshots through private cache files. [ProfileRoute](../app/src/main/java/org/ssmap/ProfileRoute.kt) handles the document pickers. Restore validates the snapshot before merging through Room and MonthlyGoalStore in one transaction.
+
 - [ProfileRoute](../app/src/main/java/org/ssmap/ProfileRoute.kt) connects the libraries and dashboard. [ProfileIdentity](../app/src/main/java/org/ssmap/ProfileIdentity.kt) stores optional identity separately in preferences. [ProfileLibrary](../app/src/main/java/org/ssmap/ProfileLibrary.kt) connects library rows and previews to detail actions.
 - [WorkoutStatistics](../app/src/main/java/org/ssmap/design/screens/workout/WorkoutStatistics.kt) renders the workout summary. [WorkoutInsights](../app/src/main/java/org/ssmap/WorkoutInsights.kt) supplies [WorkoutBreakdown](../app/src/main/java/org/ssmap/design/screens/workout/WorkoutBreakdown.kt). Trace deletions from ProfileRoute through [MonthlyGoalStore](../app/src/main/java/org/ssmap/MonthlyGoalStore.kt) to Room and [MemoryDao](../app/src/main/java/org/ssmap/MemoryDao.kt) cascades.
 

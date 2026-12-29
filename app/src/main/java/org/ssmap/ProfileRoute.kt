@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.ssmap.design.screens.profile.ArchiveSettings
 import org.ssmap.design.screens.profile.ImportProgressDialog
 import org.ssmap.design.screens.profile.WorkoutAction
 import org.ssmap.design.screens.profile.WorkoutActionDialog
@@ -250,4 +252,52 @@ internal fun rememberRouteImport(database: WorkoutDatabase, setBusy: (Boolean) -
         }
     }
     return { openRoute.launch(arrayOf("*/*")) }
+}
+
+@Composable
+internal fun ArchiveActions() {
+    val app = LocalContext.current.applicationContext as TrackingApp
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    fun transfer(uri: Uri?, restore: Boolean) {
+        if (uri == null || busy) return
+        busy = true
+        message = null
+        scope.launch {
+            try {
+                message = withContext(Dispatchers.IO) {
+                    val file = File.createTempFile("library-", ".ost", app.cacheDir)
+                    try {
+                        if (restore) {
+                            checkNotNull(app.contentResolver.openInputStream(uri)).use { it.copyArchiveTo(file) }
+                            app.getString(R.string.archive_restored, app.restoreArchive(file))
+                        } else {
+                            app.database.exportArchive(file)
+                            checkNotNull(app.contentResolver.openOutputStream(uri, "wt")).use { output ->
+                                file.inputStream().use { it.copyTo(output) }
+                            }
+                            app.getString(R.string.archive_exported)
+                        }
+                    } finally {
+                        file.delete()
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                message = app.getString(if (restore) R.string.archive_restore_error else R.string.archive_export_error)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) {
+        transfer(it, false)
+    }
+    val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { transfer(it, true) }
+    ArchiveSettings(busy, message,
+        { export.launch("OpenSportTracking.ost") }, { restore.launch(arrayOf("*/*")) })
 }

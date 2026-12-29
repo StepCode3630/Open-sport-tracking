@@ -67,6 +67,15 @@ internal interface ItineraryDao {
     @Query("SELECT id, substr(geometry, 1, 512) AS prefix FROM SavedItinerary")
     suspend fun routePrefixes(): List<RoutePrefix>
 
+    @Query("SELECT id FROM SavedItinerary ORDER BY id")
+    suspend fun savedIds(): List<Long>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM SavedItinerary WHERE geometry = :geometry AND profile = :profile " +
+        "AND departure = :departure AND arrival = :arrival AND distanceMeters = :distance " +
+        "AND name = :name AND description = :description AND favorite = :favorite)")
+    suspend fun contains(geometry: String, profile: ItineraryProfile, departure: String, arrival: String,
+                         distance: Double, name: String, description: String, favorite: Boolean): Boolean
+
     @Query("SELECT * FROM SavedItinerary WHERE id = :id")
     suspend fun find(id: Long): SavedItinerary?
 

@@ -34,4 +34,9 @@
     <color name="error_day">#B52C20</color>
     <color name="error_night">#FF8070</color>
     <color name="chart_amber">#916400</color>
+    <color name="aurora_violet">#7048E8</color>
+    <color name="aurora_cyan">#22D3EE</color>
+    <color name="aurora_blue_day">#94CCFF</color>
+    <color name="aurora_violet_day">#C4B5FD</color>
+    <color name="aurora_cyan_day">#A5F3FC</color>
 </resources>

@@ -16,7 +16,7 @@ Give each main surface and reusable visual component a same-file `@ScreenPreview
 
 ## Local and shared changes
 
-Open [AssistantScreen.kt](../app/src/main/java/org/ssmap/design/screens/profile/AssistantScreen.kt) for the disconnected chat and AI settings previews. Check the moving gradient in the running app and both settings entry points.
+Open [AssistantScreen.kt](../app/src/main/java/org/ssmap/design/screens/profile/AssistantScreen.kt) for the disconnected chat and AI settings previews. Check both settings entry points. Verify [Aurora](../app/src/main/java/org/ssmap/design/screens/profile/AssistantGradient.kt) on device during typing, waiting and reply arrival in both themes. Previews show the simplified gradient.
 
 For the [statistics editor](../app/src/main/java/org/ssmap/design/screens/statistics/DashboardEditor.kt), check long-press entry, handle dragging, auto-scroll, undo, compact ordering and tap alternatives. Verify configuration previews and copy/reset previews against the live dashboard. Include hidden blocks, empty periods, Records and Objectifs. Verify renamed blocks, section boundaries, template replacement and the two-column fallback below 360 dp or above 1.15 font scale.
 

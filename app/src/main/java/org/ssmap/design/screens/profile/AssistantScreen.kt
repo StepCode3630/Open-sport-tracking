@@ -1,11 +1,7 @@
 package org.ssmap.design.screens.profile
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -24,10 +20,6 @@ import androidx.compose.ui.semantics.Role
 import org.ssmap.R
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -52,25 +44,18 @@ internal fun AssistantScreen(
     }
 
     val colors = MaterialTheme.colorScheme
-    val drift by rememberInfiniteTransition(label = "Assistant").animateFloat(
-        0.15f, 0.85f, infiniteRepeatable(tween(9000), RepeatMode.Reverse), label = "Gradients"
-    )
     val openSettings = { onSettings(true) }
-    Column(Modifier.fillMaxSize().imePadding().drawBehind {
-        drawRect(colors.surface)
-        val x = size.width * drift
-        drawRect(Brush.radialGradient(listOf(colors.secondary.copy(alpha = 0.25f), Color.Transparent),
-            Offset(x, size.height * 0.28f), size.maxDimension * 0.65f))
-        drawRect(Brush.radialGradient(listOf(colors.tertiary.copy(alpha = 0.22f), Color.Transparent),
-            Offset(size.width - x, size.height * 0.78f), size.maxDimension * 0.6f))
-    }.padding(Spacing.page)) {
+    val history = session?.history.orEmpty()
+    var focused by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().imePadding()
+        .aurora(focused, busy && question.isNotBlank(), history.size)
+        .padding(Spacing.page)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { ProfileBackTitle(R.string.ai_assistant, back) }
             IconButton(onClick = openSettings, enabled = !busy) {
                 Icon(painterResource(R.drawable.ic_gear), stringResource(R.string.ai_settings))
             }
         }
-        val history = session?.history.orEmpty()
         session?.connection?.let {
             Text("${it.endpoint()?.host} · ${it.model}", style = MaterialTheme.typography.labelMedium, maxLines = 2)
         }
@@ -102,7 +87,8 @@ internal fun AssistantScreen(
         if (notice != 0) Text(stringResource(notice), color = colors.error)
         if (session != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(question, onQuestion, Modifier.weight(1f), enabled = !busy,
+                OutlinedTextField(question, onQuestion, Modifier.weight(1f).onFocusChanged { focused = it.isFocused },
+                    enabled = !busy,
                     label = { Text(stringResource(R.string.ai_message)) }, maxLines = 4)
                 TextButton(onClick = send, enabled = !busy && question.isNotBlank()) {
                     Text(stringResource(R.string.ai_send))

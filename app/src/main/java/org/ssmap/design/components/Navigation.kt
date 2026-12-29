@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
@@ -72,7 +73,7 @@ internal fun AppLayout(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = { AppNavigation(tab, signal, cachedMinutes, select) },
     ) { insets ->
-        Box(Modifier.fillMaxSize().then(if (mapTab) Modifier else Modifier.padding(insets))
+        Box(Modifier.fillMaxSize().then(if (mapTab) Modifier else Modifier.padding(insets).consumeWindowInsets(insets))
             .graphicsLayer { alpha = opacity() }) {
             content(insets)
             if (mapTab) MapSystemBarBackgrounds()

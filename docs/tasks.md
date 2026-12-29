@@ -6,6 +6,8 @@ Read the section for the current request. Record decisions in the owning specifi
 
 P01–P12 and the dashboard are implemented. The release date is open. The dashboard layout checkpoint passed debug assembly and 169 unit tests with 0 lint errors and 12 warnings. Before release, exercise recording → detail → Profile, both GPX flows, offline route reopening, analysis, replay, export and deletion. Check TalkBack, large text, outdoor mode, cached previews, physical haptics and Android Studio previews as applicable. See the [Profile specification](profile-spec.md) and [delivery evidence](history/profile-plan.md#delivery-checkpoints).
 
+The Profile AI assistant is deferred with no target release. Its implementation remains on `feature/assistant-ia`. Keep it out of `main` until it is prioritized again. See the [Ollama test checkpoint](history/profile-plan.md#ai-assistant-checkpoint--2026-12-29).
+
 ## Replay and export
 
 Foreground export and interactive P1–P8 are implemented. The P6–P8 checkpoint reports Samsung checks with synthetic routes and passing debug assembly, 170 unit tests and simulated replay and export checks. Lint reported 0 errors and 12 warnings. Android Studio previews, large-font playback and a full MP4 retest were outside that checkpoint. See [interactive replay evidence](history/replay-progress.md#p6p8--interactive-replay--2026-12-28) and [short export checks](replay-video.md#reproduce-the-check).

@@ -2,6 +2,8 @@
 
 This is the agreed product scope for the Android Profile redesign. See the [Profile tasks](tasks.md#profile) for release checks.
 
+The AI assistant is deferred from the current Profile scope. See the [Profile tasks](tasks.md#profile) for its branch and status.
+
 ## Identity and navigation
 
 Keep Carte, Enregistrer and Profil in the main navigation. The Profile header collapses on scroll. A gear at the top opens app-wide settings, including access to appearance. Prefer recognizable action icons with French accessibility labels. Keep the app usable without entering any personal information.

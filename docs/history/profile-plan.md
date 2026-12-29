@@ -84,6 +84,10 @@ Profile uses the [shared sport pictograms](../../app/src/main/java/org/ssmap/des
 
 The checklist below records the completed delivery lots.
 
+## AI assistant checkpoint — 2026-12-29
+
+The deferred implementation was preserved at `5e6fc02` on `feature/assistant-ia`. Tests on a Samsung phone used a separate debug installation with synthetic rides and goals. Both Qwen3 4B and 8B on Ollama returned the expected historical totals, period comparisons and remaining goal distances. Streaming was observed on the phone. The feature branch passed debug assembly and 178 unit tests. Lint reported 0 errors and 15 warnings. Cloud API providers were not tested.
+
 ## Existing implementation
 
 Paths below are relative to [the Kotlin package](../../app/src/main/java/org/ssmap).

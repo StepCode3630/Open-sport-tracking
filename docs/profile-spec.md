@@ -19,7 +19,14 @@ The Aurora background fades in with slowly shifting blue, violet and cyan waves.
 
 The assistant is optional. Support an HTTPS provider with a user key or a personal server with an optional key, both using OpenAI-compatible Chat Completions. In personal mode allow HTTP for localhost, 127.0.0.1 and literal RFC 1918 IPv4 addresses. Require acknowledgement of the cleartext warning before discovery, testing or saving a LAN HTTP connection. Persist consent through the saved connection. Discover Ollama models automatically without credentials at /api/tags. Support manual refresh with the optional key, manual model entry and pasted tags URLs. Show the destination and model. Testing sends a short prompt without user context. Never switch endpoints automatically.
 
-Before saving, explain what each question sends. Include up to four prior exchanges (up to 2,000 characters per answer), identity, biography (first 1,000 characters), birth date, current measurements, favorite sport, week/month/year/all-time totals by sport and combined, up to 30 latest dated activities with names (first 120 characters), distances, active times and ascent, and up to 30 goals closest to this month with actual progress. Use the dashboard and goal calculations. Exclude GPS tracks, photos and descriptions. Free text can itself contain personal information.
+Before saving, explain the destination, data categories and potential cost of multiple requests. Send the question and up to four prior exchanges (up to 2,000 characters for the latest answer and 400 each for older answers). First ask for up to three read-only lookups. If tools are rejected or omitted, select a category and common French dates and sports locally. Send the selected results with the question for the final answer. Never accept executable queries, writes or endpoint changes from the model.
+
+- Profile fields include identity, biography (first 1,000 characters), birth date, age, current measurements and favorite sport.
+- Filter completed dated workouts across the full history by date, sport and optional name before returning up to 30 recent matches per lookup (names limited to 120 characters). Include undated distance only in all-time totals. Exclude GPS tracks, photos and descriptions. Free text can contain personal information.
+- Compute totals, speed, pace, streaks, rates, distance changes and standard personal records locally. Label periods, units and missing measurements. Compare against an explicit reference or the preceding interval of equal length.
+- Return up to 30 matching monthly goals closest to this month per lookup with progress, amount remaining and a linear projection for ongoing goals.
+
+Show the outgoing question, current task and incremental text. Support a single complete response when streaming is unavailable. Persist only completed exchanges.
 
 Encrypt the connection and conversation locally. Allow clearing history and disconnecting. Confirm before replacing settings or disconnecting when this will delete history. Keep a failed question available for retry.
 

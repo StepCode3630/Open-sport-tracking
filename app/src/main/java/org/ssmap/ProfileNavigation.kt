@@ -50,7 +50,7 @@ internal enum class ProfileSection(
 @Composable
 internal fun ProfileNavigation(
     preferences: SharedPreferences,
-    assistantContext: suspend (ProfileIdentity) -> String,
+    assistantContext: suspend (ProfileIdentity) -> AssistantContext,
     content: @Composable (ProfileSection, (ProfileSection) -> Unit) -> Unit,
 ) {
     var pinned by remember { mutableStateOf(ProfileSection.pinned(preferences.getString("pinned", null))) }

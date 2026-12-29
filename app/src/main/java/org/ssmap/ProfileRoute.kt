@@ -134,8 +134,7 @@ internal fun ProfileScreen(
         val maps = remember { LibraryMaps() }
         ProfileNavigation(preferences, { identity ->
             val today = java.time.LocalDate.now()
-            val stats = statistics.filterNotNull().first().getOrThrow().calculate(StatisticsPeriod.AllTime, today = today)
-            assistantContext(identity, stats, monthlyGoals.progress(), today)
+            AssistantContext(identity, statistics.filterNotNull().first().getOrThrow(), { monthlyGoals.progress() }, today)
         }) { section, navigate ->
             libraries.SaveableStateProvider(section.name) {
                 fun openWorkout(id: Long) {

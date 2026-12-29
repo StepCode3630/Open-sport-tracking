@@ -16,13 +16,15 @@ import org.ssmap.design.screens.profile.AssistantScreen
 @Composable
 internal fun AssistantRoute(
     preferences: SharedPreferences,
-    loadContext: suspend () -> String,
+    loadContext: suspend () -> AssistantContext,
     close: () -> Unit,
 ) {
     val store = remember(preferences) { AssistantStore(preferences) }
     val scope = rememberCoroutineScope()
     var session by remember { mutableStateOf<AssistantSession?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var stage by remember { mutableIntStateOf(0) }
+    var partial by remember { mutableStateOf("") }
     var notice by remember { mutableIntStateOf(0) }
     var settings by rememberSaveable { mutableStateOf(false) }
     var question by remember { mutableStateOf("") }
@@ -45,6 +47,8 @@ internal fun AssistantRoute(
             } catch (_: Exception) {
                 notice = R.string.ai_storage
             } finally {
+                stage = 0
+                partial = ""
                 busy = false
             }
         }
@@ -89,7 +93,7 @@ internal fun AssistantRoute(
         },
         test = { connection ->
             request(connection) {
-                withContext(Dispatchers.IO) { connection.complete("Réponds uniquement OK.") }
+                withContext(Dispatchers.IO) { connection.testChat() }
                 notice = R.string.ai_success
             }
         },
@@ -108,12 +112,16 @@ internal fun AssistantRoute(
             val current = session ?: return@AssistantScreen
             val prompt = question.trim()
             if (prompt.isNotEmpty()) request(current.connection) {
+                stage = R.string.ai_planning
                 val data = withContext(Dispatchers.Default) { loadContext() }
                 val answer = withContext(Dispatchers.IO) {
-                    current.connection.complete(prompt, data, current.history)
+                    current.reply(prompt, data) { label, text ->
+                        stage = label
+                        partial = text
+                    }
                 }
                 save(current.copy(history = current.history + Exchange(prompt, answer)))
                 question = ""
             }
-        }, close = close)
+        }, close = close, stage = stage, partial = partial)
 }

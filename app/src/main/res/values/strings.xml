@@ -348,7 +348,14 @@
     <string name="ai_clear">Effacer la conversation</string>
     <string name="ai_disconnect">Supprimer la connexion</string>
     <string name="ai_loss">Cette action effacera la conversation sur ce téléphone.</string>
-    <string name="ai_privacy">Chaque question transmet au serveur choisi les 4 derniers échanges, ton profil (identité, bio, naissance, taille, poids et sport favori), tes statistiques, les 30 dernières sorties datées avec leurs noms et les 30 objectifs les plus proches. Les traces GPS et photos sont exclues. Le test envoie uniquement une demande de réponse « OK » au modèle.</string>
+    <string name="ai_privacy">Le serveur choisi reçoit ta question et jusqu’à 4 échanges récents. Il peut demander ton profil (identité, bio, naissance, taille, poids et sport favori), tes statistiques, tes records, des sorties avec leurs noms et des objectifs sur tout l’historique, par groupes de 30 maximum. Traces GPS et photos exclues. Plusieurs requêtes peuvent être facturées par question. Le test demande uniquement « OK ».</string>
+    <string name="ai_planning">Analyse de ta question…</string>
+    <string name="ai_searching">Recherche dans tes sorties…</string>
+    <string name="ai_comparing">Comparaison des périodes…</string>
+    <string name="ai_goals">Calcul de ta progression…</string>
+    <string name="ai_profile">Consultation de ton profil…</string>
+    <string name="ai_records">Recherche de tes records…</string>
+    <string name="ai_writing">Rédaction de la réponse…</string>
     <string name="ai_test">Tester la connexion</string>
     <string name="ai_success">Le modèle a répondu.</string>
     <string name="ai_invalid">Vérifie le modèle, la clé et l’adresse. HTTP est réservé au téléphone et aux adresses IPv4 privées en mode personnel.</string>

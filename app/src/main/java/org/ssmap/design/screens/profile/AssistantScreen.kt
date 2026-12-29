@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import org.ssmap.AssistantConnection
 import org.ssmap.AssistantSession
+import org.ssmap.Exchange
 import org.ssmap.OLLAMA
 import org.ssmap.providers
 import androidx.compose.foundation.selection.selectable
@@ -35,6 +36,7 @@ internal fun AssistantScreen(
     session: AssistantSession?, settings: Boolean, busy: Boolean, notice: Int, question: String,
     onQuestion: (String) -> Unit, onSettings: (Boolean) -> Unit, discover: DiscoverModels, test: (AssistantConnection) -> Unit,
     configure: (AssistantConnection?) -> Unit, clear: () -> Unit, send: () -> Unit, close: () -> Unit,
+    stage: Int = 0, partial: String = "",
 ) {
     val back = { if (settings) onSettings(false) else close() }
     BackHandler(onBack = back)
@@ -45,10 +47,11 @@ internal fun AssistantScreen(
 
     val colors = MaterialTheme.colorScheme
     val openSettings = { onSettings(true) }
-    val history = session?.history.orEmpty()
+    val saved = session?.history.orEmpty()
+    val history = if (stage == 0) saved else saved + Exchange(question.trim(), partial.ifEmpty { stringResource(stage) })
     var focused by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().imePadding()
-        .aurora(focused, busy && question.isNotBlank(), history.size)
+        .aurora(focused, stage != 0, saved.size)
         .padding(Spacing.page)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { ProfileBackTitle(R.string.ai_assistant, back) }
@@ -87,7 +90,7 @@ internal fun AssistantScreen(
         if (notice != 0) Text(stringResource(notice), color = colors.error)
         if (session != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(question, onQuestion, Modifier.weight(1f).onFocusChanged { focused = it.isFocused },
+                OutlinedTextField(if (stage == 0) question else "", onQuestion, Modifier.weight(1f).onFocusChanged { focused = it.isFocused },
                     enabled = !busy,
                     label = { Text(stringResource(R.string.ai_message)) }, maxLines = 4)
                 TextButton(onClick = send, enabled = !busy && question.isNotBlank()) {

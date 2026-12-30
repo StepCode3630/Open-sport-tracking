@@ -27,7 +27,7 @@ internal fun DiscoveryPage(height: Dp, play: () -> Unit) {
             Modifier.align(Alignment.BottomStart).padding(horizontal = Spacing.page),
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    Column(Modifier.padding(Spacing.page), verticalArrangement = Arrangement.spacedBy(Spacing.page)) {
+    Column(Modifier.padding(Spacing.page), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         IntroHeading(R.string.intro_discover)
         IntroLine(R.drawable.ic_tab_map, R.string.intro_explore, R.string.intro_follow)
         IntroLine(R.drawable.ic_intro_pulse, R.string.intro_record, R.string.intro_live)

@@ -6,11 +6,12 @@
     <string name="intro_finish">C’est parti !</string>
     <string name="intro_review">Revoir la présentation</string>
     <string name="intro_step">Étape %1$d sur 4</string>
-    <string name="intro_welcome">Le sport en toute liberté.</string>
+    <string name="intro_welcome">Le sport en toute\nliberté.</string>
     <string name="intro_open">Open source</string>
     <string name="intro_local">Données sur votre appareil</string>
     <string name="intro_account">Sans compte obligatoire</string>
-    <string name="intro_sports">Quels sports pratiquez-vous ?</string>
+    <string name="intro_running">Course à pied</string>
+    <string name="intro_sports">Quels sports\npratiquez-vous ?</string>
     <string name="intro_choose">Choisissez un ou plusieurs sports favoris.</string>
     <string name="intro_first">Première sortie : %1$s. Vous pourrez changer de sport avant chaque départ.</string>
     <string name="intro_review_note">En mode découverte, vos favoris restent inchangés.</string>
@@ -22,7 +23,7 @@
     <string name="intro_replay">Revivez</string>
     <string name="intro_fly">Survolez votre parcours en 3D.</string>
     <string name="intro_play">Lire la démonstration 3D</string>
-    <string name="intro_history">Retrouvez votre historique</string>
+    <string name="intro_history">Retrouvez votre\nhistorique</string>
     <string name="intro_strava">Importer de Strava</string>
     <string name="intro_zip">Depuis une archive ZIP en anglais.</string>
     <string name="intro_restore">Récupérez vos sorties et itinéraires.</string>

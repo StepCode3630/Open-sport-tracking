@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -25,11 +26,12 @@ import org.ssmap.design.theme.Spacing
 
 @Composable
 internal fun WelcomePage(height: Dp) {
-    val trace = remember { Animatable(0f) }
+    val preview = androidx.compose.ui.platform.LocalInspectionMode.current
+    val trace = remember { Animatable(if (preview) 1f else 0f) }
     LaunchedEffect(Unit) { trace.animateTo(1f, tween(1200)) }
-    MapHeader(height * .88f, R.drawable.map_sport_dark) {
+    MapHeader(height * .87f, R.drawable.map_sport_dark) {
         val gold = MaterialTheme.colorScheme.primaryContainer
-        Canvas(Modifier.matchParentSize()) {
+        Canvas(Modifier.matchParentSize().padding(top = if (height < 310.dp) 56.dp else 0.dp)) {
             val route = Path().apply {
                 moveTo(size.width * .18f, size.height * .62f)
                 for ((x, y) in listOf(.28f to .50f, .30f to .42f, .29f to .36f, .37f to .38f,
@@ -46,7 +48,7 @@ internal fun WelcomePage(height: Dp) {
         }
         val shape = RoundedCornerShape(24.dp)
         Image(painterResource(R.drawable.onboarding_logo), null, Modifier.align(Alignment.BottomCenter)
-            .padding(bottom = 12.dp).size((height * .32f).coerceAtMost(128.dp))
+            .padding(bottom = 12.dp).size((height * .32f).coerceAtMost(146.dp))
             .graphicsLayer {
                 alpha = (trace.value * 4).coerceAtMost(1f)
                 scaleX = .94f + alpha * .06f
@@ -54,11 +56,11 @@ internal fun WelcomePage(height: Dp) {
             }.clip(shape).border(1.dp, MaterialTheme.colorScheme.outline, shape))
     }
     Text(stringResource(R.string.intro_brand), Modifier.fillMaxWidth(),
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-    Text(stringResource(R.string.library_attribution), Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+    Text(stringResource(R.string.library_attribution), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Column(Modifier.padding(Spacing.page), verticalArrangement = Arrangement.spacedBy(Spacing.panel)) {
+    Column(Modifier.padding(Spacing.page), verticalArrangement = Arrangement.spacedBy(Spacing.page)) {
         IntroHeading(R.string.intro_welcome)
         IntroLine(R.drawable.ic_intro_code, R.string.intro_open)
         IntroLine(R.drawable.ic_intro_shield, R.string.intro_local)

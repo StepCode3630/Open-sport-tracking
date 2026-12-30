@@ -136,7 +136,8 @@ internal fun ArchiveConfirmation(plan: ArchivePlan, decide: (Boolean) -> Unit) {
         title = { Text(stringResource(R.string.archive_restore)) },
         text = {
             Text(stringResource(R.string.archive_summary, plan.newWorkouts, plan.newRoutes,
-                plan.workouts.size - plan.newWorkouts, plan.routes.size - plan.newRoutes))
+                plan.workouts.size - plan.newWorkouts, plan.routes.size - plan.newRoutes),
+                Modifier.verticalScroll(rememberScrollState()))
         },
         confirmButton = {
             if (plan.total > 0) TextButton(onClick = { decide(true) }) {

@@ -29,6 +29,12 @@ internal fun FirstLaunch(
     LaunchedEffect(Unit) {
         if (show != null) return@LaunchedEffect
         val saved = workouts.first()
+        if (saved.open != null || app.liveRecording.value != null) {
+            preferences.finish(null)
+            show = false
+            return@LaunchedEffect
+        }
+        // A failed read cannot establish that the library is empty.
         val itineraries = routes.catch { if (it !is Exception) throw it }.firstOrNull()
         if (saved.readFailed || itineraries == null) {
             show = false
@@ -39,13 +45,14 @@ internal fun FirstLaunch(
         val existing = existingSettings() || info.lastUpdateTime > info.firstInstallTime ||
             saved.history.isNotEmpty() || itineraries.isNotEmpty()
         show = shouldIntroduce(preferences.complete, preferences.started,
-            saved.open != null || app.liveRecording.value != null, existing)
+            app.liveRecording.value != null, existing)
         if (show == true) preferences.save(preferences.page, preferences.sports)
         else preferences.finish(null)
     }
-    when {
-        show == false -> content()
-        show == true -> TrackingTheme {
+    when (show) {
+        null -> Unit
+        false -> content()
+        true -> TrackingTheme {
             OnboardingRoute(preferences) { show = false }
         }
     }

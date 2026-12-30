@@ -10,6 +10,7 @@
     <string name="intro_open">Open source</string>
     <string name="intro_local">Data stored on your device</string>
     <string name="intro_account">No account required</string>
+    <string name="intro_running">Running</string>
     <string name="intro_sports">Which sports do you enjoy?</string>
     <string name="intro_choose">Choose one or more favorite sports.</string>
     <string name="intro_first">First activity: %1$s. You can change sports before each start.</string>

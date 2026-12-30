@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,23 +51,32 @@ internal fun OnboardingScreen(
         }
     }
     BackHandler(page > 0 || busy) { move(page - 1) }
-    Column(Modifier.fillMaxSize().background(colors.background).navigationBarsPadding().displayCutoutPadding()) {
+    val light = colors.background.luminance() > 0.5f
+    Column(Modifier.fillMaxSize().background(colors.background).navigationBarsPadding()
+        .then(if (light) Modifier.statusBarsPadding() else Modifier)
+        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val hero = (maxHeight * 0.58f).coerceIn(210.dp, 410.dp)
+            val hero = (maxHeight * 0.57f).coerceIn(224.dp, 490.dp)
+            val scrolls = List(4) { key(it) { rememberScrollState() } }
+            LaunchedEffect(busy, message) {
+                if (busy || message != null) scrolls[3].animateScrollTo(scrolls[3].maxValue)
+            }
+            val onMap = (page == 0 || page == 2) && scrolls[page].value == 0
             HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = !busy,
                 verticalAlignment = Alignment.Top) { index ->
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                Column(Modifier.fillMaxSize().verticalScroll(scrolls[index])) {
                     if (index == 1 || index == 3) Spacer(Modifier.statusBarsPadding().height(60.dp))
                     when (index) {
                         0 -> WelcomePage(hero)
-                        1 -> SportSelectionPage(sports, review, toggle)
+                        1 -> SportSelectionPage(sports, review, toggle, hero)
                         2 -> DiscoveryPage(hero, play)
                         3 -> HistoryPage(hero * 0.49f, busy, message, restore, strava)
                     }
                     Spacer(Modifier.height(Spacing.gap))
                 }
             }
-            Row(Modifier.statusBarsPadding().fillMaxWidth().padding(horizontal = Spacing.panel),
+            Row(Modifier.background(if (onMap) Color.Transparent else colors.background)
+                .statusBarsPadding().fillMaxWidth().padding(horizontal = Spacing.panel),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 if (page == 0) LanguageRow { label, choose ->
                     OutlinedButton(choose, colors = ButtonDefaults.outlinedButtonColors(
@@ -78,10 +88,10 @@ internal fun OnboardingScreen(
                     }
                 } else IconButton({ move(page - 1) }, enabled = !busy) {
                     Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.intro_back),
-                        tint = if (page == 2) Color.White else colors.onBackground)
+                        tint = if (onMap) Color.White else colors.onBackground)
                 }
                 if (page != 3) TextButton(finish, enabled = !busy) {
-                    Text(stringResource(R.string.intro_skip), color = if (page == 1) colors.onBackground else Color.White,
+                    Text(stringResource(R.string.intro_skip), color = if (onMap) Color.White else colors.onBackground,
                         style = MaterialTheme.typography.titleMedium)
                 }
             }
@@ -97,20 +107,21 @@ internal fun OnboardingScreen(
             }
         }
         PrimaryButton({ if (page == 3) finish() else move(page + 1) },
-            Modifier.fillMaxWidth().padding(Spacing.page), enabled = !busy) {
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp).heightIn(min = 64.dp), enabled = !busy) {
             Text(stringResource(when (page) {
                 0 -> R.string.intro_begin
                 3 -> R.string.intro_finish
                 else -> R.string.intro_next
-            }), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            }), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         }
     }
 }
 
 @Composable
 internal fun IntroHeading(title: Int) {
-    Text(stringResource(title), Modifier.semantics { heading() },
-        style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+    val type = MaterialTheme.typography.headlineLarge
+    Text(stringResource(title), Modifier.semantics { heading() }, style = type,
+        fontSize = type.fontSize * 1.2f, lineHeight = type.lineHeight * 1.06f, fontWeight = FontWeight.ExtraBold)
 }
 
 @Composable
@@ -120,7 +131,7 @@ internal fun MapHeader(height: Dp, image: Int, content: @Composable BoxScope.() 
         Image(painterResource(image), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(
             0f to Color.Black.copy(alpha = 0.56f), 0.3f to Color.Transparent,
-            0.65f to Color.Transparent, 1f to background)))
+            0.78f to Color.Transparent, 1f to background)))
         content()
     }
 }
@@ -129,10 +140,11 @@ internal fun MapHeader(height: Dp, image: Int, content: @Composable BoxScope.() 
 internal fun IntroLine(icon: Int, label: Int, detail: Int? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.page)) {
         Icon(painterResource(icon), null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
-        Column {
-            Text(stringResource(label), style = MaterialTheme.typography.titleMedium,
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(label), style = MaterialTheme.typography.titleLarge,
                 fontWeight = if (detail == null) FontWeight.Medium else FontWeight.Bold)
-            if (detail != null) Text(stringResource(detail), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (detail != null) Text(stringResource(detail), style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

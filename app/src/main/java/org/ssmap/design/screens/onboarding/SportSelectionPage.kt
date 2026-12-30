@@ -14,6 +14,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.ssmap.R
 import org.ssmap.Sport
@@ -22,7 +23,7 @@ import org.ssmap.design.preview.ScreenPreview
 import org.ssmap.design.theme.Spacing
 
 @Composable
-internal fun SportSelectionPage(sports: List<Sport>, review: Boolean, toggle: (Sport) -> Unit) {
+internal fun SportSelectionPage(sports: List<Sport>, review: Boolean, toggle: (Sport) -> Unit, hero: Dp) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.padding(Spacing.page), verticalArrangement = Arrangement.spacedBy(Spacing.panel)) {
         IntroHeading(R.string.intro_sports)
@@ -33,13 +34,14 @@ internal fun SportSelectionPage(sports: List<Sport>, review: Boolean, toggle: (S
             val outline by animateColorAsState(if (checked) colors.primary else colors.outlineVariant, label = "sport")
             Surface(shape = MaterialTheme.shapes.medium, color = colors.surface,
                 border = BorderStroke(if (checked) 2.dp else 1.dp, outline)) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 88.dp)
+                Row(Modifier.fillMaxWidth().heightIn(min = (hero * .25f).coerceIn(82.dp, 112.dp))
                     .toggleable(checked, role = Role.Checkbox) { toggle(sport) }.padding(Spacing.page),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.page)) {
                     CompositionLocalProvider(LocalContentColor provides if (checked) colors.primary else colors.onSurface) {
                         SportIcon(sport, Modifier.size(42.dp))
                     }
-                    Text(stringResource(sport.label), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(if (sport == Sport.RUNNING) R.string.intro_running else sport.label),
+                        Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                     Box(Modifier.size(24.dp).border(2.dp, outline, CircleShape), contentAlignment = Alignment.Center) {
                         if (checked) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp), tint = outline)
                     }
@@ -48,7 +50,7 @@ internal fun SportSelectionPage(sports: List<Sport>, review: Boolean, toggle: (S
         }
         Text(if (review) stringResource(R.string.intro_review_note) else
             stringResource(R.string.intro_first, stringResource((sports.firstOrNull() ?: Sport.CYCLING).label)),
-            Modifier.padding(top = Spacing.gap), color = colors.onSurfaceVariant)
+            Modifier.padding(top = Spacing.gap), style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
     }
 }
 

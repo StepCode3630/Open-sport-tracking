@@ -2,6 +2,8 @@ package org.ssmap.design.screens.onboarding
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,13 +27,16 @@ internal fun HistoryPage(height: Dp, busy: Boolean, message: String?, restore: (
     if (explain) AlertDialog(
         onDismissRequest = { explain = false },
         title = { Text(stringResource(R.string.archive_restore)) },
-        text = { Text(stringResource(R.string.archive_contents) + "\n\n" + stringResource(R.string.archive_merge)) },
+        text = {
+            Text(stringResource(R.string.archive_contents) + "\n\n" + stringResource(R.string.archive_merge),
+                Modifier.verticalScroll(rememberScrollState()))
+        },
         confirmButton = { TextButton({ explain = false; restore() }) { Text(stringResource(R.string.intro_next)) } },
         dismissButton = { TextButton({ explain = false }) { Text(stringResource(R.string.cancel)) } },
     )
     Column(Modifier.padding(horizontal = Spacing.page), verticalArrangement = Arrangement.spacedBy(Spacing.panel)) {
         Image(painterResource(R.drawable.onboarding_history), null,
-            Modifier.fillMaxWidth().height(height).padding(bottom = Spacing.panel))
+            Modifier.fillMaxWidth().height(height).padding(bottom = Spacing.gap))
         IntroHeading(R.string.intro_history)
         ImportChoice(R.string.intro_strava, R.string.intro_zip, !busy, strava) {
             Image(painterResource(R.drawable.ic_intro_strava), null, Modifier.size(48.dp))
@@ -48,12 +53,12 @@ internal fun HistoryPage(height: Dp, busy: Boolean, message: String?, restore: (
 private fun ImportChoice(title: Int, subtitle: Int, enabled: Boolean, action: () -> Unit, icon: @Composable () -> Unit) {
     Surface(action, Modifier.fillMaxWidth(), enabled = enabled, shape = MaterialTheme.shapes.medium,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Row(Modifier.heightIn(min = 86.dp).padding(Spacing.page), verticalAlignment = Alignment.CenterVertically,
+        Row(Modifier.heightIn(min = 98.dp).padding(Spacing.page), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.page)) {
             icon()
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
-                Text(stringResource(subtitle), style = MaterialTheme.typography.bodySmall,
+                Text(stringResource(subtitle), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

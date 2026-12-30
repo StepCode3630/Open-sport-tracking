@@ -1,0 +1,30 @@
+<resources>
+    <string name="intro_skip">Skip</string>
+    <string name="intro_back">Back</string>
+    <string name="intro_begin">Get started</string>
+    <string name="intro_next">Continue</string>
+    <string name="intro_finish">Let’s go!</string>
+    <string name="intro_review">Review the introduction</string>
+    <string name="intro_step">Step %1$d of 4</string>
+    <string name="intro_welcome">Sport on your terms.</string>
+    <string name="intro_open">Open source</string>
+    <string name="intro_local">Data stored on your device</string>
+    <string name="intro_account">No account required</string>
+    <string name="intro_sports">Which sports do you enjoy?</string>
+    <string name="intro_choose">Choose one or more favorite sports.</string>
+    <string name="intro_first">First activity: %1$s. You can change sports before each start.</string>
+    <string name="intro_review_note">Preview only. Your favorites will stay the same.</string>
+    <string name="intro_discover">Your activities in 3D</string>
+    <string name="intro_explore">Explore</string>
+    <string name="intro_follow">Follow a route offline.</string>
+    <string name="intro_record">Record</string>
+    <string name="intro_live">Track your metrics in real time.</string>
+    <string name="intro_replay">Relive</string>
+    <string name="intro_fly">Fly over your route in 3D.</string>
+    <string name="intro_play">Play the 3D demo</string>
+    <string name="intro_history">Bring your history with you</string>
+    <string name="intro_strava">Import from Strava</string>
+    <string name="intro_zip">From an English ZIP archive.</string>
+    <string name="intro_restore">Recover your activities and routes.</string>
+    <string name="intro_brand">OpenSportTracking</string>
+</resources>

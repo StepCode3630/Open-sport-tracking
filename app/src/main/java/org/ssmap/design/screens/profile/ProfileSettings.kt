@@ -93,13 +93,14 @@ internal fun ProfileSettings(
 }
 
 @Composable
-private fun LanguageRow() {
+internal fun LanguageRow(button: @Composable (String, () -> Unit) -> Unit = { label, choose ->
+    ProfileRow(R.drawable.ic_settings, R.string.app_language, choose, label)
+}) {
     fun Locale.displayLabel() = getDisplayLanguage(this).replaceFirstChar { it.uppercase() }
     val activity = LocalActivity.current
     val open = remember { mutableStateOf(false) }
     val language = appLocale
-    ProfileRow(R.drawable.ic_settings, R.string.app_language, { open.value = true },
-        language.displayLabel())
+    button(language.displayLabel()) { open.value = true }
     if (open.value) {
         AlertDialog(
             onDismissRequest = { open.value = false },

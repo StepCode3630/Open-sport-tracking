@@ -15,6 +15,7 @@ Edit the composable called by the preview to change the app. Functions ending in
 
 | Area | Open in Split |
 | --- | --- |
+| Onboarding | [Pager and previews](screens/onboarding/OnboardingScreen.kt) · [Welcome](screens/onboarding/WelcomePage.kt) · [Sports](screens/onboarding/SportSelectionPage.kt) · [Discovery](screens/onboarding/DiscoveryPage.kt) · [History](screens/onboarding/HistoryPage.kt) |
 | Shared controls | [Primary button](components/PrimaryButton.kt) · [Map appearance](components/MapSettings.kt) · [Navigation](components/Navigation.kt) · [Map controls](components/MapControls.kt) · [Metrics](components/Metrics.kt) · [Sport picker](components/SportPicker.kt) · [Sport icons](components/SportIcon.kt) |
 | Recording | [Recording screen and controls](screens/recording/RecordingScreen.kt) · [Panel handle](screens/recording/ResizablePanel.kt) · [Interactive metric editor](screens/recording/MetricEditor.kt) · [Route picker and pause help](screens/recording/RecordingOptions.kt) |
 | Map | [Map screen](screens/map/MapScreen.kt) · [Zoom and scale](screens/map/ZoomControls.kt) · [Offline cards](screens/map/OfflineCards.kt) · [Offline selection and overview](screens/map/OfflineOverlay.kt) · [Style previews](screens/map/MapStyleSheet.kt) · [Search](screens/map/PlaceSearchBar.kt) · [Itinerary](screens/map/ItineraryPanel.kt) · [GPX panel](screens/map/GpxPanel.kt) · [Memories](screens/map/MapMemoriesDialog.kt) |

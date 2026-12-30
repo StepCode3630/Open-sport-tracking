@@ -1,17 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" width="1296" height="1296" viewBox="0 0 324 324" role="img">
   <title>Open sport tracking</title>
-  <rect width="128" height="128" rx="24" fill="#242F40"/>
-  <!-- Apply the centered crop of the Android adaptive icon. -->
-  <g transform="translate(64 64) scale(1.02) translate(-64 -64)">
-    <path fill="#363636"
-      d="M14,80 L28,62 35,60 47,47 56,50 69,39 76,40 88,29 93,35 99,46 103,49 114,69 114,77 60,103 14,89 Z"/>
-    <path fill="#E5E5E5"
-      d="M14,80 L28,62 35,60 47,47 56,50 83,65 94,71 87,69 73,78 61,74 38,89 14,82 Z"/>
-    <path fill="#FFFFFF"
-      d="M47,47 L56,50 69,39 76,40 88,29 93,35 99,46 103,49 114,69 99,57 95,62 89,59 76,65 52,62 Z"/>
-    <path fill="none" stroke="#CCA43B" stroke-width="3.5" stroke-linejoin="bevel" stroke-linecap="round"
-      d="M24,82 L40,72 80,67 55,60 92,51 71,46 86,39 88,29"/>
-    <path fill="#CCA43B"
-      d="M24,79a3,3 0,1 1,0,6a3,3 0,1 1,0,-6z M88,26a3,3 0,1 1,0,6a3,3 0,1 1,0,-6z"/>
-  </g>
+  <rect width="324" height="324" rx="60" fill="#0F0F2A"/>
+  <path fill="#F5F7FF" d="M17,216 L111,86 Q120,74 130,85 L175,136 L221,89 Q231,79 241,90 L308,166 Q314,176 304,172 L230,107 L182,157 Q175,165 167,157 L121,103 L23,224 Q13,230 17,216 Z"/>
+  <path fill="none" stroke="#FFD400" stroke-width="21" d="M50,238 C124,149 201,268 270,169"/>
+  <path fill="#FFD400" d="M31,238 a19,19 0,1 0,38,0 a19,19 0,1 0,-38,0 M251,169 a19,19 0,1 0,38,0 a19,19 0,1 0,-38,0"/>
 </svg>

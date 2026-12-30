@@ -280,7 +280,7 @@ class RecordingService : Service(), LocationListener {
         val openApp = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val pending = PendingIntent.getActivity(this, 0, openApp, PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_track)
+            .setSmallIcon(R.drawable.ic_brand)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(localized().getString(stateLabel))
             .setContentIntent(pending)

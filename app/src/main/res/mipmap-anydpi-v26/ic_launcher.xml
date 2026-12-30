@@ -1,7 +1,9 @@
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/prussian_blue" />
-    <foreground android:drawable="@drawable/ic_terrain" />
+    <foreground>
+        <inset android:drawable="@drawable/ic_brand" android:inset="20%" />
+    </foreground>
     <monochrome>
-        <inset android:drawable="@drawable/ic_track" android:inset="20%" />
+        <inset android:drawable="@drawable/ic_brand" android:inset="20%" />
     </monochrome>
 </adaptive-icon>

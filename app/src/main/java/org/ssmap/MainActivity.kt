@@ -253,6 +253,5 @@ class MainActivity : ComponentActivity() {
         private const val PENDING_EXPORT = "pendingExport"
         private const val PENDING_ACTION = "pendingAction"
         private const val REQUESTED_NOTIFICATIONS = "requestedNotifications"
-        private const val FAVORITE_SPORTS = "favoriteSports"
     }
 }

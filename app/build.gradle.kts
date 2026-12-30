@@ -16,6 +16,12 @@ android {
         versionName = "0.1.0"
     }
 
+    flavorDimensions += "store"
+    productFlavors {
+        create("fdroid") { dimension = "store" }
+        create("play") { dimension = "store" }
+    }
+
     bundle.language.enableSplit = false
 
     buildFeatures {
@@ -41,7 +47,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
     implementation("androidx.room:room-ktx:2.8.4")
     implementation("org.maplibre.gl:android-sdk-opengl:13.5.5")
-    implementation("com.garmin:fit:21.201.0")
+    "playImplementation"("com.garmin:fit:21.201.0")
     implementation("org.apache.commons:commons-csv:1.10.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     ksp("androidx.room:room-compiler:2.8.4")

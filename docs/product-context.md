@@ -64,7 +64,7 @@ See the [Profile specification](profile-spec.md) for the confirmed rules and def
 ## Local activity migration
 
 - Offer English Strava ZIP import from onboarding and Profile settings. Process the selected [account archive](https://support.strava.com/en-us/articles/15401919-how-do-i-export-my-strava-data) locally without a backend, sign-in or OAuth.
-- Group road, gravel and mountain bike activities with cycling, trail runs with running and hikes with walking. Show the original type in the preview. Exclude unsupported sports. Keep supported activities without GPS and flag unreadable or missing tracks. Read GPX, FIT and TCX, including gzip.
+- Group road, gravel and mountain bike activities with cycling, trail runs with running and hikes with walking. Show the original type in the preview. Exclude unsupported sports. Keep supported activities without GPS and flag unreadable or missing tracks. Read GPX and TCX in both builds, including gzip. Decode FIT and FIT.gz only on Google Play. On F-Droid, flag FIT tracks and keep the activity summary.
 - Require explicit confirmation after showing the activities, unavailable files, unsupported sports and likely duplicates. Allow individual selection. Preselect valid activities except repeated IDs in the file and same-sport departures within one minute. Identify the matching saved workout or archive entry and allow explicit inclusion. Recheck before completing the atomic import. See [usage and limits](../README.md#import-a-strava-archive).
 
 ## Motion and accessibility

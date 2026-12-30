@@ -38,7 +38,7 @@ Pick the row for the request. Use the source entry for implementation questions 
 
 ## Profile and workout details
 
-- [StravaArchive](../app/src/main/java/org/ssmap/StravaArchive.kt) checks the ZIP and English CSV, groups sports and compares departures. [StravaTracks](../app/src/main/java/org/ssmap/StravaTracks.kt) reads GPX, TCX and Garmin FIT data. ProfileRoute manages confirmation and private file cleanup.
+- [StravaArchive](../app/src/main/java/org/ssmap/StravaArchive.kt) checks the ZIP and English CSV, groups sports and compares departures. [StravaTracks](../app/src/main/java/org/ssmap/StravaTracks.kt) reads GPX and TCX and delegates FIT to the store source set. Only [Play](../app/src/play/java/org/ssmap/FitTrack.kt) uses Garmin. [F-Droid](../app/src/fdroid/java/org/ssmap/FitTrack.kt) triggers the unreadable-track fallback. ProfileRoute manages confirmation and private file cleanup.
 - [LibraryArchive](../app/src/main/java/org/ssmap/LibraryArchive.kt) streams versioned local snapshots through private cache files. [ProfileRoute](../app/src/main/java/org/ssmap/ProfileRoute.kt) handles the document pickers. Restore validates the snapshot before merging through Room and MonthlyGoalStore in one transaction.
 
 - [ProfileRoute](../app/src/main/java/org/ssmap/ProfileRoute.kt) connects the libraries and dashboard. [ProfileIdentity](../app/src/main/java/org/ssmap/ProfileIdentity.kt) stores optional identity separately in preferences. [ProfileLibrary](../app/src/main/java/org/ssmap/ProfileLibrary.kt) connects library rows and previews to detail actions.
@@ -54,7 +54,7 @@ For export, trace [VideoEditorRoute](../app/src/main/java/org/ssmap/VideoEditorR
 
 ## Verification
 
-- For Android implementation changes, follow [SDK and JDK setup](../README.md#development). Run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest :app:lintDebug`. Unit tests live in [app/src/test](../app/src/test/). Compare [exported Room schemas](../app/schemas/org.ssmap.WorkoutDatabase/) and verify upgrades with stored workouts and itineraries before changing the database version.
+- For Android implementation changes, follow [SDK and JDK setup](../README.md#development). Run `./gradlew :app:assembleDebug` and `./gradlew :app:testFdroidDebugUnitTest :app:testPlayDebugUnitTest :app:lintFdroidDebug :app:lintPlayDebug`. Unit tests live in [app/src/test](../app/src/test/). Compare [exported Room schemas](../app/schemas/org.ssmap.WorkoutDatabase/) and verify upgrades with stored workouts and itineraries before changing the database version.
 - For replay asset changes, run `node --check app/src/main/assets/replay/replay.js` and `node scripts/test-replay-video.cjs`. These checks use a simulated map. Consult [replay tasks](tasks.md#replay-and-export) before device export checks.
 - For the [survey generator](forms/sondage-google-forms.gs), run `node --check < docs/forms/sondage-google-forms.gs`. Use Google Apps Script to run the generator.
 - For documentation changes, run `node scripts/check-docs.cjs` and review factual consistency. App usage and setup belong in the README. Product behavior belongs in specifications. Use the task register for the current handoff and archive dated evidence.

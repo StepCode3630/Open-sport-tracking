@@ -11,10 +11,19 @@ For repository navigation, see the [architecture guide](docs/architecture.md#whe
 Open the [design folder and screen index](app/src/main/java/org/ssmap/design/README.md) to edit the interface. See the [Compose design guide](docs/design-guide.md) for Android Studio Split setup and checks.
 
 - Open the repository in Android Studio with Android SDK Platform 37 and SDK Build-Tools 36.0.0. Use a JDK supported by Gradle 9.4.1, such as Android Studio's bundled JDK.
-- Run `./gradlew :app:assembleDebug` to build the debug APK in `app/build/outputs/apk/debug/`.
-- Run `./gradlew :app:testDebugUnitTest :app:lintDebug` to check GPS segment accounting and run Android Lint.
+- Run `./gradlew :app:assembleDebug` to build both debug APKs under `app/build/outputs/apk/<store>/debug/`.
+- Run `./gradlew :app:testFdroidDebugUnitTest :app:testPlayDebugUnitTest :app:lintFdroidDebug :app:lintPlayDebug` to check GPS segment accounting and run Android Lint.
 
 For a GPS smoke test, open **Enregistrer**, grant precise location access, and check that the status changes from searching to **GPS prêt** with an estimated accuracy. Start a ride with the network disabled. Lock the screen and move, then unlock and pause. Move while paused and resume. Pause again, tap **Terminer**, and verify that dismissing the confirmation keeps the ride paused. Confirm to save, then reopen the app and check that the activity is in the history and that its distance and active time exclude the pauses.
+
+## Store builds
+
+| Store | Build command | Output directory | Strava GPS tracks |
+| --- | --- | --- | --- |
+| F-Droid | `./gradlew :app:assembleFdroidRelease` | `app/build/outputs/apk/fdroid/release/` | GPX, TCX |
+| Google Play | `./gradlew :app:bundlePlayRelease` | `app/build/outputs/bundle/playRelease/` | GPX, TCX, FIT |
+
+Select `fdroid` in the F-Droid build recipe (subdirectory `app`). Only the `play` flavor depends on the Garmin FIT SDK. Both use `org.ssmap`. Release signing is separate.
 
 ## Preview on Android
 
@@ -35,9 +44,9 @@ For a GPS smoke test, open **Enregistrer**, grant precise location access, and c
 With the emulator running or the phone connected, run these commands from the repository root. Use `adb` from Android SDK Platform-Tools and replace `SERIAL` with the ID shown beside the target in `adb devices`. [ADB reference](https://developer.android.com/tools/adb)
 
 ```sh
-./gradlew :app:assembleDebug
+./gradlew :app:assembleFdroidDebug
 adb devices
-adb -s SERIAL install -r app/build/outputs/apk/debug/app-debug.apk
+adb -s SERIAL install -r app/build/outputs/apk/fdroid/debug/app-fdroid-debug.apk
 adb -s SERIAL shell am start -n org.ssmap/.MainActivity
 ```
 
@@ -164,7 +173,7 @@ On the last onboarding page or in **Profil → Paramètres → Import Strava**, 
 
 - The preview shows the original type and date, mapped sport, distance, duration and track status. Select the activities to import. Potential duplicates (repeated ZIP IDs or same-sport starts within 60 seconds) show the matching saved workout or ZIP entry and start unchecked. You can select them to add a separate copy. Unsupported sports and invalid rows cannot be selected.
 - History stores the name, description, mapped sport, start date (UTC), elapsed and moving times when available, distance and usable GPS samples. The importer prefers the detailed distance in metres and assumes kilometres for the display-only distance. The original ZIP remains the source for other fields such as gear, heart rate and power.
-- Supported activities without GPS remain in history. Missing or unreadable tracks are flagged and only the activity summary is imported. GPX, FIT and TCX files may be gzip-compressed.
+- Supported activities without GPS remain in history. Missing or unreadable tracks are flagged and only the activity summary is imported. Both builds read GPX and TCX. Google Play also reads FIT. F-Droid flags FIT tracks and imports only the summary. Supported files may be gzip-compressed.
 - Limits: 512 MiB ZIP, 100,000 entries, 50,000 CSV rows, 8 MiB per CSV or track before and after gzip, 100,000 points per track and 1 GiB total decoded track data.
 
 ### Import a GPX workout

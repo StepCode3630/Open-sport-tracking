@@ -28,7 +28,7 @@ Room schema 4 adds MemoryEntry linked to TrackPoint and VideoPresentation linked
 Run from the repository root.
 
 ```sh
-./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+./gradlew :app:assembleDebug :app:testFdroidDebugUnitTest :app:testPlayDebugUnitTest :app:lintFdroidDebug :app:lintPlayDebug
 node --check app/src/main/assets/replay/replay.js
 node scripts/test-replay-video.cjs
 ```

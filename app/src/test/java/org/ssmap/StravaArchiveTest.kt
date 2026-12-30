@@ -1,8 +1,5 @@
 package org.ssmap
 
-import com.garmin.fit.DateTime
-import com.garmin.fit.FileEncoder
-import com.garmin.fit.RecordMesg
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.GZIPOutputStream
@@ -78,30 +75,13 @@ two",300,1.2,activities/a.gpx.gz,250,1234.5
     }
 
     @Test
-    fun readsTcxSegmentsAndFitRecords() {
+    fun readsTcxSegments() {
         val point = "<Trackpoint><Position><LatitudeDegrees>46</LatitudeDegrees><LongitudeDegrees>7</LongitudeDegrees></Position><AltitudeMeters>123</AltitudeMeters></Trackpoint>"
         val track = "<Track>$point$point</Track>"
         val xml = """<TrainingCenterDatabase xmlns="urn:test">$track$track</TrainingCenterDatabase>"""
         val tcx = stravaTrack(xml.toByteArray(), "tcx", ::KXmlParser)
         assertEquals(2, tcx.size)
         assertEquals(123.0, tcx.first().first().altitudeMeters!!, 0.0)
-        val file = File.createTempFile("strava", ".fit")
-        try {
-            val encoder = FileEncoder(file, com.garmin.fit.Fit.ProtocolVersion.V2_0)
-            repeat(2) { i ->
-                encoder.write(RecordMesg().apply {
-                    positionLat = 536870912 + i
-                    positionLong = 0
-                    timestamp = DateTime(1000000000L + i)
-                })
-            }
-            encoder.close()
-            val fit = stravaTrack(file.readBytes(), "fit", ::KXmlParser).single()
-            assertEquals(45.0, fit.first().latitude, 0.0001)
-            assertEquals(1000L, fit.last().recordedAt!! - fit.first().recordedAt!!)
-        } finally {
-            file.delete()
-        }
     }
 
     @Test

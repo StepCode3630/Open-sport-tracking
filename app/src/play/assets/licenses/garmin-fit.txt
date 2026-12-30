@@ -1,0 +1,4 @@
+Garmin FIT SDK for Java (com.garmin:fit:21.201.0)
+Garmin International, Inc. and its affiliates
+Flexible and Interoperable Data Transfer (FIT) Protocol License Agreement
+https://github.com/garmin/fit-java-sdk/blob/21.201.0/LICENSE.txt

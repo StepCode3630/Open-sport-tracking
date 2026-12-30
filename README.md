@@ -259,3 +259,7 @@ Tap **Créer et prévisualiser le MP4**. Keep the player open and connected to t
 The project's source code is licensed under the [GNU General Public License version 3](LICENSE) (`GPL-3.0-only`).
 
 The bottom navigation uses the Linear icons from the official Iconsax npm package. [Iconsax](https://iconsax.io) · [MIT notice](app/src/main/assets/licenses/iconsax.txt)
+
+The [third-party notices](app/src/main/assets/licenses/THIRD_PARTY_NOTICES.md) ship in both builds. The [Garmin FIT agreement reference](app/src/play/assets/licenses/garmin-fit.txt) ships only in Play builds. Check redistribution rights under the FIT agreement and GPL-3.0-only before publishing that build.
+
+When dependencies change, compare the inventory with both release runtime classpaths and refresh the corresponding license texts. MapLibre provides the [Android and native notices](https://github.com/maplibre/maplibre-native/blob/android-v13.5.5/platform/android/LICENSE.md) and the [Gestures license](https://github.com/maplibre/maplibre-gestures-android/blob/0.0.4/LICENSE.md).

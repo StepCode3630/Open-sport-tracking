@@ -1,0 +1,1 @@
+First F-Droid release. Record GPS activities, download offline maps, follow GPX routes, review statistics and replay trips in 3D.

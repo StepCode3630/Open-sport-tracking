@@ -1,0 +1,1 @@
+Première version pour F-Droid. Enregistrement GPS, cartes hors ligne, suivi de parcours GPX, statistiques et replay 3D.

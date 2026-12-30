@@ -27,6 +27,8 @@ For a GPS smoke test, open **Enregistrer**, grant precise location access, and c
 
 Select `fdroid` in the F-Droid build recipe (subdirectory `app`). Only the `play` flavor depends on the Garmin FIT SDK. Both use `io.github.stepcode3630.opensporttracking`. Release signing is separate.
 
+The [English](fastlane/metadata/android/en-US) and [French](fastlane/metadata/android/fr-FR) listings describe the F-Droid build. Keep the FIT limitation specific to F-Droid when preparing a separate Play listing. Name each changelog after the Android version code.
+
 ## Preview on Android
 
 ### Emulator

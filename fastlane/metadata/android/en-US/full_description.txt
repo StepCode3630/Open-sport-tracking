@@ -1,0 +1,15 @@
+Plan a hike, follow a cycling route or track your running speed over time. Open sport tracking saves your activities on your phone, with no ads or account required.
+
+Before you go
+Import a GPX route or plan a walking or cycling route. Download a map of the area so you can find your way without a signal.
+
+On the move
+Follow your position on the map and check your distance, time and speed. GPS recording continues when you lock the screen. Pause and resume whenever you need a break.
+
+Back home
+Explore speed and elevation charts, review personal records and set goals. Add photos or notes to your track. Replay your trip in 3D or make a video with the areas around your start and finish hidden.
+
+Your data
+Export a local archive of your workouts and routes. You can also import an English-language Strava archive. The F-Droid version reads GPX and TCX tracks. For FIT activities, it keeps the summary without the GPS track.
+
+Place search, route planning and map downloads require internet access. The 3D replay may also need a connection to load terrain.

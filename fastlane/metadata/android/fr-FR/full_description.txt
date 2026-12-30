@@ -1,0 +1,15 @@
+Préparez une randonnée, suivez votre parcours à vélo ou mesurez vos progrès en course à pied. Open sport tracking enregistre vos sorties sur votre téléphone, sans compte ni publicité.
+
+Avant de partir
+Importez un parcours GPX ou calculez un itinéraire à pied ou à vélo. Téléchargez la carte de la zone pour retrouver votre chemin sans réseau.
+
+Pendant la sortie
+Suivez votre position sur la carte et consultez la distance, la durée et la vitesse. L’enregistrement GPS continue lorsque vous verrouillez l’écran. Vous pouvez faire une pause et reprendre à tout moment.
+
+Au retour
+Explorez les courbes de vitesse et d’altitude, consultez vos records et fixez-vous des objectifs. Ajoutez des photos ou des notes à votre trace. Revivez le trajet en 3D ou créez une vidéo en masquant les abords du départ et de l’arrivée.
+
+Vos données
+Exportez une archive locale de vos sorties et itinéraires. Vous pouvez aussi importer une archive Strava au format anglais. La version F-Droid lit les traces GPX et TCX. Pour les activités au format FIT, elle conserve le résumé sans la trace GPS.
+
+La recherche de lieux, le calcul d’itinéraires et le téléchargement des cartes nécessitent Internet. Le replay 3D peut aussi avoir besoin d’une connexion pour charger le relief.

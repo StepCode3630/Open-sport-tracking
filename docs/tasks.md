@@ -2,6 +2,10 @@
 
 Read the section for the current request. Record decisions in the owning specification and link dated evidence from [history](architecture.md#historical-records). Update this register when status, blockers or next actions change. Backlog items require prioritization.
 
+## First release
+
+[0.1.0 preview notes](releases/v0.1.0.md) are ready for GitHub. The local tag `v0.1.0` targets the [recipe revision](../fdroid/metadata/io.github.stepcode3630.opensporttracking.yml). The developer-signed GitHub APK passed installation and launch on an Android 37 emulator. Back up the signing key and password separately before distributing the APK. The owner handles tag publication and the GitHub prerelease. F-Droid submission and the device checks below remain open.
+
 ## Profile
 
 P01–P12 and the dashboard are implemented. The release date is open. The dashboard layout checkpoint passed debug assembly and 169 unit tests with 0 lint errors and 12 warnings. Before release, exercise recording → detail → Profile, both GPX flows, offline route reopening, analysis, replay, export and deletion. Check TalkBack, large text, outdoor mode, cached previews, physical haptics and Android Studio previews as applicable. See the [Profile specification](profile-spec.md) and [delivery evidence](history/profile-plan.md#delivery-checkpoints).

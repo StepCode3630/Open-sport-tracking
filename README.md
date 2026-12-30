@@ -136,7 +136,7 @@ With precise location access enabled, **Carte** requests a live GPS fix when ope
 
 ### Choose a map style
 
-In **Carte**, open **Style de carte** to choose Standard, Sport, Vélo, Randonnée or Minimaliste. The previews work offline. Randonnée uses [Mapterhorn](https://mapterhorn.com/attribution) elevation tiles for hillshading. An offline preview does not guarantee terrain coverage for your route.
+In **Carte**, open **Style de carte** to choose Standard, Sport, Vélo, Randonnée or Minimaliste. The [map previews](app/src/main/assets/licenses/THIRD_PARTY_NOTICES.md#map-previews-and-terrain) work offline. Randonnée uses [Mapterhorn](https://mapterhorn.com/attribution) elevation tiles for hillshading. An offline preview does not guarantee terrain coverage for your route.
 
 In **Carte**, tap **+** or **−** for one zoom level, or hold either button for continuous zoom. The number follows pinches and camera moves. The scale bar adjusts to the zoom and latitude. In **Outils de carte**, toggle **Contrôles de zoom** and **Échelle métrique** independently. Both start visible and the app remembers your choices.
 

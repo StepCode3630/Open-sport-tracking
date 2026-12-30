@@ -11,6 +11,20 @@ Paths are relative to the packaged assets directory.
 - OkHttp includes the [Public Suffix List](https://publicsuffix.org/list/) (MPL-2.0).
   Its notice is packaged at `okhttp3/internal/publicsuffix/NOTICE` in the APK.
 
+## Map previews and terrain
+
+OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors
+
+The ten light and dark map style previews show Kirchenfeld, Bern, Switzerland
+(46.9425, 7.4495). They are cropped and resized renders of the
+[OpenFreeMap Liberty style](https://tiles.openfreemap.org/styles/liberty)
+with the app's styling, using the [OpenMapTiles schema](https://openmaptiles.org/)
+and [OpenStreetMap data under the ODbL](https://www.openstreetmap.org/copyright).
+
+The hiking previews use Mapterhorn elevation tiles for hillshading.
+The 3D replay also uses Mapterhorn terrain. See the
+[terrain data providers and their licenses](https://mapterhorn.com/attribution/).
+
 ## BSD-2-Clause
 
 - org.maplibre.gl:android-sdk-opengl:13.5.5

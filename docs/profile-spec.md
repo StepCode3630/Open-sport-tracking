@@ -18,7 +18,7 @@ Keep Carte, Enregistrer and Profil in the main navigation. The Profile header co
 
 ## Sorties, Itinéraires and Favoris
 
-Offer [local Strava migration](product-context.md#local-activity-migration) in settings only. Strava workouts follow the same statistics and record rules as other imported workouts.
+Offer [local Strava migration](product-context.md#local-activity-migration) and additive archive restore from settings and [onboarding](product-context.md#first-launch). Keep export in settings. Strava workouts follow the same statistics and record rules as other imported workouts.
 
 Keep completed workouts separate from prepared routes. The plus icon imports GPX into the current list. In Sorties it creates a completed workout. In Itinéraires it saves a route for following. A prepared route contributes nothing to activity totals.
 

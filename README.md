@@ -45,6 +45,14 @@ On either device, open the app drawer and look for **Open sport tracking** to se
 
 Icon files for previewing outside Android are available as [SVG](docs/branding/open-sport-tracking.svg), [ICO](docs/branding/open-sport-tracking.ico), and [PNG](docs/branding/open-sport-tracking.png).
 
+### First launch
+
+Choose Français or English and check your favorite sports. The first checked sport sets up your first recording. After that, the last sport you started or resumed takes precedence. You can change favorites in the sport picker. **Passer** skips the remaining steps.
+
+The discovery page opens an optional 3D flight over a sample GPX. It does not add a workout or replace your route. Map data may require a connection. The final page lets you [import from Strava](#import-a-strava-archive) or [restore an archive](#local-library-archive) before entering **Enregistrer**. You can finish the tour offline without importing anything.
+
+Open **Profil → Paramètres → Revoir la présentation** to review the tour. Your sport preferences stay unchanged. Changing language and confirming an import still take effect.
+
 ### Set up a recording
 
 In **Enregistrer**, choose a sport and open **Personnaliser les statistiques** to change the three metrics listed in the departure panel. The editor shows sample values in the recording panel. Tap a reading or its pencil to replace it. Choosing another visible primary reading swaps their positions. You can also hold a reading and drag it onto another. Drag the centered handle to preview all three heights. Pause is disabled in the preview.
@@ -152,7 +160,7 @@ In **Profil → Paramètres → Archive locale**, use **Exporter une archive** a
 
 ### Import a Strava archive
 
-In **Profil → Paramètres → Import Strava**, choose the English ZIP from Strava. Keep it zipped. Review the list and confirm or cancel. No data is uploaded. The app uses a temporary private copy and needs enough free space for it.
+On the last onboarding page or in **Profil → Paramètres → Import Strava**, choose the English ZIP from Strava. Keep it zipped. Review the list and confirm or cancel. No data is uploaded. The app uses a temporary private copy and needs enough free space for it.
 
 - The preview shows the original type and date, mapped sport, distance, duration and track status. Select the activities to import. Potential duplicates (repeated ZIP IDs or same-sport starts within 60 seconds) show the matching saved workout or ZIP entry and start unchecked. You can select them to add a separate copy. Unsupported sports and invalid rows cannot be selected.
 - History stores the name, description, mapped sport, start date (UTC), elapsed and moving times when available, distance and usable GPS samples. The importer prefers the detailed distance in metres and assumes kilometres for the display-only distance. The original ZIP remains the source for other fields such as gear, heart rate and power.

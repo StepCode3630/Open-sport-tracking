@@ -21,12 +21,13 @@ internal class OnboardingPreferences(private val prefs: SharedPreferences) {
     val complete get() = prefs.getInt(ONBOARDING_VERSION, 0) > 0
     val started get() = prefs.contains(ONBOARDING_STEP)
     val page get() = prefs.getInt(ONBOARDING_STEP, 0).coerceIn(0, 3)
+    val choseSports get() = prefs.contains(DRAFT)
     val sports get() = draftSports(prefs.getString(DRAFT, null))
     val favorites get() = Sport.entries.filter { it.name in prefs.getStringSet(FAVORITE_SPORTS, null).orEmpty() }.toSet()
 
     fun save(page: Int, sports: List<Sport>) = prefs.edit {
         putInt(ONBOARDING_STEP, page)
-        putString(DRAFT, sports.joinToString(",") { it.name })
+        if (page > 0) putString(DRAFT, sports.joinToString(",") { it.name })
     }
 
     fun finish(sports: List<Sport>?) = prefs.edit {

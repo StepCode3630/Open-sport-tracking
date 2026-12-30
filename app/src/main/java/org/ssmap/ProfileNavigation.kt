@@ -14,6 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.edit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -85,6 +87,14 @@ internal fun ProfileNavigation(
     var editIdentity by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
     var customize by rememberSaveable { mutableStateOf(false) }
+    var review by rememberSaveable { mutableStateOf(false) }
+    if (review) {
+        Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false)) {
+            BackHandler { review = false }
+            OnboardingRoute { review = false }
+        }
+    }
     if (settings || customize) {
         val back = {
             when {
@@ -105,7 +115,7 @@ internal fun ProfileNavigation(
                 it.save(preferences)
                 identity = it
                 editIdentity = false
-            }, archive = { ArchiveActions() })
+            }, onReview = { review = true }, archive = { ArchiveActions() })
         return
     }
 

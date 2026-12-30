@@ -201,9 +201,14 @@ class ReplayActivity : ComponentActivity() {
         super.onSaveInstanceState(outState)
     }
 
+    private val demo get() = intent.getBooleanExtra(DEMO, false)
+    private val previewing get() = demo || intent.hasExtra(GPX_ID)
+
     private suspend fun previewGpx(): GpxWorkout = withContext(Dispatchers.IO) {
         val id = intent.getLongExtra(GPX_ID, 0L)
-        val track = if (id == 0L) {
+        val track = if (demo) {
+            resources.openRawResource(R.raw.onboarding_demo).use { parseGpx(it, Xml.newPullParser()) }
+        } else if (id == 0L) {
             preparedRouteFile().openRead().use { parseGpx(it, Xml.newPullParser()) }
         } else {
             val route = (application as TrackingApp).database.itineraries().find(id) ?: throw IOException()
@@ -227,7 +232,7 @@ class ReplayActivity : ComponentActivity() {
             val state by produceState<ReplayLoad>(ReplayLoad.Loading, workoutId) {
                 value = try {
                     val dao = (application as TrackingApp).database.workouts()
-                    val preview = if (intent.hasExtra(GPX_ID)) previewGpx() else null
+                    val preview = if (previewing) previewGpx() else null
                     val workout = preview?.workout ?: dao.finishedWorkout(workoutId)
                     val points = preview?.points ?: dao.finishedTrackPoints(workoutId)
                     withContext(Dispatchers.Default) {
@@ -260,7 +265,6 @@ class ReplayActivity : ComponentActivity() {
 
     @Composable
     private fun ReplayPlayer(loaded: ReplayLoad.Ready) {
-        val previewing = intent.hasExtra(GPX_ID)
         val replay = loaded.replay
         var time by rememberSaveable { mutableLongStateOf(0L) }
         var seek by remember { mutableIntStateOf(0) }
@@ -289,7 +293,8 @@ class ReplayActivity : ComponentActivity() {
         var pace by rememberSaveable { mutableStateOf(ReplayPace.AUTO) }
         val playbackTimes = remember(replay, loaded.workout.sport) {
             ReplayPace.entries.associateWith {
-                it.playbackMillis(replay.at(duration).distanceMeters, duration.takeUnless { replay.constantSpeed },
+                if (demo && it == ReplayPace.AUTO) 25_000L
+                else it.playbackMillis(replay.at(duration).distanceMeters, duration.takeUnless { replay.constantSpeed },
                     loaded.workout.sport)
             }
         }
@@ -319,7 +324,7 @@ class ReplayActivity : ComponentActivity() {
         }.collectAsStateWithLifecycle(initialValue = null)
         val timed = remember(memories, replay) { timedMemories(loaded.points, replay, memories.orEmpty()) }
         var selected by rememberSaveable { mutableStateOf(longArrayOf()) }
-        val direct = intent.getBooleanExtra(OPEN_VIDEO, false)
+        val direct = !demo && intent.getBooleanExtra(OPEN_VIDEO, false)
         var editor by rememberSaveable { mutableStateOf(direct) }
         val editorState = rememberSaveableStateHolder()
         var optionsOpen by rememberSaveable { mutableStateOf(false) }
@@ -335,7 +340,7 @@ class ReplayActivity : ComponentActivity() {
                 coloring = coloring, onColor = { coloring = it },
                 showHighlights = showHighlights, onShowHighlights = {
                 showHighlights = it
-                getPreferences(MODE_PRIVATE).edit { putBoolean("highlights", it) }
+                if (!demo) getPreferences(MODE_PRIVATE).edit { putBoolean("highlights", it) }
             }, onHighlight = {
                 playing = false
                 time = it.time
@@ -344,7 +349,7 @@ class ReplayActivity : ComponentActivity() {
                 optionsOpen = false
             }, onCamera = { camera = it }, onMetrics = { selection ->
                 metrics = selection
-                getPreferences(MODE_PRIVATE).edit { putStringSet("metrics", selection.map { it.name }.toSet()) }
+                if (!demo) getPreferences(MODE_PRIVATE).edit { putStringSet("metrics", selection.map { it.name }.toSet()) }
             }, onDismiss = { optionsOpen = false })
         }
         val playbackMemories = remember(timed, selected) { timed.filter { it.memory.id in selected } }
@@ -467,7 +472,7 @@ class ReplayActivity : ComponentActivity() {
                             seek++
                         }
                     }) {
-                        if (finished) {
+                        if (finished && !demo) {
                             val scope = rememberCoroutineScope()
                             var sharing by remember { mutableStateOf(false) }
                             val details = listOfNotNull(
@@ -611,6 +616,7 @@ class ReplayActivity : ComponentActivity() {
 
     companion object {
         internal const val OPEN_VIDEO = "openVideo"
+        internal const val DEMO = "onboardingDemo"
         internal const val GPX_ID = "gpxId"
         internal const val GPX_REVERSED = "gpxReversed"
         internal const val WORKOUT_ID = "workoutId"

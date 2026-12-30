@@ -67,66 +67,74 @@ class MainActivity : ComponentActivity() {
         }
         val itineraries = app.database.itineraries().observeList()
         val preferences = getPreferences(MODE_PRIVATE)
-        val favoriteNames = preferences.getStringSet(FAVORITE_SPORTS, emptySet()).orEmpty()
+        val onboarding = OnboardingPreferences(preferences)
         val recordingOptions = getSharedPreferences(RecordingService.RECORDING_OPTIONS, MODE_PRIVATE)
         setContent {
-            TrackerScreen(
-                savedWorkouts = savedWorkouts,
-                liveRecording = app.liveRecording,
-                recordingError = app.recordingError,
-                observeTrack = dao::observeTrackPoints,
-                initialSport = lastRecordingSport(recordingOptions.getString(LAST_RECORDING_SPORT, null)),
-                initialFavorites = Sport.entries.filter { it.name in favoriteNames }.toSet(),
-                onFavoritesChanged = { favorites ->
-                    preferences.edit { putStringSet(FAVORITE_SPORTS, favorites.map { it.name }.toSet()) }
-                },
-                initialRecordingMetrics = Sport.entries.associateWith { sport ->
-                    RecordingMetric.restore(sport, preferences.getString("recording-metrics-${sport.name}", null))
-                },
-                onRecordingMetricsChanged = { configurations ->
-                    preferences.edit {
-                        configurations.forEach { (sport, metrics) ->
-                            putString("recording-metrics-${sport.name}", metrics.joinToString(",") { it.name })
+            FirstLaunch(onboarding, savedWorkouts, itineraries, pendingStart != null || pendingExport != null,
+                existingSettings = {
+                    preferences.contains(FAVORITE_SPORTS) || recordingOptions.all.isNotEmpty() ||
+                        getSharedPreferences("profile", MODE_PRIVATE).all.isNotEmpty() ||
+                        getSharedPreferences("appearance", MODE_PRIVATE).contains("theme")
+                }) {
+                TrackerScreen(
+                    savedWorkouts = savedWorkouts,
+                    liveRecording = app.liveRecording,
+                    recordingError = app.recordingError,
+                    observeTrack = dao::observeTrackPoints,
+                    initialSport = lastRecordingSport(recordingOptions.getString(LAST_RECORDING_SPORT, null),
+                        preferences.getString(INITIAL_SPORT, null)),
+                    initialFavorites = onboarding.favorites,
+                    onFavoritesChanged = { favorites ->
+                        preferences.edit { putStringSet(FAVORITE_SPORTS, favorites.map { it.name }.toSet()) }
+                    },
+                    initialRecordingMetrics = Sport.entries.associateWith { sport ->
+                        RecordingMetric.restore(sport, preferences.getString("recording-metrics-${sport.name}", null))
+                    },
+                    onRecordingMetricsChanged = { configurations ->
+                        preferences.edit {
+                            configurations.forEach { (sport, metrics) ->
+                                putString("recording-metrics-${sport.name}", metrics.joinToString(",") { it.name })
+                            }
                         }
-                    }
-                },
-                initialRecordingItinerary = preferences.getString("recording-route-key", null)
-                    ?: preferences.getLong(RECORDING_ITINERARY, 0L).takeIf { it > 0 }?.let { "route-$it" },
-                onRecordingItineraryChanged = { id ->
-                    preferences.edit {
-                        remove(RECORDING_ITINERARY)
-                        putString("recording-route-key", id)
-                    }
-                },
-                database = app.database,
-                onStart = { sport ->
-                    requestRecording(serviceIntent(RecordingService.START).putExtra(RecordingService.SPORT, sport.name))
-                },
-                initialAutoPause = Sport.entries.associateWith { autoPauseEnabled(it, recordingOptions::getBoolean) },
-                onAutoPauseChanged = { sport, enabled ->
-                    recordingOptions.edit { putBoolean(autoPauseKey(sport), enabled) }
-                },
-                onRequestLocation = ::requestLocation,
-                onResume = { requestRecording(serviceIntent(RecordingService.RESUME)) },
-                onPause = { sendCommand(RecordingService.PAUSE) },
-                onFinish = { sendCommand(RecordingService.FINISH) },
-                onDismissError = { app.recordingError.value = null },
-                onOpenSettings = ::openSettings,
-                mapCachedMinutes = routeMap.cachedMinutes,
-                mapGpsSignalFound = routeMap.gpsSignalFound,
-                mapContent = { insets, record -> routeMap.Content(insets, record) },
-                itineraries = itineraries,
-                onOpenItinerary = routeMap::openItinerary,
-                monthlyGoals = app.monthlyGoals,
-                importWorkout = ::importWorkout,
-                onExportWorkout = { workout ->
-                    pendingExport = workout.id
-                    createGpx.launch(workout.gpxFileName())
-                },
-                onOpenReplay = { workoutId ->
-                    startActivity(Intent(this, ReplayActivity::class.java).putExtra(ReplayActivity.WORKOUT_ID, workoutId))
-                },
-            )
+                    },
+                    initialRecordingItinerary = preferences.getString("recording-route-key", null)
+                        ?: preferences.getLong(RECORDING_ITINERARY, 0L).takeIf { it > 0 }?.let { "route-$it" },
+                    onRecordingItineraryChanged = { id ->
+                        preferences.edit {
+                            remove(RECORDING_ITINERARY)
+                            putString("recording-route-key", id)
+                        }
+                    },
+                    database = app.database,
+                    onStart = { sport ->
+                        requestRecording(serviceIntent(RecordingService.START).putExtra(RecordingService.SPORT, sport.name))
+                    },
+                    initialAutoPause = Sport.entries.associateWith { autoPauseEnabled(it, recordingOptions::getBoolean) },
+                    onAutoPauseChanged = { sport, enabled ->
+                        recordingOptions.edit { putBoolean(autoPauseKey(sport), enabled) }
+                    },
+                    onRequestLocation = ::requestLocation,
+                    onResume = { requestRecording(serviceIntent(RecordingService.RESUME)) },
+                    onPause = { sendCommand(RecordingService.PAUSE) },
+                    onFinish = { sendCommand(RecordingService.FINISH) },
+                    onDismissError = { app.recordingError.value = null },
+                    onOpenSettings = ::openSettings,
+                    mapCachedMinutes = routeMap.cachedMinutes,
+                    mapGpsSignalFound = routeMap.gpsSignalFound,
+                    mapContent = { insets, record -> routeMap.Content(insets, record) },
+                    itineraries = itineraries,
+                    onOpenItinerary = routeMap::openItinerary,
+                    monthlyGoals = app.monthlyGoals,
+                    importWorkout = ::importWorkout,
+                    onExportWorkout = { workout ->
+                        pendingExport = workout.id
+                        createGpx.launch(workout.gpxFileName())
+                    },
+                    onOpenReplay = { workoutId ->
+                        startActivity(Intent(this, ReplayActivity::class.java).putExtra(ReplayActivity.WORKOUT_ID, workoutId))
+                    },
+                )
+            }
         }
     }
 

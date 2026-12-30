@@ -258,7 +258,11 @@ internal fun rememberRouteImport(database: WorkoutDatabase, setBusy: (Boolean) -
 }
 
 @Composable
-internal fun ArchiveActions() {
+internal fun ArchiveActions(
+    content: @Composable (Boolean, String?, () -> Unit, () -> Unit, () -> Unit) -> Unit = { busy, message, export, restore, strava ->
+        ArchiveSettings(busy, message, export, restore, strava)
+    },
+) {
     val context = LocalContext.current
     val app = context.applicationContext as TrackingApp
     val scope = rememberCoroutineScope()
@@ -336,7 +340,7 @@ internal fun ArchiveActions() {
     }
     val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { transfer(it, true) }
     val zip = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { transfer(it, true, true) }
-    ArchiveSettings(busy, message,
+    content(busy, message,
         { export.launch("OpenSportTracking.ost") }, { restore.launch(arrayOf("*/*")) },
         { zip.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) })
 }

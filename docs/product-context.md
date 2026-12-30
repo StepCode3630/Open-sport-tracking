@@ -10,10 +10,17 @@ Use the [architecture guide](architecture.md#where-to-start) to select a section
 - Use three bottom navigation tabs. Map supports online city and address search. In Carte, show zoom controls with the current level and a dynamic metric scale by default. Remember visibility for each independently. Record prioritizes the live map with recording controls in a bottom panel. Profile lists completed workouts and allows changing their sport or deleting them after confirmation.
 - In Map and Record, draw the map behind the controls and keep the tab bar visible over it. The 3D player fills the screen with its own back, playback, and recenter controls.
 
+## First launch
+
+- Offer a skippable introduction on new installations. Resume an unfinished step even after a successful import. Open or interrupted activities, pending device actions and read failures take priority. Do not present the tour automatically on upgrades or after completion.
+- Show language and welcome, recording favorites, discovery with optional 3D demo, then direct [archive imports](#local-activity-migration) and additive local restore. Keep the whole tour skippable offline. Ask for location and notifications only through the existing recording flow.
+- Start the sport page with cycling checked. Save all checked sports as recording favorites at completion. Skipping on the welcome page leaves favorites untouched. Keep the single sport in Profile identity independent. Reviewing from Profile settings never changes sport preferences. Language changes and confirmed imports remain real.
+- Load the synthetic GPX only on request. Keep the demo separate from recorded workouts and prepared routes. The cover is local, while interactive terrain needs available map data.
+
 ## Recording
 
 - Record cycling, running, and walking without a destination or an internet connection. Support manual pause, resume, and finish. Keep recording when the screen is locked and exclude paused time. Show current speed, distance traveled, and active time by default, with configurable metrics.
-- Prefill Record with the last sport started or resumed on this device, defaulting to cycling. Explain precise location when requesting it. Distinguish following a GPX on Map from importing a completed workout in Profile.
+- Prefill Record with the last sport started or resumed on this device, then the first remaining onboarding selection, then cycling. Explain precise location when requesting it. Distinguish following a GPX on Map from importing a completed workout in Profile.
 - Use consistent pictograms alongside the labels for cycling, running and walking across the app. Reuse the cycling and walking pictograms for their routing profiles.
 - Show GPS readiness and estimated accuracy before departure. Allow starting while the app is searching for a fix. Emphasize current speed during recording and keep distance and active time visible below it. Offer finish when paused or after an interruption, and confirm with distance and active time before saving.
 - Warn after 15 seconds without a new GPS fix while the timer runs, once the current segment has received a fix. Clear the warning on recovery or pause. When reopening an interrupted workout, explain that recorded points are preserved and offer resume and finish.
@@ -56,7 +63,7 @@ See the [Profile specification](profile-spec.md) for the confirmed rules and def
 
 ## Local activity migration
 
-- Offer English Strava ZIP import only in Profile settings. Process the selected [account archive](https://support.strava.com/en-us/articles/15401919-how-do-i-export-my-strava-data) locally without a backend, sign-in or OAuth.
+- Offer English Strava ZIP import from onboarding and Profile settings. Process the selected [account archive](https://support.strava.com/en-us/articles/15401919-how-do-i-export-my-strava-data) locally without a backend, sign-in or OAuth.
 - Group road, gravel and mountain bike activities with cycling, trail runs with running and hikes with walking. Show the original type in the preview. Exclude unsupported sports. Keep supported activities without GPS and flag unreadable or missing tracks. Read GPX, FIT and TCX, including gzip.
 - Require explicit confirmation after showing the activities, unavailable files, unsupported sports and likely duplicates. Allow individual selection. Preselect valid activities except repeated IDs in the file and same-sport departures within one minute. Identify the matching saved workout or archive entry and allow explicit inclusion. Recheck before completing the atomic import. See [usage and limits](../README.md#import-a-strava-archive).
 

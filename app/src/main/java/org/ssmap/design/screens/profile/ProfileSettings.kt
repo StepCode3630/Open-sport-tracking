@@ -56,7 +56,7 @@ internal fun ProfileSettings(
     customize: Boolean, editIdentity: Boolean, appearance: Appearance, back: () -> Unit,
     onEdit: () -> Unit, onCustomize: () -> Unit, onAppearance: (Appearance) -> Unit,
     onPin: (List<ProfileSection>) -> Unit, onIdentity: (ProfileIdentity) -> Unit,
-    archive: @Composable () -> Unit,
+    onReview: () -> Unit, archive: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.page),
         verticalArrangement = Arrangement.spacedBy(Spacing.panel)) {
@@ -73,6 +73,7 @@ internal fun ProfileSettings(
             ProfileRow(R.drawable.ic_tab_profile, R.string.profile_identity, onEdit)
             CustomizeRow(onCustomize)
             LanguageRow()
+            ProfileRow(R.drawable.ic_info, R.string.intro_review, onReview)
             Heading(stringResource(R.string.app_theme), compact = true)
             Column(Modifier.selectableGroup()) {
                 Appearance.entries.forEach { option ->
@@ -228,7 +229,7 @@ private fun ProfileEditor(pinned: List<ProfileSection>, hidden: List<ProfileSect
 @Composable
 private fun ProfileSettingsPreview() = DesignPreview {
     ProfileSettings(Samples.identity, ProfileSection.pinned(null), emptyList(), false, false,
-        Appearance.SYSTEM, {}, {}, {}, {}, {}, {}) { ArchiveSettings(false, null, {}, {}, {}) }
+        Appearance.SYSTEM, {}, {}, {}, {}, {}, {}, {}) { ArchiveSettings(false, null, {}, {}, {}) }
 }
 
 @ComponentPreview

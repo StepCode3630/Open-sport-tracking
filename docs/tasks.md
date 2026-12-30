@@ -35,4 +35,4 @@ Confirm broader priorities with more Android users. See the [initial survey](his
 
 ## Activity migration
 
-[English Strava archive import](product-context.md#local-activity-migration) is available from Profile settings. Additional languages and other providers remain deferred.
+[English Strava archive import](product-context.md#local-activity-migration) is available from Profile settings and [onboarding](product-context.md#first-launch). Additional languages and other providers remain deferred.

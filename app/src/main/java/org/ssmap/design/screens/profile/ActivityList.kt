@@ -15,14 +15,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import org.ssmap.*
 import org.ssmap.design.components.Heading
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.Samples
 import org.ssmap.design.preview.ScreenPreview
 
-private val monthFormat = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.FRENCH)
+private val monthFormat get() = DateTimeFormatter.ofPattern("MMMM yyyy", appLocale)
 
 @Composable
 internal fun ActivityList(
@@ -62,7 +61,7 @@ internal fun ActivityList(
         if (favorites && (dated.isNotEmpty() || undated.isNotEmpty())) item { Heading(stringResource(R.string.history), true) }
         if (months.isEmpty()) items(dated, key = { it.key }) { entry(it) }
         else months.forEach { (month, workouts) ->
-            item { Heading(month.format(monthFormat).replaceFirstChar { it.titlecase(Locale.FRENCH) }, true) }
+            item { Heading(month.format(monthFormat).replaceFirstChar { it.titlecase(appLocale) }, true) }
             items(workouts, key = { it.key }) { entry(it) }
         }
         if (undated.isNotEmpty()) {

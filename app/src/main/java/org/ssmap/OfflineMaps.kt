@@ -50,7 +50,7 @@ internal class OfflineMaps(private val context: Context) {
                         override fun onStatus(status: OfflineRegionStatus?) {
                             if (status?.isReady() == true) {
                                 val bounds = region.definition.bounds ?: return
-                                val area = OfflineArea(bounds, context.getString(R.string.offline_map_name, region.id),
+                                val area = OfflineArea(bounds, context.localized().getString(R.string.offline_map_name, region.id),
                                     region.id, status.completedResourceSize).restore(region.metadata)
                                 add(region, area)
                             } else if (status != null) delete(region)

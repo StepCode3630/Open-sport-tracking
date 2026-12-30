@@ -20,6 +20,7 @@ Pick the row for the request. Use the source entry for implementation questions 
 ## Entry points and state
 
 - The [manifest](../app/src/main/AndroidManifest.xml) declares Android entry points. [MainActivity](../app/src/main/java/org/ssmap/MainActivity.kt) hosts [TrackerScreen](../app/src/main/java/org/ssmap/TrackerScreen.kt), which coordinates tabs and workout selection. Follow callbacks from Compose to the host for device and storage work.
+- [AppLanguage.kt](../app/src/main/java/org/ssmap/AppLanguage.kt) uses Android app locales on Android 13+ and a saved preference with localized contexts on older devices. Keep English resources in `values` and French in `values-fr`. Both ship together for offline switching.
 - [WorkoutDatabase.kt](../app/src/main/java/org/ssmap/WorkoutDatabase.kt) contains TrackingApp, the Room database and migrations. Compare [exported schemas](../app/schemas/org.ssmap.WorkoutDatabase/) before changing storage.
 
 ## Recording and routes

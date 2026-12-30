@@ -34,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import org.ssmap.design.components.PrimaryButton
 import org.ssmap.*
 import org.ssmap.RecordEvent.*
@@ -123,7 +122,7 @@ internal fun RecordDetail(records: List<PersonalRecord>, workouts: List<Workout>
     val event = best.event
     val sources = remember(workouts) { workouts.associateBy { it.id } }
     val zone = localCalendar().first
-    val date = DateTimeFormatter.ofPattern("dd/MM/yy", Locale.FRENCH).withZone(zone)
+    val date = DateTimeFormatter.ofPattern("dd/MM/yy", appLocale).withZone(zone)
     val values = records.map { it.value.toDouble() }
     var selected by rememberSaveable { mutableStateOf<Long?>(null) }
     val index = records.indexOfFirst { it.value == selected }.takeIf { it >= 0 } ?: records.lastIndex

@@ -54,11 +54,18 @@ class RecordingService : Service(), LocationListener {
     private var autoPause: AutoPause? = null
     private var checkpointJob: Job? = null
 
+    private var notificationLabel: Int? = null
+
     override fun onCreate() {
         super.onCreate()
-        notificationManager.createNotificationChannel(NotificationChannel(
-            CHANNEL_ID, getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW,
-        ))
+        scope.launch {
+            appLanguage.collect {
+                notificationManager.createNotificationChannel(NotificationChannel(
+                    CHANNEL_ID, localized().getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW,
+                ))
+                notificationLabel?.let { notificationManager.notify(NOTIFICATION_ID, notification(it)) }
+            }
+        }
         scope.launch {
             for (command in commands) {
                 try {
@@ -269,12 +276,13 @@ class RecordingService : Service(), LocationListener {
     }
 
     private fun notification(stateLabel: Int): Notification {
+        notificationLabel = stateLabel
         val openApp = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val pending = PendingIntent.getActivity(this, 0, openApp, PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_track)
             .setContentTitle(getString(R.string.app_name))
-            .setContentText(getString(stateLabel))
+            .setContentText(localized().getString(stateLabel))
             .setContentIntent(pending)
             .setCategory(Notification.CATEGORY_SERVICE)
             .setOnlyAlertOnce(true)

@@ -1,0 +1,26 @@
+<resources>
+    <string name="area_title">Nom de la carte</string>
+    <string name="area_location">Zone %1$.3f°, %2$.3f°</string>
+    <string name="area_size">%1$s × %2$s km</string>
+    <string name="area_bytes">%1$s Mo</string>
+    <string name="area_total">Ressources des cartes · %1$s</string>
+    <string name="area_shared">Les ressources partagées sont comptées dans chaque zone.</string>
+    <string name="area_date">Téléchargée le %1$td/%1$tm/%1$tY</string>
+    <string name="area_hint">Déplace ou zoome la carte pour ajuster le cadre.</string>
+    <string name="area_limit">Limite de transfert par zone · 45 Mo</string>
+    <string name="area_duplicate">Zone déjà disponible hors ligne</string>
+    <string name="area_overlap">Une partie de cette zone est déjà disponible.</string>
+    <string name="area_gpx">GPX · %1$s · Parcours entièrement couvert</string>
+    <string name="area_covered">Parcours entièrement couvert hors ligne</string>
+    <string name="area_incomplete">Couverture hors ligne incomplète</string>
+    <string name="area_download">Télécharger</string>
+    <string name="area_new">Télécharger une zone</string>
+    <string name="area_refresh">Actualiser</string>
+    <string name="area_rename">Renommer</string>
+    <string name="area_list">Liste</string>
+    <string name="area_actions">Actions pour %1$s</string>
+    <string name="area_remove">Supprimer « %1$s » et son aperçu du téléphone ?</string>
+    <string name="area_no_image">Aperçu indisponible</string>
+    <string name="area_overview">Bleu · disponible     Or · en cours</string>
+    <string name="area_cancel">Annuler le téléchargement</string>
+</resources>

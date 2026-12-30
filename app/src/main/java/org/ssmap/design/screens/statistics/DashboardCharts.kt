@@ -40,7 +40,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.util.Locale
 import kotlin.math.roundToLong
 import org.ssmap.*
 import org.ssmap.DashboardValue.*
@@ -162,7 +161,7 @@ internal fun Timeline(block: DashboardBlock, stats: PeriodStatistics, sport: Spo
         add(stringResource(mode))
     }
     Caption(caption.joinToString(" · "))
-    val date = DateTimeFormatter.ofPattern(if (stats.from?.year == stats.through.year) "d MMM" else "dd/MM/yy", Locale.FRENCH)
+    val date = DateTimeFormatter.ofPattern(if (stats.from?.year == stats.through.year) "d MMM" else "dd/MM/yy", appLocale)
     val values = remember(points) { points.map { it.value } }
     val index = points.indexOfFirst { it.key == focus?.key }
     fun select(i: Int) = open((focus ?: DashboardFocus(block.id, value, sport)).copy(key = points[i].key))
@@ -175,7 +174,7 @@ internal fun Timeline(block: DashboardBlock, stats: PeriodStatistics, sport: Spo
         val point = points[i]
         val time = if (value == COUNT) point.day.format(date)
             else stats.activities.first { it.workout.id == point.key }.departure.format(
-                DateTimeFormatter.ofPattern("d MMM yy · HH:mm", Locale.FRENCH))
+                DateTimeFormatter.ofPattern("d MMM yy · HH:mm", appLocale))
         stringResource(R.string.dashboard_series, time, point.value?.let { format(it) } ?: stringResource(R.string.no_speed))
     }
 }
@@ -278,7 +277,7 @@ internal fun Distribution(block: DashboardBlock, stats: PeriodStatistics, focus:
     val labels = keys.map {
         when (block.group) {
             DistributionGroup.SPORT -> stringResource(Sport.entries[it].label)
-            DistributionGroup.WEEKDAY -> java.time.DayOfWeek.of(it + 1).getDisplayName(TextStyle.SHORT, Locale.FRENCH)
+            DistributionGroup.WEEKDAY -> java.time.DayOfWeek.of(it + 1).getDisplayName(TextStyle.SHORT, appLocale)
             DistributionGroup.HOUR -> stringResource(R.string.dashboard_hour_label, it)
         }
     }

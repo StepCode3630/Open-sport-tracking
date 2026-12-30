@@ -187,6 +187,16 @@ abstract class WorkoutDatabase : RoomDatabase() {
 }
 
 class TrackingApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        appLanguage.value = readLanguage()
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        appLanguage.value = readLanguage()
+    }
+
     val database by lazy {
         Room.databaseBuilder(this, WorkoutDatabase::class.java, "workouts.db").build()
     }

@@ -33,6 +33,13 @@ window.setReplayAppearance = enabled => {
 };
 window.setReplayAppearance(params.get('ui-dark') === '1');
 const retry = document.getElementById('retry');
+const english = params.get('lang') === 'en';
+if (english) {
+  document.documentElement.lang = 'en';
+  document.getElementById('map').setAttribute('aria-label', 'Route on a terrain map');
+  statusLabel.querySelector('span').textContent = 'Loading terrain…';
+  retry.textContent = 'Try again';
+}
 retry.onclick = () => events?.postMessage('retry');
 
 function showFailure(message) {
@@ -725,8 +732,8 @@ async function loadReplayMap() {
     drawTrace(close ? closeChunks : chunks);
   });
   map.on('error', ({ sourceId }) => {
-    if (sourceId === terrainSource || sourceId === 'replay-shading') showFailure('Relief indisponible.');
-    else if (sourceId === 'openmaptiles') showFailure('Fond de carte indisponible.');
+    if (sourceId === terrainSource || sourceId === 'replay-shading') showFailure(english ? 'Terrain unavailable.' : 'Relief indisponible.');
+    else if (sourceId === 'openmaptiles') showFailure(english ? 'Base map unavailable.' : 'Fond de carte indisponible.');
   });
   map.once('style.load', () => {
     ready = true;
@@ -739,7 +746,7 @@ async function loadReplayMap() {
     if (!exporting) {
       map.once('render', () => upgradeMap(terrain));
       retry.onclick = () => upgradeMap(terrainStyle(true));
-    } else if (!initial) showFailure('Carte hors ligne. Tracé seul.');
+    } else if (!initial) showFailure(english ? 'Map offline. Showing track only.' : 'Carte hors ligne. Tracé seul.');
     else if (retry.hidden) statusLabel.hidden = true;
   });
 }
@@ -752,9 +759,9 @@ function refreshTerrainCamera() {
 
 async function upgradeMap(terrain) {
   retry.hidden = true;
-  statusLabel.querySelector('span').textContent = 'Chargement du relief…';
+  statusLabel.querySelector('span').textContent = english ? 'Loading terrain…' : 'Chargement du relief…';
   const style = await terrain;
-  if (!style) return showFailure('Carte hors ligne. Tracé seul.');
+  if (!style) return showFailure(english ? 'Map offline. Showing track only.' : 'Carte hors ligne. Tracé seul.');
   try {
     map.once('style.load', () => {
       pitch = 62;
@@ -763,12 +770,12 @@ async function upgradeMap(terrain) {
     });
     map.setStyle(style, { diff: false });
   } catch {
-    showFailure('Fond de carte indisponible.');
+    showFailure(english ? 'Base map unavailable.' : 'Fond de carte indisponible.');
   }
 }
 
 loadReplayMap().catch(() => {
-  showFailure('La carte 3D est indisponible sur cet appareil.');
+  showFailure(english ? '3D maps are unavailable on this device.' : 'La carte 3D est indisponible sur cet appareil.');
 });
 
 window.prepareReplayImage = details => {

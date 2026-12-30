@@ -34,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import org.ssmap.*
 import org.ssmap.design.components.SportLabel
 import org.ssmap.design.preview.ComponentPreview
@@ -44,7 +43,7 @@ import org.ssmap.design.preview.ScreenPreview
 import org.ssmap.design.screens.map.FilterDate
 import org.ssmap.design.theme.Spacing
 
-private val shortDate = DateTimeFormatter.ofPattern("dd/MM/yy", Locale.FRENCH)
+private val shortDate get() = DateTimeFormatter.ofPattern("dd/MM/yy", appLocale)
 
 @Composable
 internal fun periodLabel(period: StatisticsPeriod?): String = when (period) {
@@ -214,7 +213,7 @@ internal fun MonthComparison(months: List<MonthTotals>?, failed: Boolean, dismis
                 months == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
                 else -> Column(Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                    val date = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH)
+                    val date = DateTimeFormatter.ofPattern("d MMM yyyy", appLocale)
                     for (sport in months.first().sports.keys) {
                         SportLabel(sport) {
                             Text(stringResource(sport.label), style = MaterialTheme.typography.titleMedium)

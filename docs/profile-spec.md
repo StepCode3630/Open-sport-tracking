@@ -8,7 +8,7 @@ The AI assistant is deferred from the current Profile scope. See the [Profile ta
 
 Profile settings offers local export and additive restore of finished workouts, ordered GPS points and saved routes, including library metadata. Explain the unencrypted file, exclusions and exact duplicate handling before selection. Show counts of additions and skipped duplicates per library after validation. Require confirmation before writing, skip the action when nothing is new and roll back the entire merge on failure. See [archive usage](../README.md#local-library-archive).
 
-Keep Carte, Enregistrer and Profil in the main navigation. The Profile header collapses on scroll. A gear at the top opens app-wide settings, including access to appearance. Prefer recognizable action icons with French accessibility labels. Keep the app usable without entering any personal information.
+Keep Carte, Enregistrer and Profil in the main navigation. The Profile header collapses on scroll. A gear at the top opens app-wide settings, including language and appearance. Prefer recognizable action icons with localized accessibility labels. Keep the app usable without entering any personal information.
 
 - Show first name, last name, nickname and biography with the photo on the right. All fields are optional. Use a generic picture when none is set.
 - Also allow date of birth (derive age), height, current weight and favorite sport. Keep only the current weight. Store everything locally. Allow future migration without requiring an account, server or sync now.

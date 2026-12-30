@@ -40,7 +40,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.atan2
 import kotlin.math.roundToInt
 import org.ssmap.design.components.PrimaryButton
@@ -349,7 +348,7 @@ internal fun <T : Any> FilterChoice(
     }
 }
 
-private val shortDate = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.FRENCH)
+private val shortDate get() = DateTimeFormatter.ofPattern("dd/MM/yyyy", appLocale)
 
 @Composable
 internal fun FilterDate(@StringRes label: Int, value: LocalDate?, modifier: Modifier, onChange: (LocalDate?) -> Unit) {
@@ -361,7 +360,7 @@ internal fun FilterDate(@StringRes label: Int, value: LocalDate?, modifier: Modi
         val context = LocalContext.current
         DisposableEffect(context) {
             val date = value ?: LocalDate.now()
-            val picker = DatePickerDialog(context.frenchCalendar(), { _, year, month, day ->
+            val picker = DatePickerDialog(context, { _, year, month, day ->
                 onChange(LocalDate.of(year, month + 1, day))
             }, date.year, date.monthValue - 1, date.dayOfMonth)
             picker.setButton(DialogInterface.BUTTON_NEUTRAL, context.getString(R.string.map_memories_clear)) { _, _ -> onChange(null) }

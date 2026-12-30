@@ -26,6 +26,8 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(base.localized())
+
     private val app get() = application as TrackingApp
     private val routeMap = RouteMapController(this)
     private var pendingStart: Intent? = null

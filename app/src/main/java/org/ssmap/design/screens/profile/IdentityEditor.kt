@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Locale
 import org.ssmap.design.components.PrimaryButton
 import org.ssmap.*
 import org.ssmap.design.components.Heading
@@ -48,8 +47,8 @@ internal fun ProfileIdentityEditor(identity: ProfileIdentity, save: (ProfileIden
     var nickname by rememberSaveable { mutableStateOf(identity.nickname) }
     var biography by rememberSaveable { mutableStateOf(identity.biography) }
     var birthDateText by rememberSaveable { mutableStateOf(identity.birthDate?.toString()) }
-    var height by rememberSaveable { mutableStateOf(identity.heightCm?.toString().orEmpty().replace('.', ',')) }
-    var weight by rememberSaveable { mutableStateOf(identity.weightKg?.toString().orEmpty().replace('.', ',')) }
+    var height by rememberSaveable { mutableStateOf(identity.heightCm?.toString().orEmpty().replace('.', decimalSeparator)) }
+    var weight by rememberSaveable { mutableStateOf(identity.weightKg?.toString().orEmpty().replace('.', decimalSeparator)) }
     var sport by rememberSaveable { mutableStateOf(identity.favoriteSport) }
     var sportsOpen by rememberSaveable { mutableStateOf(false) }
     val birthDate = profileDate(birthDateText)
@@ -75,13 +74,13 @@ internal fun ProfileIdentityEditor(identity: ProfileIdentity, save: (ProfileIden
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = {
                 val initial = birthDate ?: today.minusYears(25)
-                DatePickerDialog(context.frenchCalendar(), { _, year, month, day ->
+                DatePickerDialog(context, { _, year, month, day ->
                     birthDateText = LocalDate.of(year, month + 1, day).toString()
                 }, initial.year, initial.monthValue - 1, initial.dayOfMonth).apply {
                     datePicker.maxDate = System.currentTimeMillis()
                 }.show()
             }, modifier = Modifier.weight(1f)) {
-                Text(birthDate?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(Locale.FRENCH))
+                Text(birthDate?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(appLocale))
                     ?: stringResource(R.string.profile_choose_date))
             }
             if (birthDate != null) {

@@ -4,7 +4,8 @@ Use the [architecture guide](architecture.md#where-to-start) to select a section
 
 ## Platform and navigation
 
-- Build an open-source Android app in French, compatible with Android 10 and later. Store recorded activities and history on the device. Use an original interface.
+- Build an open-source Android app in French and English, compatible with Android 10 and later. Store recorded activities and history on the device. Use an original interface.
+- Default to French on French-language phones and English otherwise. Offer Français and English in Profile settings, apply the selection immediately and retain it offline. Localize accessibility labels, dates, numbers, recording notifications, replay and video overlays. Keep metric units, user content and interchange formats unchanged.
 - Share map appearance between Map, Record, Profile, workout analysis and interactive replay. Provide an independent map theme, app-wide enhanced contrast and outdoor mode. Keep export settings specific to each presentation.
 - Use three bottom navigation tabs. Map supports online city and address search. In Carte, show zoom controls with the current level and a dynamic metric scale by default. Remember visibility for each independently. Record prioritizes the live map with recording controls in a bottom panel. Profile lists completed workouts and allows changing their sport or deleting them after confirmation.
 - In Map and Record, draw the map behind the controls and keep the tab bar visible over it. The 3D player fills the screen with its own back, playback, and recenter controls.

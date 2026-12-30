@@ -330,7 +330,9 @@ async function frame(data = {}, ahead = point, section = 1, size = [720, 1280]) 
   return [camera.bearing, camera.zoom];
 }
 
-async function checkLoading() {
+async function checkLoading(language) {
+  const location = { search: '?' + palette + '&lang=' + language };
+  const message = {};
   let cached, initial, installed, resolveStyle;
   const requests = [];
   const handlers = {};
@@ -341,12 +343,12 @@ async function checkLoading() {
       cached = response;
     },
   };
-  const status = { hidden: false, querySelector: () => ({}) };
+  const status = { hidden: false, querySelector: () => message };
   const retry = { hidden: true };
   const test = vm.createContext({
-    ...context, AbortSignal, Response,
+    ...context, location, AbortSignal, Response,
     window: { location, addEventListener() {}, caches: { open: async () => cache } },
-    document: { ...document, getElementById: id => id === 'status' ? status : id === 'retry' ? retry : document.getElementById(id) },
+    document: { ...document, getElementById: id => id === 'status' ? status : id === 'retry' ? retry : id === 'map' ? { setAttribute() {} } : document.getElementById(id) },
     maplibregl: {
       LngLatBounds: class { extend() {} },
       Map: class {
@@ -378,6 +380,7 @@ async function checkLoading() {
   resolveStyle(new Response('', { status: 503 }));
   await loading;
   assert.equal(retry.hidden, false);
+  assert.equal(message.textContent, language === 'en' ? 'Map offline. Showing track only.' : 'Carte hors ligne. Tracé seul.');
   test.window.setReplayCamera('FREE');
   test.window.syncReplay(500, 1, 0, false);
   const retrying = retry.onclick();
@@ -393,7 +396,8 @@ async function checkLoading() {
 }
 
 async function check() {
-  await checkLoading();
+  await checkLoading('fr');
+  await checkLoading('en');
   // A cold map can render an empty tile set before the basemap and DEM sources arrive.
   sourcesReady = false;
   images = [];

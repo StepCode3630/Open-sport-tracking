@@ -259,7 +259,8 @@ internal fun rememberRouteImport(database: WorkoutDatabase, setBusy: (Boolean) -
 
 @Composable
 internal fun ArchiveActions() {
-    val app = LocalContext.current.applicationContext as TrackingApp
+    val context = LocalContext.current
+    val app = context.applicationContext as TrackingApp
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -298,19 +299,19 @@ internal fun ArchiveActions() {
                                 val selected = answer.await()
                                 if (selected.isEmpty()) return@withContext null
                                 val added = app.importStrava(file, rows, selected, Xml::newPullParser)
-                                return@withContext app.getString(R.string.strava_success, added)
+                                return@withContext context.getString(R.string.strava_success, added)
                             }
                             val plan = app.previewArchive(file)
                             val decision = CompletableDeferred<Boolean>()
                             withContext(Dispatchers.Main) { pending = plan to decision }
-                            if (decision.await()) app.getString(R.string.archive_restored, app.restoreArchive(file, plan))
+                            if (decision.await()) context.getString(R.string.archive_restored, app.restoreArchive(file, plan))
                             else null
                         } else {
                             app.database.exportArchive(file)
                             checkNotNull(app.contentResolver.openOutputStream(uri, "wt")).use { output ->
                                 file.inputStream().use { it.copyTo(output) }
                             }
-                            app.getString(R.string.archive_exported)
+                            context.getString(R.string.archive_exported)
                         }
                     } finally {
                         file.delete()
@@ -319,7 +320,7 @@ internal fun ArchiveActions() {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                message = app.getString(when {
+                message = context.getString(when {
                     fromStrava -> R.string.strava_error
                     restore -> R.string.archive_restore_error
                     else -> R.string.archive_export_error

@@ -539,7 +539,7 @@ internal fun workoutDuration(workout: Workout): String =
 internal fun speed(metersPerSecond: Double?): String = if (metersPerSecond == null) stringResource(R.string.no_speed)
     else stringResource(R.string.speed_value, decimal(metersPerSecond * 3.6, 1))
 
-internal fun decimal(value: Double, digits: Int): String = NumberFormat.getNumberInstance(Locale.FRENCH).apply {
+internal fun decimal(value: Double, digits: Int): String = NumberFormat.getNumberInstance(appLocale).apply {
     minimumFractionDigits = digits
     maximumFractionDigits = digits
 }.format(value)
@@ -550,4 +550,4 @@ internal fun duration(millis: Long): String {
 }
 
 internal fun workoutDate(millis: Long): String = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-    .withLocale(Locale.FRENCH).withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(millis))
+    .withLocale(appLocale).withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(millis))

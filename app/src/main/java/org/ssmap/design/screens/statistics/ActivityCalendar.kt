@@ -40,14 +40,13 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.util.Locale
 import org.ssmap.*
 import org.ssmap.design.preview.ComponentPreview
 import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.Samples
 
-private val monthTitle = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.FRENCH)
-private val dayTitle = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH)
+private val monthTitle get() = DateTimeFormatter.ofPattern("MMMM yyyy", appLocale)
+private val dayTitle get() = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", appLocale)
 
 @Composable
 internal fun ActivityCalendar(block: DashboardBlock, stats: PeriodStatistics, focus: DashboardFocus?,
@@ -86,7 +85,7 @@ internal fun ActivityCalendar(block: DashboardBlock, stats: PeriodStatistics, fo
         StepButton(false, month.atEndOfMonth() < through, month = true) { turn(1) }
     }
     Row {
-        for (day in DayOfWeek.values()) Text(day.getDisplayName(TextStyle.NARROW, Locale.FRENCH),
+        for (day in DayOfWeek.values()) Text(day.getDisplayName(TextStyle.NARROW, appLocale),
             Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
     }
     val onDay by rememberUpdatedState(::pick)

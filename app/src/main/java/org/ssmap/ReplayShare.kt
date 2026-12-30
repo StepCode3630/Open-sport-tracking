@@ -34,7 +34,7 @@ internal suspend fun ReplayActivity.shareReplay(view: WebView, details: List<Str
             val directory = File(cacheDir, "replays").apply { mkdirs() }
             val expiry = System.currentTimeMillis() - 86_400_000
             directory.listFiles()?.filter { it.lastModified() < expiry }?.forEach { it.delete() }
-            val file = File.createTempFile("sortie-", ".jpg", directory)
+            val file = File.createTempFile("$activityFilePrefix-", ".jpg", directory)
             file.writeBytes(Base64.decode(image.substringAfter(','), Base64.DEFAULT))
             FileProvider.getUriForFile(this@shareReplay, "$packageName.replay", file)
         }

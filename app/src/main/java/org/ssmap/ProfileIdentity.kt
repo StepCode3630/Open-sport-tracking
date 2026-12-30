@@ -1,14 +1,9 @@
 package org.ssmap
 
-import android.annotation.SuppressLint
-import android.content.Context
 import android.content.SharedPreferences
-import android.content.res.Configuration
-import android.view.ContextThemeWrapper
 import androidx.core.content.edit
 import java.time.LocalDate
 import java.time.Period
-import java.util.Locale
 
 internal data class ProfileIdentity(
     val firstName: String,
@@ -51,9 +46,3 @@ internal fun profileAge(birthDate: LocalDate, today: LocalDate): Int? =
 
 internal fun profileMeasurement(value: String): Double? =
     value.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
-
-// The wrapper only selects French for Android's calendar resources.
-@SuppressLint("AppBundleLocaleChanges")
-internal fun Context.frenchCalendar() = ContextThemeWrapper(this, R.style.AppTheme).apply {
-    applyOverrideConfiguration(Configuration().apply { setLocale(Locale.FRENCH) })
-}

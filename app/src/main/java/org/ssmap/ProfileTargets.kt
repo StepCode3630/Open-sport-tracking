@@ -31,5 +31,5 @@ internal fun targetTime(hours: String, minutes: String, seconds: String): Long? 
 internal fun targetNumber(metric: GoalMetric, amount: Double): String {
     val value = BigDecimal.valueOf(amount)
     return (if (metric == GoalMetric.DISTANCE) value.movePointLeft(3) else value)
-        .stripTrailingZeros().toPlainString().replace('.', ',')
+        .stripTrailingZeros().toPlainString().replace('.', decimalSeparator)
 }

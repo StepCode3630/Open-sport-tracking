@@ -33,7 +33,6 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.floor
 import org.ssmap.*
 import org.ssmap.design.components.SportLabel
@@ -44,8 +43,8 @@ import org.ssmap.design.preview.ScreenPreview
 import org.ssmap.design.screens.statistics.Caption
 import org.ssmap.design.theme.Spacing
 
-private val monthFormat = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.FRENCH)
-private val dayFormat = DateTimeFormatter.ofPattern("d MMMM", Locale.FRENCH)
+private val monthFormat get() = DateTimeFormatter.ofPattern("MMMM yyyy", appLocale)
+private val dayFormat get() = DateTimeFormatter.ofPattern("d MMMM", appLocale)
 internal fun YearMonth.label() = format(monthFormat)
 
 @Composable

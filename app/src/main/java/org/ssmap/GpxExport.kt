@@ -8,9 +8,9 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 internal fun Workout.gpxFileName(): String {
-    val time = activityTimeMillis ?: return "sortie-$id.gpx"
+    val time = activityTimeMillis ?: return "$activityFilePrefix-$id.gpx"
     val date = Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault())
-    return "sortie-${date.format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm", Locale.ROOT))}-$id.gpx"
+    return "$activityFilePrefix-${date.format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm", Locale.ROOT))}-$id.gpx"
 }
 
 internal fun writeGpx(workout: Workout, points: List<TrackPoint>, output: OutputStream, xml: XmlSerializer) {

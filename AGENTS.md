@@ -8,7 +8,7 @@
 
 ## Project rules
 
-- Use English for repository material and French for the app interface. Preserve the French survey. Identify conflicts and distinguish confirmed decisions from proposals before implementation. Ask only about unresolved choices that materially affect scope, design, privacy or user data.
+- Use English for repository material and both French and English for the app interface. Preserve the French survey. Identify conflicts and distinguish confirmed decisions from proposals before implementation. Ask only about unresolved choices that materially affect scope, design, privacy or user data.
 - Before UI work, read the applicable [design guide](docs/design-guide.md#ownership-and-layout). The user owns visual decisions. Preserve existing design unless the user requests or approves a change.
 - Use Context7 for current library, framework, SDK, API, CLI or cloud documentation. Resolve the library ID unless given, then query the applicable version and concept. Skip it for work that needs no such documentation.
 

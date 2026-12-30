@@ -30,7 +30,7 @@ For map memories, [MapMemoriesDialog](../app/src/main/java/org/ssmap/design/scre
 
 Change a single modifier for a local adjustment. To change repeated spacing, use **Find Usages** on a Spacing value first. Directional insets, custom shapes, chart geometry and touch targets can have their own dimensions. The palette also supplies colors outside Compose. Check both themes on the phone after a shared change.
 
-Keep the inputs, callbacks, semantics and French resources intact when changing layout. Ask the agent to add any new data, actions, states or fixtures. The agent maintains the preview setup and integration tests.
+Keep the inputs, callbacks, semantics and both language resources intact when changing layout. Ask the agent to add any new data, actions, states or fixtures. The agent maintains the preview setup and integration tests.
 
 ## Preview boundaries
 

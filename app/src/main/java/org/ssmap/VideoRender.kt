@@ -7,7 +7,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.maplibre.geojson.MultiLineString
 import java.io.ByteArrayOutputStream
-import java.util.Locale
 import kotlin.math.roundToLong
 
 internal class VideoRender(
@@ -16,6 +15,10 @@ internal class VideoRender(
     val timeline: VideoTimeline,
     val photos: Map<Long, ByteArray>,
 ) {
+    private val gain = context.getString(R.string.library_gain)
+    private val remaining = context.getString(R.string.video_short_remaining)
+    private val average = context.getString(R.string.video_short_average)
+    private val altitude = context.getString(R.string.video_short_altitude)
     private val replay = timeline.replay
     private val settings = timeline.settings
     private val total = replay.samples.last().frame
@@ -32,7 +35,7 @@ internal class VideoRender(
     private val title = context.getString(workout.sport.label)
     private val date = workout.activityTimeMillis?.let { time ->
         java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
-            .withLocale(Locale.FRENCH).withZone(java.time.ZoneId.systemDefault()).format(java.time.Instant.ofEpochMilli(time))
+            .withLocale(appLocale).withZone(java.time.ZoneId.systemDefault()).format(java.time.Instant.ofEpochMilli(time))
     }.orEmpty()
     val logo = if (settings.logo) {
         val bitmap = checkNotNull(context.getDrawable(R.mipmap.ic_launcher)).toBitmap(144, 144)
@@ -47,7 +50,7 @@ internal class VideoRender(
         require(settings.radius == 0 || photos.isEmpty())
         val summary = listOfNotNull(km(total.distanceMeters),
             if (replay.constantSpeed) null else duration(replay.durationMillis),
-            total.elevationGainMeters?.let { "D+ ${it.roundToLong()} m" })
+            total.elevationGainMeters?.let { "$gain ${it.roundToLong()} m" })
         val config = JSONObject().put("title", title).put("date", date).put("distance", km(total.distanceMeters))
             .put("summary", JSONArray(summary)).put("color", settings.line.hex)
             .put("thickness", settings.thickness).put("overhead", settings.overhead).put("logo", settings.logo)
@@ -62,13 +65,13 @@ internal class VideoRender(
         val values = metrics.mapNotNull {
             when (it) {
                 ReplayMetric.DISTANCE -> km(frame.distanceMeters)
-                ReplayMetric.REMAINING -> "Reste " + km(total.distanceMeters - frame.distanceMeters)
+                ReplayMetric.REMAINING -> "$remaining " + km(total.distanceMeters - frame.distanceMeters)
                 ReplayMetric.SPEED -> frame.speedMetersPerSecond?.let(::speed)
-                ReplayMetric.AVERAGE -> if (time > 0) "Moy. " + speed(frame.distanceMeters * 1000 / time) else null
+                ReplayMetric.AVERAGE -> if (time > 0) "$average " + speed(frame.distanceMeters * 1000 / time) else null
                 ReplayMetric.ELAPSED -> duration(time)
                 ReplayMetric.GRADE -> frame.grade?.let(::grade)
-                ReplayMetric.GAIN -> frame.elevationGainMeters?.let { m -> "D+ ${m.roundToLong()} m" }
-                ReplayMetric.ALTITUDE -> frame.altitudeMeters?.let { m -> "Alt. ${m.roundToLong()} m" }
+                ReplayMetric.GAIN -> frame.elevationGainMeters?.let { m -> "$gain ${m.roundToLong()} m" }
+                ReplayMetric.ALTITUDE -> frame.altitudeMeters?.let { m -> "$altitude ${m.roundToLong()} m" }
             }
         }
         val highlight = highlights.lastOrNull { (at, _) ->
@@ -83,7 +86,7 @@ internal class VideoRender(
         return timeline.video.frameRequest(replay, time, data.toString(), timeline.moving, frame)
     }
 
-    private fun km(meters: Double) = String.format(Locale.FRENCH, "%.2f km", meters / 1000)
-    private fun speed(mps: Double) = String.format(Locale.FRENCH, "%.1f km/h", mps * 3.6)
-    private fun grade(value: Double) = String.format(Locale.FRENCH, "%+.1f %%", value)
+    private fun km(meters: Double) = String.format(appLocale, "%.2f km", meters / 1000)
+    private fun speed(mps: Double) = String.format(appLocale, "%.1f km/h", mps * 3.6)
+    private fun grade(value: Double) = String.format(appLocale, "%+.1f %%", value)
 }

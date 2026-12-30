@@ -16,6 +16,8 @@ android {
         versionName = "0.1.0"
     }
 
+    bundle.language.enableSplit = false
+
     buildFeatures {
         compose = true
     }

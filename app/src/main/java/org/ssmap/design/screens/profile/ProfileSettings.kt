@@ -1,5 +1,8 @@
 package org.ssmap.design.screens.profile
 
+import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.mutableStateOf
+import java.util.Locale
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -69,6 +72,7 @@ internal fun ProfileSettings(
         } else {
             ProfileRow(R.drawable.ic_tab_profile, R.string.profile_identity, onEdit)
             CustomizeRow(onCustomize)
+            LanguageRow()
             Heading(stringResource(R.string.app_theme), compact = true)
             Column(Modifier.selectableGroup()) {
                 Appearance.entries.forEach { option ->
@@ -85,6 +89,41 @@ internal fun ProfileSettings(
             MapSettings()
             archive()
         }
+    }
+}
+
+@Composable
+private fun LanguageRow() {
+    fun Locale.displayLabel() = getDisplayLanguage(this).replaceFirstChar { it.uppercase() }
+    val activity = LocalActivity.current
+    val open = remember { mutableStateOf(false) }
+    val language = appLocale
+    ProfileRow(R.drawable.ic_settings, R.string.app_language, { open.value = true },
+        language.displayLabel())
+    if (open.value) {
+        AlertDialog(
+            onDismissRequest = { open.value = false },
+            title = { Text(stringResource(R.string.language_picker)) },
+            text = {
+                Column(Modifier.selectableGroup()) {
+                    for (locale in listOf(Locale.FRENCH, Locale.ENGLISH)) {
+                        val selected = language == locale
+                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .selectable(selected, role = Role.RadioButton) {
+                                open.value = false
+                                activity?.chooseLanguage(locale)
+                            }, verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected, onClick = null)
+                            Text(locale.displayLabel(),
+                                Modifier.padding(start = 12.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { open.value = false }) { Text(stringResource(R.string.itinerary_close)) }
+            },
+        )
     }
 }
 
@@ -138,13 +177,14 @@ internal fun CustomizeRow(onClick: () -> Unit) {
 }
 
 @Composable
-internal fun ProfileRow(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) {
+internal fun ProfileRow(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit, value: String? = null) {
     Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
         .background(MaterialTheme.colorScheme.surfaceContainerLow)
         .clickable(role = Role.Button, onClick = onClick).padding(Spacing.page),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.panel)) {
         Icon(painterResource(icon), null)
         Text(stringResource(label), Modifier.weight(1f))
+        if (value != null) Text(value)
         Icon(painterResource(R.drawable.ic_chevron_right), null)
     }
 }

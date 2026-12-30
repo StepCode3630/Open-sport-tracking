@@ -84,6 +84,8 @@ import org.ssmap.design.screens.video.RenderProgress
 import org.xmlpull.v1.XmlPullParserException
 
 class ReplayActivity : ComponentActivity() {
+    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(base.localized())
+
     private var videoJob by mutableStateOf<Job?>(null)
     private var videoProgress by mutableIntStateOf(0)
     private var remainingSeconds by mutableStateOf<Long?>(null)
@@ -595,6 +597,7 @@ class ReplayActivity : ComponentActivity() {
             .appendQueryParameter("dark", if (dark) "1" else "0")
             .appendQueryParameter("contrast", if (render == null && appearance.enhanced) "1" else "0")
             .appendQueryParameter("outdoor", if (render == null && appearance.outdoor) "1" else "0")
+            .appendQueryParameter("lang", appLocale.language)
             .appendQueryParameter("ui-dark", if (uiDark) "1" else "0")
             .appendQueryParameter("export", (render != null).toString())
         for (id in listOf(R.color.prussian_blue, R.color.platinum, R.color.sunflower_gold,

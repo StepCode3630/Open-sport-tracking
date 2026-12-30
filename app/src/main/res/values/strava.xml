@@ -1,15 +1,15 @@
 <resources>
-    <string name="strava_title">Import Strava</string>
-    <string name="strava_help">Choisis l’archive ZIP en anglais de ton compte Strava. L’analyse reste sur ton téléphone. Vérifie les sorties avant de confirmer.</string>
-    <string name="strava_open">Choisir le ZIP Strava</string>
-    <string name="strava_summary">À importer : %1$d (sans GPS : %2$d)\nDoublons potentiels : %3$d\nFichiers ou lignes illisibles : %4$d\nSports non pris en charge : %5$d\n\nUn même identifiant ou un départ à une minute près pour le même sport signale un doublon potentiel.</string>
-    <string name="strava_unreadable">Absent ou illisible : %1$s</string>
-    <string name="strava_history_match">Doublon potentiel dans tes sorties : %1$s · %2$s · %3$s</string>
-    <string name="strava_zip_match">Doublon potentiel dans le ZIP : %1$s · %2$s · %3$s</string>
-    <string name="strava_excluded">Activité exclue</string>
-    <string name="strava_gps">Avec tracé GPS</string>
-    <string name="strava_no_gps">Sans GPS · métadonnées uniquement</string>
-    <string name="strava_confirm">Importer (%1$d)</string>
-    <string name="strava_success">Import Strava terminé. Sorties ajoutées : %1$d.</string>
-    <string name="strava_error">Import impossible. Vérifie le ZIP en anglais, la présence de activities.csv et l’espace disponible. Aucune sortie ajoutée.</string>
+    <string name="strava_title">Strava import</string>
+    <string name="strava_help">Choose the English ZIP archive from your Strava account. Analysis stays on your phone. Review the activities before confirming.</string>
+    <string name="strava_open">Choose Strava ZIP</string>
+    <string name="strava_summary">To import: %1$d (without GPS: %2$d)\nPossible duplicates: %3$d\nUnreadable files or rows: %4$d\nUnsupported sports: %5$d\n\nMatching IDs or start times within one minute for the same sport indicate a possible duplicate.</string>
+    <string name="strava_unreadable">Missing or unreadable: %1$s</string>
+    <string name="strava_history_match">Possible duplicate in your activities: %1$s · %2$s · %3$s</string>
+    <string name="strava_zip_match">Possible duplicate in ZIP: %1$s · %2$s · %3$s</string>
+    <string name="strava_excluded">Activity excluded</string>
+    <string name="strava_gps">With GPS track</string>
+    <string name="strava_no_gps">No GPS · metadata only</string>
+    <string name="strava_confirm">Import (%1$d)</string>
+    <string name="strava_success">Strava import complete. Activities added: %1$d.</string>
+    <string name="strava_error">Import failed. Check the English ZIP file, activities.csv and available storage. No activities added.</string>
 </resources>

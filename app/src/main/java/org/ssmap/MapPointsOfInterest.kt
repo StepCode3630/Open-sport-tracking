@@ -64,7 +64,7 @@ internal fun Style.addSportPointsOfInterest(context: Context, dark: Boolean) {
             setFilter(filter)
             setProperties(
                 iconImage(if (dark) nightPoiIcon(sprite) else sprite),
-                textField(coalesce(get("name:fr"), get("name:latin"), get("name"), literal(""))),
+                textField(coalesce(get("name:${appLocale.language}"), get("name:latin"), get("name"), literal(""))),
                 textFont(arrayOf("Noto Sans Regular")), textSize(11f), textAnchor("top"),
                 textOffset(arrayOf(0f, 0.75f)), textOptional(true), iconOptional(false),
                 symbolSortKey(coalesce(get("rank"), literal(1))),

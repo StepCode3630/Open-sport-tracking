@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import org.ssmap.*
@@ -41,7 +40,7 @@ import org.ssmap.design.preview.DesignPreview
 import org.ssmap.design.preview.Samples
 import org.ssmap.design.theme.Spacing
 
-private val memoryDate = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss O", Locale.FRANCE)
+private val memoryDate get() = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss O", appLocale)
 
 internal fun memoryTime(timestamp: Long): String =
     Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()).format(memoryDate)

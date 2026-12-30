@@ -1,14 +1,14 @@
 <resources>
-    <string name="archive_title">Archive locale</string>
-    <string name="archive_contents">Le fichier .ost contient tes sorties terminées, leurs points GPS et tes itinéraires enregistrés, avec les noms, descriptions et favoris. Il exclut les souvenirs, vidéos, objectifs, réglages et cartes hors ligne. Le fichier n’est pas chiffré. Garde-le en lieu sûr.</string>
-    <string name="archive_merge">Le fichier est vérifié avant tout ajout. Tes données sont conservées et les copies identiques sont ignorées.</string>
-    <string name="archive_export">Exporter une archive</string>
-    <string name="archive_restore">Restaurer une archive</string>
-    <string name="archive_summary">À ajouter\nSorties : %1$d\nItinéraires : %2$d\n\nDoublons ignorés\nSorties : %3$d\nItinéraires : %4$d</string>
-    <string name="archive_confirm">Confirmer la restauration</string>
-    <string name="archive_busy">Traitement de l’archive…</string>
-    <string name="archive_exported">Archive exportée.</string>
-    <string name="archive_restored">Archive restaurée. Éléments ajoutés : %1$d.</string>
-    <string name="archive_export_error">Export impossible. Vérifie l’espace disponible et l’emplacement choisi.</string>
-    <string name="archive_restore_error">Impossible de restaurer l’archive. Vérifie le fichier .ost et l’espace disponible. Aucune donnée modifiée.</string>
+    <string name="archive_title">Local archive</string>
+    <string name="archive_contents">The .ost file contains your completed activities, GPS points and saved routes, including names, descriptions and favorites. It excludes memories, videos, goals, settings and offline maps. The file is not encrypted. Keep it safe.</string>
+    <string name="archive_merge">The file is checked before anything is added. Your data is kept and identical copies are skipped.</string>
+    <string name="archive_export">Export archive</string>
+    <string name="archive_restore">Restore archive</string>
+    <string name="archive_summary">To add\nActivities: %1$d\nRoutes: %2$d\n\nDuplicates skipped\nActivities: %3$d\nRoutes: %4$d</string>
+    <string name="archive_confirm">Confirm restore</string>
+    <string name="archive_busy">Processing archive…</string>
+    <string name="archive_exported">Archive exported.</string>
+    <string name="archive_restored">Archive restored. Items added: %1$d.</string>
+    <string name="archive_export_error">Export failed. Check available storage and the selected destination.</string>
+    <string name="archive_restore_error">Could not restore the archive. Check the .ost file and available storage. No data changed.</string>
 </resources>

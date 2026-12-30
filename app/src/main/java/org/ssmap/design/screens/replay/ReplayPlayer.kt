@@ -233,7 +233,7 @@ private fun PaceButton(pace: ReplayPace, times: Map<ReplayPace, Long>, memories:
                 textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.primary)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            val seconds = java.text.NumberFormat.getNumberInstance(java.util.Locale.FRENCH)
+            val seconds = java.text.NumberFormat.getNumberInstance(appLocale)
             ReplayPace.entries.forEach { option ->
                 val millis = times.getValue(option) + memories * 3000L
                 val estimate = if (millis >= 60000) duration(millis)

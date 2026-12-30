@@ -1,0 +1,23 @@
+Categories:
+  - Sports & Health
+License: GPL-3.0-only
+SourceCode: https://github.com/StepCode3630/Open-sport-tracking
+IssueTracker: https://github.com/StepCode3630/Open-sport-tracking/issues
+
+AutoName: Open sport tracking
+
+RepoType: git
+Repo: https://github.com/StepCode3630/Open-sport-tracking.git
+
+Builds:
+  - versionName: 0.1.0
+    versionCode: 1
+    commit: 66ff12add992abb1b884f63167b9e12ce1140e47
+    subdir: app
+    gradle:
+      - fdroid
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 0.1.0
+CurrentVersionCode: 1

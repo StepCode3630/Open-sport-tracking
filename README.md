@@ -25,9 +25,24 @@ For a GPS smoke test, open **Enregistrer**, grant precise location access, and c
 | F-Droid | `./gradlew :app:assembleFdroidRelease` | `app/build/outputs/apk/fdroid/release/` | GPX, TCX |
 | Google Play | `./gradlew :app:bundlePlayRelease` | `app/build/outputs/bundle/playRelease/` | GPX, TCX, FIT |
 
-Select `fdroid` in the F-Droid build recipe (subdirectory `app`). Only the `play` flavor depends on the Garmin FIT SDK. Both use `io.github.stepcode3630.opensporttracking`. Release signing is separate.
+The [F-Droid recipe](fdroid/metadata/io.github.stepcode3630.opensporttracking.yml) selects the `fdroid` flavor in `app`. Only the `play` flavor depends on the Garmin FIT SDK. Both use `io.github.stepcode3630.opensporttracking`. Release signing is separate.
 
 The [English](fastlane/metadata/android/en-US) and [French](fastlane/metadata/android/fr-FR) listings describe the F-Droid build. Keep the FIT limitation specific to F-Droid when preparing a separate Play listing. Name each changelog after the Android version code.
+
+### Validate an F-Droid release
+
+For 0.1.0, tag the revision pinned in the recipe as `v0.1.0`. The recipe lives in a later commit. If the app or listing changes before release, update the pinned commit and repeat the checks before tagging. Publish the source revision and tag before submitting the recipe.
+
+Copy the YAML file into `metadata/` in a checkout of [fdroiddata](https://gitlab.com/fdroid/fdroiddata). With fdroidserver and the Android build tools configured, run these checks from that checkout.
+
+```sh
+id=io.github.stepcode3630.opensporttracking
+fdroid rewritemeta "$id"
+fdroid lint "$id"
+fdroid build --test --scan-binary --stop "$id:1"
+```
+
+Review the unsigned test APK in `tmp/`. Submit the YAML to fdroiddata for review. Future releases need a higher Android version code and a matching version tag for update detection.
 
 ## Preview on Android
 

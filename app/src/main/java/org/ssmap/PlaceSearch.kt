@@ -43,7 +43,7 @@ internal fun placeSearchTerm(query: String): String? = query.trim().takeIf { it.
 private suspend fun searchPlaces(query: String): List<MapPlace> = suspendCancellableCoroutine { continuation ->
     val url = "https://photon.komoot.io/api/".toHttpUrl().newBuilder()
         .addQueryParameter("q", query).addQueryParameter("limit", "6").addQueryParameter("lang", appLocale.language).build()
-    val request = Request.Builder().url(url).header("User-Agent", "OpenSportTracking (org.ssmap)").build()
+    val request = Request.Builder().url(url).header("User-Agent", "OpenSportTracking (io.github.stepcode3630.opensporttracking)").build()
     val call = searchClient.newCall(request)
     continuation.invokeOnCancellation { call.cancel() }
     call.enqueue(object : Callback {

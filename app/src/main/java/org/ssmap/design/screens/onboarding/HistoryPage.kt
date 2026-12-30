@@ -39,7 +39,7 @@ internal fun HistoryPage(height: Dp, busy: Boolean, message: String?, restore: (
             Modifier.fillMaxWidth().height(height).padding(bottom = Spacing.gap))
         IntroHeading(R.string.intro_history)
         ImportChoice(R.string.intro_strava, R.string.intro_zip, !busy, strava) {
-            Image(painterResource(R.drawable.ic_intro_strava), null, Modifier.size(48.dp))
+            Icon(painterResource(R.drawable.ic_download), null, Modifier.size(48.dp).padding(4.dp))
         }
         ImportChoice(R.string.archive_restore, R.string.intro_restore, !busy, { explain = true }) {
             Icon(painterResource(R.drawable.ic_intro_folder), null, Modifier.size(48.dp).padding(4.dp))

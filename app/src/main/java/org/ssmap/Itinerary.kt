@@ -149,7 +149,7 @@ internal object OnlineItineraries {
             withContext(Dispatchers.IO) {
                 nextRequestAt = SystemClock.elapsedRealtime() + 1_000
                 val request = Request.Builder().url(itineraryUrl(profile, departure, arrival))
-                    .header("User-Agent", "OpenSportTracking (org.ssmap)").build()
+                    .header("User-Agent", "OpenSportTracking (io.github.stepcode3630.opensporttracking)").build()
                 client.newCall(request).execute().use { response ->
                     if (!response.isSuccessful && response.code != 400) throw IOException("Routing request failed")
                     val body = response.peekBody(MAX_RESPONSE_BYTES + 1)

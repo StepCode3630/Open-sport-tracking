@@ -23,7 +23,7 @@ internal object OfflineMapNetwork {
                     maxRequestsPerHost = 4
                 })
                 .addNetworkInterceptor { chain ->
-                    val request = chain.request().newBuilder().header("User-Agent", "OpenSportTracking (org.ssmap)").build()
+                    val request = chain.request().newBuilder().header("User-Agent", "OpenSportTracking (io.github.stepcode3630.opensporttracking)").build()
                     val budget = download
                     if (request.url.encodedPath.endsWith(".pbf") && request.url.pathSegments.firstOrNull() == "planet") {
                         budget?.takeTile()

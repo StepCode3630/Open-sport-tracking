@@ -9,7 +9,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "org.ssmap"
+        applicationId = "io.github.stepcode3630.opensporttracking"
         minSdk = 29
         targetSdk = 37
         versionCode = 1

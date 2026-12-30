@@ -23,7 +23,7 @@ For a GPS smoke test, open **Enregistrer**, grant precise location access, and c
 | F-Droid | `./gradlew :app:assembleFdroidRelease` | `app/build/outputs/apk/fdroid/release/` | GPX, TCX |
 | Google Play | `./gradlew :app:bundlePlayRelease` | `app/build/outputs/bundle/playRelease/` | GPX, TCX, FIT |
 
-Select `fdroid` in the F-Droid build recipe (subdirectory `app`). Only the `play` flavor depends on the Garmin FIT SDK. Both use `org.ssmap`. Release signing is separate.
+Select `fdroid` in the F-Droid build recipe (subdirectory `app`). Only the `play` flavor depends on the Garmin FIT SDK. Both use `io.github.stepcode3630.opensporttracking`. Release signing is separate.
 
 ## Preview on Android
 
@@ -47,7 +47,7 @@ With the emulator running or the phone connected, run these commands from the re
 ./gradlew :app:assembleFdroidDebug
 adb devices
 adb -s SERIAL install -r app/build/outputs/apk/fdroid/debug/app-fdroid-debug.apk
-adb -s SERIAL shell am start -n org.ssmap/.MainActivity
+adb -s SERIAL shell am start -n io.github.stepcode3630.opensporttracking/org.ssmap.MainActivity
 ```
 
 On either device, open the app drawer and look for **Open sport tracking** to see the launcher icon. The launcher can change its shape or tint. Switch the system theme in display settings to preview the light and dark interface. [Android adaptive icons](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive)

@@ -4,6 +4,8 @@ Open sport tracking is a local GPS activity recorder for Android 10 and later. C
 
 Choose **Profile → Settings → Language** or **Profil → Paramètres → Langue** to switch between English and Français offline. The app starts in French on French-language phones and English elsewhere. Both languages use metric units. The examples below use French labels.
 
+Read the privacy policy in [English](app/src/main/res/raw/privacy.md) or [French](app/src/main/res/raw-fr/privacy.md). It is also available offline under **Profile → Settings → Privacy policy** or **Profil → Paramètres → Politique de confidentialité**.
+
 For repository navigation, see the [architecture guide](docs/architecture.md#where-to-start).
 
 ## Development

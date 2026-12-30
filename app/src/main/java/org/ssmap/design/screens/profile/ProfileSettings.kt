@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import java.util.Locale
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -89,6 +91,26 @@ internal fun ProfileSettings(
             Heading(stringResource(R.string.recording_map_appearance), compact = true)
             MapSettings()
             archive()
+            val showPrivacy = remember { mutableStateOf(false) }
+            ProfileRow(R.drawable.ic_info, R.string.privacy_policy, { showPrivacy.value = true })
+            if (showPrivacy.value) {
+                val resources = LocalContext.current.resources
+                val policy = remember(resources) {
+                    resources.openRawResource(R.raw.privacy).bufferedReader().use { it.readText().trim() }
+                }
+                AlertDialog(
+                    onDismissRequest = { showPrivacy.value = false },
+                    title = { Text(stringResource(R.string.privacy_policy)) },
+                    text = {
+                        SelectionContainer {
+                            Text(policy, Modifier.verticalScroll(rememberScrollState()))
+                        }
+                    },
+                    confirmButton = {
+                        TextButton({ showPrivacy.value = false }) { Text(stringResource(R.string.itinerary_close)) }
+                    },
+                )
+            }
         }
     }
 }

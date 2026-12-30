@@ -1,4 +1,5 @@
 <resources>
+    <string name="privacy_policy">Politique de confidentialité</string>
     <string name="app_language">Langue</string>
     <string name="language_picker">Langue / Language</string>
     <string name="app_name">Open sport tracking</string>

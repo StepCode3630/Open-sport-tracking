@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.edit
@@ -24,6 +25,13 @@ import org.ssmap.design.screens.profile.ProfilePages
 import org.ssmap.design.screens.profile.ProfileSettings
 
 internal const val PROFILE_SLOTS = 3
+
+internal enum class CommunityLink(val path: String) {
+    STAR(""),
+    BUG("/issues/new?template=bug_report.yml"),
+    FEATURE("/issues/new?template=feature_request.yml"),
+    SOURCE("/tree/main"),
+}
 
 internal enum class ProfileSection(
     @param:StringRes @get:StringRes val label: Int,
@@ -96,6 +104,7 @@ internal fun ProfileNavigation(
         }
     }
     if (settings || customize) {
+        val urls = LocalUriHandler.current
         val back = {
             when {
                 customize -> customize = false
@@ -115,7 +124,13 @@ internal fun ProfileNavigation(
                 it.save(preferences)
                 identity = it
                 editIdentity = false
-            }, onReview = { review = true }, archive = { ArchiveActions() })
+            }, onReview = { review = true }, onCommunityLink = { link ->
+                try {
+                    urls.openUri("https://github.com/StepCode3630/Open-sport-tracking${link.path}")
+                } catch (_: IllegalArgumentException) {
+                    Toast.makeText(context, R.string.community_link_error, Toast.LENGTH_LONG).show()
+                }
+            }, archive = { ArchiveActions() })
         return
     }
 

@@ -1,0 +1,1 @@
+Erste F-Droid-Version. Zeichne Aktivitäten per GPS auf, lade Offline-Karten herunter, folge GPX-Routen, werte Statistiken aus und spiele Touren in 3D ab.

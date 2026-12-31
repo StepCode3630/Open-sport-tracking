@@ -18,6 +18,8 @@ Dès que vous saisissez au moins trois caractères et faites une pause ou valide
 
 Ces services reçoivent votre adresse IP et peuvent conserver des journaux de connexion selon leurs propres règles. L’application ne contrôle pas leur durée de conservation.
 
+Les liens de la rubrique Communauté ouvrent GitHub dans une autre application lorsque vous les touchez. Open Sport Tracking ne transmet ni vos sorties ni les données de votre profil avec ces liens. GitHub traite les informations que vous choisissez d’y publier.
+
 Importation et partage
 
 Les fichiers GPX et les archives Strava sont traités sur l’appareil. L’application utilise une copie privée temporaire du ZIP Strava. Elle ne se connecte pas à votre compte Strava.

@@ -1,1 +1,1 @@
-Record runs, rides and walks and follow GPS routes offline
+Record rides, runs and walks and follow GPS routes offline

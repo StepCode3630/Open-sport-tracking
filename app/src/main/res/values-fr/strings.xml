@@ -1,5 +1,11 @@
 <resources>
     <string name="privacy_policy">Politique de confidentialité</string>
+    <string name="community_title">Communauté</string>
+    <string name="community_star">Ajouter une étoile sur GitHub</string>
+    <string name="community_bug">Signaler un problème sur GitHub</string>
+    <string name="community_feature">Proposer une fonctionnalité sur GitHub</string>
+    <string name="community_source">Voir le code source sur GitHub</string>
+    <string name="community_link_error">Aucune application ne peut ouvrir ce lien GitHub.</string>
     <string name="app_language">Langue</string>
     <string name="language_picker">Langue / Language</string>
     <string name="app_name">Open sport tracking</string>

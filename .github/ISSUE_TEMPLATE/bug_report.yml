@@ -1,0 +1,39 @@
+name: Bug report
+description: Report something that went wrong in the Android app
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Remove personal details, GPS traces, photos and archives. Use the [security policy](https://github.com/StepCode3630/Open-sport-tracking/blob/main/SECURITY.md) to report vulnerabilities privately.
+  - type: input
+    id: app-version
+    attributes:
+      label: App version and installation source
+      placeholder: "Example: 0.1.0 from GitHub Releases"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Android version and device model
+      placeholder: "Example: Android 15 on Pixel 8"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the screen you started on and whether you were offline if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Redacted screenshots or logs
+      description: Share only what is needed to show the issue.

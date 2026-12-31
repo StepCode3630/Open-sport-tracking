@@ -1,0 +1,25 @@
+name: Feature request
+description: Suggest an improvement to Open Sport Tracking
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Leave out personal details, GPS traces, photos and archives.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe when this comes up and what makes it difficult today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help?
+      description: Describe the behavior you would like to see.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or workarounds
+      description: Share anything you have already tried.

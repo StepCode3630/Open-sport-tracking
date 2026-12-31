@@ -18,6 +18,8 @@ After you type at least three characters and pause, or submit a search, Photon (
 
 These providers receive your IP address and may keep request logs under their own policies. The app does not control their retention periods.
 
+Community links in settings open GitHub in another app when you tap them. Open Sport Tracking does not send your activity or profile details with those links. GitHub handles any information you choose to submit there.
+
 Imports and sharing
 
 GPX files and Strava archives are processed locally. The app uses a temporary private copy of the Strava ZIP. It does not sign in to Strava.

@@ -1,0 +1,11 @@
+Zeichne Radtouren, Läufe und Wanderungen auf Android auf. Lade vor dem Start eine Karte herunter, folge deiner Route offline und werte deine Aktivität danach aus. Dein Verlauf bleibt auf deinem Smartphone. Die App kommt ohne Konto, Werbung und Nutzungsanalyse aus.
+
+• Importiere eine GPX-Route oder plane online eine Strecke zu Fuß oder mit dem Rad. Lade den Kartenausschnitt vor dem Start herunter.
+• Zeichne GPS-Daten auch bei gesperrtem Bildschirm auf. Passe die Live-Anzeige für jede Sportart an und pausiere die Aufzeichnung bei Bedarf.
+• Sieh dir Geschwindigkeits- und Höhenprofile an, setze dir Monatsziele und verfolge deine persönlichen Bestleistungen.
+• Ergänze Fotos oder Notizen, spiele deine Aktivität in 3D ab oder exportiere ein MP4-Video. Auf Wunsch kannst du die Umgebung von Start und Ziel ausblenden.
+• Exportiere GPX-Tracks, sichere Aktivitäten und Routen in einer lokalen Datei oder importiere ein englischsprachiges Strava-Archiv.
+
+Diese F-Droid-Version importiert GPX- und TCX-Tracks aus Strava-Archiven. Bei FIT-Dateien übernimmt sie die Zusammenfassung der Aktivität ohne GPS-Track.
+
+Die Ortssuche, Routenberechnung und Kartendownloads benötigen eine Internetverbindung. Für die 3D-Wiedergabe kann eine Verbindung zum Laden von Karten und Gelände nötig sein. Die App-Oberfläche ist auf Englisch und Französisch verfügbar.

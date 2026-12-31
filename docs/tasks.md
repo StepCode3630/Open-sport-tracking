@@ -4,7 +4,7 @@ Read the section for the current request. Record decisions in the owning specifi
 
 ## First release
 
-[0.1.0 preview notes](releases/v0.1.0.md) are ready for GitHub. The local tag `v0.1.0` targets the [recipe revision](../fdroid/metadata/io.github.stepcode3630.opensporttracking.yml). The developer-signed GitHub APK passed installation and launch on an Android 37 emulator. Back up the signing key and password separately before distributing the APK. The owner handles tag publication and the GitHub prerelease. F-Droid submission and the device checks below remain open.
+The [0.1.0 preview](releases/v0.1.0.md) is available from [GitHub Releases](https://github.com/StepCode3630/Open-sport-tracking/releases/tag/v0.1.0) and the [developer-run F-Droid beta repository](https://stepcode3630.github.io/Open-sport-tracking/fdroid/repo/). The developer-signed GitHub APK for that preview passed installation and launch on an Android 37 emulator. The 0.1.1 candidate adds Community links and updated listings. Signing, publication, official F-Droid submission and the remaining device checks are tracked in the [public launch checklist](releases/launch.md).
 
 ## Profile
 

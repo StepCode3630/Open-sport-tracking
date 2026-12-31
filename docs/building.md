@@ -10,18 +10,22 @@ For a GPS smoke test, open **Enregistrer**, grant precise location access, and c
 
 ## Store builds
 
-| Store | Build command | Output directory | Strava GPS tracks |
-| --- | --- | --- | --- |
-| F-Droid | `./gradlew :app:assembleFdroidRelease` | `app/build/outputs/apk/fdroid/release/` | GPX, TCX |
-| Google Play | `./gradlew :app:bundlePlayRelease` | `app/build/outputs/bundle/playRelease/` | GPX, TCX, FIT |
+Choose a flavor in the `store` dimension and a build type. The [Gradle configuration](../app/build.gradle.kts) provides four variants.
 
-The [F-Droid recipe](../fdroid/metadata/io.github.stepcode3630.opensporttracking.yml) selects the `fdroid` flavor in `app`. Only the `play` flavor depends on the Garmin FIT SDK. Both use `io.github.stepcode3630.opensporttracking`. Release signing is separate.
+| Store | Debug variant | Release variant | Release build command | Output directory | Strava GPS tracks |
+| --- | --- | --- | --- | --- | --- |
+| F-Droid | `fdroidDebug` | `fdroidRelease` | `./gradlew :app:assembleFdroidRelease` | `app/build/outputs/apk/fdroid/release/` | GPX, TCX |
+| Google Play | `playDebug` | `playRelease` | `./gradlew :app:bundlePlayRelease` | `app/build/outputs/bundle/playRelease/` | GPX, TCX, FIT |
 
-The [English](../fastlane/metadata/android/en-US) and [French](../fastlane/metadata/android/fr-FR) listings describe the F-Droid build. Keep the FIT limitation specific to F-Droid when preparing a separate Play listing. Name each changelog after the Android version code.
+Build only the F-Droid debug APK with `./gradlew :app:assembleFdroidDebug`. Run its checks independently with `./gradlew :app:testFdroidDebugUnitTest :app:lintFdroidDebug`.
+
+The [F-Droid recipe](../fdroid/metadata/io.github.stepcode3630.opensporttracking.yml) selects the `fdroid` flavor in `app`. Only the `play` flavor depends on the Garmin FIT SDK. All variants use `io.github.stepcode3630.opensporttracking`, so Android cannot install them side by side. For FIT activities the F-Droid flavor imports the summary without the GPS track. Sign distribution artifacts separately.
+
+The [English](../fastlane/metadata/android/en-US), [French](../fastlane/metadata/android/fr-FR) and [German](../fastlane/metadata/android/de-DE) listings describe the F-Droid build. English and French have screenshots. The app interface is available in English and French. Keep the FIT limitation specific to F-Droid when preparing a separate Play listing. Name each changelog after the Android version code. Check title, summary, description and changelog limits against the [F-Droid metadata guide](https://f-droid.org/en/docs/All_About_Descriptions_Graphics_and_Screenshots/).
 
 ### Validate an F-Droid release
 
-For 0.1.0, tag the revision pinned in the recipe as `v0.1.0`. The recipe lives in a later commit. If the app or listing changes before release, update the pinned commit and repeat the checks before tagging. Publish the source revision and tag before submitting the recipe.
+The recipe keeps the original 0.1.0 preview and selects the 0.1.1 launch candidate. Follow the [launch checklist](releases/launch.md#prepare-the-candidate) to align the version, source revision, tag and recipe. Publish the candidate source and tag before submitting the recipe.
 
 Copy the YAML file into `metadata/` in a checkout of [fdroiddata](https://gitlab.com/fdroid/fdroiddata). With fdroidserver and the Android build tools configured, run these checks from that checkout.
 
@@ -29,7 +33,7 @@ Copy the YAML file into `metadata/` in a checkout of [fdroiddata](https://gitlab
 id=io.github.stepcode3630.opensporttracking
 fdroid rewritemeta "$id"
 fdroid lint "$id"
-fdroid build --test --scan-binary --stop "$id:1"
+fdroid build --test --scan-binary --stop "$id:2"
 ```
 
 Review the unsigned test APK in `tmp/`. Submit the YAML to fdroiddata for review. Future releases need a higher Android version code and a matching version tag for update detection.

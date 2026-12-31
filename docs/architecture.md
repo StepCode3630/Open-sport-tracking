@@ -15,14 +15,38 @@ Pick the row for the request. Use the source entry for implementation questions 
 | Interactive replay | [Replay and export](#replay-and-export) | [Interactive replay](product-context.md#interactive-replay) |
 | Video export and memories | [Replay and export](#replay-and-export) | [Video export and memories](product-context.md#video-export-and-memories) · [Exporter internals](replay-video.md#how-it-works) |
 | Compose layout or previews | [Compose screen index](../app/src/main/java/org/ssmap/design/README.md) | [Design ownership and constraints](design-guide.md#ownership-and-layout) |
-| Setup, app usage and checks | [Verification](#verification) | [README](../README.md) |
+| Community links in Profile settings | [Entry points and state](#entry-points-and-state) | [Get help or contribute](user-guide.md#get-help-or-contribute) |
+| Setup, app usage and checks | [Verification](#verification) | [Build guide](building.md) · [User guide](user-guide.md) |
 | Product direction or release scope | [Product overview](../PRODUCT.md) | [Product direction](product-context.md#confirmed-product-direction) · [Open tasks and decisions](tasks.md) |
+
+## Architecture overview
+
+Open Sport Tracking is a Kotlin app with a Jetpack Compose interface. Recorded and imported activities share the same local database, so both can feed the workout charts and 3D replay.
+
+```mermaid
+flowchart TD
+    GPS[Android GPS] -->|Location updates| Service[RecordingService]
+    UI[Jetpack Compose] -->|Start, pause, resume| Service
+    UI -->|Display map| Map[MapLibre Native]
+    Service -->|Workouts and GPS points| DB[(Room database)]
+    Import[GPX and Strava imports] --> DB
+    DB --> Analysis[Workout analysis]
+    Analysis -->|Charts and statistics| UI
+    DB --> Replay[WorkoutReplay]
+    Replay --> Player[3D replay in WebView]
+    Replay --> Export[MP4 video export]
+```
+
+- **Recording.** A foreground service receives GPS positions and tracks active time and distance across pauses.
+- **Storage.** Room stores workouts, GPS points and saved routes locally. The app uses these records to calculate statistics and personal bests.
+- **Maps and replay.** MapLibre Native displays interactive maps. MapLibre GL JS renders 3D replays in an Android WebView.
 
 ## Entry points and state
 
 - The [manifest](../app/src/main/AndroidManifest.xml) declares Android entry points. [MainActivity](../app/src/main/java/org/ssmap/MainActivity.kt) hosts [TrackerScreen](../app/src/main/java/org/ssmap/TrackerScreen.kt), which coordinates tabs and workout selection. Follow callbacks from Compose to the host for device and storage work.
 - [OnboardingRoute](../app/src/main/java/org/ssmap/OnboardingRoute.kt) decides whether to compose the tracker or the introduction before recording GPS starts. [OnboardingPreferences](../app/src/main/java/org/ssmap/OnboardingPreferences.kt) keeps the ordered draft and commits favorites together. Profile settings can reopen the tour without saving sports. Both paths use ProfileRoute archive actions and the demo source in ReplayActivity.
 - [AppLanguage.kt](../app/src/main/java/org/ssmap/AppLanguage.kt) uses Android app locales on Android 13+ and a saved preference with localized contexts on older devices. Keep English resources in `values` and French in `values-fr`. Both ship together for offline switching.
+- [ProfileNavigation](../app/src/main/java/org/ssmap/ProfileNavigation.kt) opens Community links through Android when tapped. [ProfileSettings](../app/src/main/java/org/ssmap/design/screens/profile/ProfileSettings.kt) presents the links below the privacy policy.
 - [WorkoutDatabase.kt](../app/src/main/java/org/ssmap/WorkoutDatabase.kt) contains TrackingApp, the Room database and migrations. Compare [exported schemas](../app/schemas/org.ssmap.WorkoutDatabase/) before changing storage.
 
 ## Recording and routes
@@ -57,7 +81,7 @@ For export, trace [VideoEditorRoute](../app/src/main/java/org/ssmap/VideoEditorR
 - For Android implementation changes, follow [SDK and JDK setup](building.md). Run `./gradlew :app:assembleDebug` and `./gradlew :app:testFdroidDebugUnitTest :app:testPlayDebugUnitTest :app:lintFdroidDebug :app:lintPlayDebug`. Unit tests live in [app/src/test](../app/src/test/). Compare [exported Room schemas](../app/schemas/org.ssmap.WorkoutDatabase/) and verify upgrades with stored workouts and itineraries before changing the database version.
 - For replay asset changes, run `node --check app/src/main/assets/replay/replay.js` and `node scripts/test-replay-video.cjs`. These checks use a simulated map. Consult [replay tasks](tasks.md#replay-and-export) before device export checks.
 - For the [survey generator](forms/sondage-google-forms.gs), run `node --check < docs/forms/sondage-google-forms.gs`. Use Google Apps Script to run the generator.
-- For documentation changes, run `node scripts/check-docs.cjs` and review factual consistency. App usage and setup belong in the README. Product behavior belongs in specifications. Use the task register for the current handoff and archive dated evidence.
+- For documentation changes, run `node scripts/check-docs.cjs` and review factual consistency. Use the README for the public overview and the user and build guides for detailed instructions. Product behavior belongs in specifications. Use the task register for the current handoff and archive dated evidence.
 
 ## Historical records
 

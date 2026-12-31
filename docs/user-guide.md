@@ -2,7 +2,7 @@
 
 Choose **Profile → Settings → Language** or **Profil → Paramètres → Langue** to switch between English and Français offline. The app starts in French on French-language phones and English elsewhere. Both languages use metric units. The examples below use French labels.
 
-Read the privacy policy in [English](../app/src/main/res/raw/privacy.md) or [French](../app/src/main/res/raw-fr/privacy.md). It is also available offline under **Profile → Settings → Privacy policy** or **Profil → Paramètres → Politique de confidentialité**.
+Read the [privacy policy and data handling summary](../PRIVACY.md). The full policy is available offline in English and French under **Profile → Settings → Privacy policy** or **Profil → Paramètres → Politique de confidentialité**.
 
 ## First launch
 
@@ -203,3 +203,19 @@ Landscape swaps the dimensions. Square uses the shorter dimension for both sides
 **Privacy.** Both endpoints are visible by default. **Masquer les extrémités** removes all passages within 200, 500 or 1,000 m of either endpoint, recalculates statistics and excludes every memory. The underlying map and place names stay visible. Check the preview before sharing.
 
 Tap **Créer et prévisualiser le MP4**. Keep the player open and connected to the internet for map and terrain tiles. Rendering can take longer than the clip. The app estimates remaining time. **Annuler** or leaving the player stops the render. Watch the silent MP4, then tap **Enregistrer** or **Partager** to use that same file. See the [technical notes and verification procedure](replay-video.md).
+
+## Permissions
+
+| Permission | Why the app uses it |
+| --- | --- |
+| Approximate and precise location | Show your position on the map. Recording a GPS track requires precise location. |
+| Location foreground service | Keep recording when you lock the screen. |
+| Notifications | Show recording status and let you reopen the app. |
+| Photos and media | Suggest photos taken during a workout. You can decline and pick an individual photo instead. |
+| Internet and network state | Load maps and terrain, search for places and calculate routes. |
+
+GPS recording works offline. Online search sends your query to Photon. Route planning sends the start and end coordinates to FOSSGIS. See the [privacy policy](../PRIVACY.md) for details.
+
+## Get help or contribute
+
+Open **Profile → Settings → Community** or **Profil → Paramètres → Communauté** to star the project on GitHub, report a bug, request a feature or view the source code. Each action opens GitHub through another app. Use the [support links](../README.md#support) if you prefer to start from the repository.

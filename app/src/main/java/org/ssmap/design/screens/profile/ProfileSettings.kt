@@ -58,7 +58,7 @@ internal fun ProfileSettings(
     customize: Boolean, editIdentity: Boolean, appearance: Appearance, back: () -> Unit,
     onEdit: () -> Unit, onCustomize: () -> Unit, onAppearance: (Appearance) -> Unit,
     onPin: (List<ProfileSection>) -> Unit, onIdentity: (ProfileIdentity) -> Unit,
-    onReview: () -> Unit, archive: @Composable () -> Unit,
+    onReview: () -> Unit, onCommunityLink: (CommunityLink) -> Unit, archive: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.page),
         verticalArrangement = Arrangement.spacedBy(Spacing.panel)) {
@@ -110,6 +110,13 @@ internal fun ProfileSettings(
                         TextButton({ showPrivacy.value = false }) { Text(stringResource(R.string.itinerary_close)) }
                     },
                 )
+            }
+            Heading(stringResource(R.string.community_title), compact = true)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                ProfileRow(R.drawable.ic_star_outline, R.string.community_star, { onCommunityLink(CommunityLink.STAR) })
+                ProfileRow(R.drawable.ic_info, R.string.community_bug, { onCommunityLink(CommunityLink.BUG) })
+                ProfileRow(R.drawable.ic_add, R.string.community_feature, { onCommunityLink(CommunityLink.FEATURE) })
+                ProfileRow(R.drawable.ic_intro_code, R.string.community_source, { onCommunityLink(CommunityLink.SOURCE) })
             }
         }
     }
@@ -252,7 +259,7 @@ private fun ProfileEditor(pinned: List<ProfileSection>, hidden: List<ProfileSect
 @Composable
 private fun ProfileSettingsPreview() = DesignPreview {
     ProfileSettings(Samples.identity, ProfileSection.pinned(null), emptyList(), false, false,
-        Appearance.SYSTEM, {}, {}, {}, {}, {}, {}, {}) { ArchiveSettings(false, null, {}, {}, {}) }
+        Appearance.SYSTEM, {}, {}, {}, {}, {}, {}, {}, {}) { ArchiveSettings(false, null, {}, {}, {}) }
 }
 
 @ComponentPreview

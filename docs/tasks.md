@@ -20,7 +20,7 @@ The user stopped long device exports and deferred background rendering to a sepa
 
 ## Recording panel backlog
 
-These potential enhancements are pending prioritization. See the [current editor](../README.md#set-up-a-recording) for shipped controls.
+These potential enhancements are pending prioritization. See the [current editor](user-guide.md#set-up-a-recording) for shipped controls.
 
 - [ ] Preview outdoor mode independently of the active appearance setting.
 - [ ] Choose the initial panel height per sport.

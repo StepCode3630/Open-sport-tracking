@@ -9,7 +9,7 @@ Pick the row for the request. Use the source entry for implementation questions 
 | App host, navigation and Room | [Entry points and state](#entry-points-and-state) | [Platform and navigation](product-context.md#platform-and-navigation) |
 | Onboarding | [Entry points and state](#entry-points-and-state) | [First launch](product-context.md#first-launch) |
 | Recording, GPS and route selection | [Recording and routes](#recording-and-routes) | [Recording rules](product-context.md#recording) |
-| Map, offline coverage and GPX | [Map and GPX](#map-and-gpx) | [Map and route following](product-context.md#map-and-route-following) · [Offline usage](../README.md#follow-a-gpx-route-offline) |
+| Map, offline coverage and GPX | [Map and GPX](#map-and-gpx) | [Map and route following](product-context.md#map-and-route-following) · [Offline usage](user-guide.md#follow-a-gpx-route-offline) |
 | Profile, libraries and dashboard | [Profile and workout details](#profile-and-workout-details) | [Profile specification](profile-spec.md) |
 | Workout details and charts | [Profile and workout details](#profile-and-workout-details) | [Workout measurements and analysis](product-context.md#workout-details-and-analysis) |
 | Interactive replay | [Replay and export](#replay-and-export) | [Interactive replay](product-context.md#interactive-replay) |
@@ -54,7 +54,7 @@ For export, trace [VideoEditorRoute](../app/src/main/java/org/ssmap/VideoEditorR
 
 ## Verification
 
-- For Android implementation changes, follow [SDK and JDK setup](../README.md#development). Run `./gradlew :app:assembleDebug` and `./gradlew :app:testFdroidDebugUnitTest :app:testPlayDebugUnitTest :app:lintFdroidDebug :app:lintPlayDebug`. Unit tests live in [app/src/test](../app/src/test/). Compare [exported Room schemas](../app/schemas/org.ssmap.WorkoutDatabase/) and verify upgrades with stored workouts and itineraries before changing the database version.
+- For Android implementation changes, follow [SDK and JDK setup](building.md). Run `./gradlew :app:assembleDebug` and `./gradlew :app:testFdroidDebugUnitTest :app:testPlayDebugUnitTest :app:lintFdroidDebug :app:lintPlayDebug`. Unit tests live in [app/src/test](../app/src/test/). Compare [exported Room schemas](../app/schemas/org.ssmap.WorkoutDatabase/) and verify upgrades with stored workouts and itineraries before changing the database version.
 - For replay asset changes, run `node --check app/src/main/assets/replay/replay.js` and `node scripts/test-replay-video.cjs`. These checks use a simulated map. Consult [replay tasks](tasks.md#replay-and-export) before device export checks.
 - For the [survey generator](forms/sondage-google-forms.gs), run `node --check < docs/forms/sondage-google-forms.gs`. Use Google Apps Script to run the generator.
 - For documentation changes, run `node scripts/check-docs.cjs` and review factual consistency. App usage and setup belong in the README. Product behavior belongs in specifications. Use the task register for the current handoff and archive dated evidence.

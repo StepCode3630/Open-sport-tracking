@@ -1,6 +1,6 @@
 # Adaptive replay export
 
-The foreground Android exporter renders a silent H.264 MP4 locally, independent of the player's current position and pace. See the [user flow](../README.md#export-a-replay-video), [product decisions](product-context.md#video-export-and-memories), [replay tasks](tasks.md#replay-and-export) and [device evidence](history/replay-export-checks.md).
+The foreground Android exporter renders a silent H.264 MP4 locally, independent of the player's current position and pace. See the [user flow](user-guide.md#export-a-replay-video), [product decisions](product-context.md#video-export-and-memories), [replay tasks](tasks.md#replay-and-export) and [device evidence](history/replay-export-checks.md).
 
 ## How it works
 

@@ -8,7 +8,7 @@ The AI assistant is deferred from the current Profile scope. See the [Profile ta
 
 Show the [privacy policy](../app/src/main/res/raw/privacy.md) at the end of Profile settings. Open a scrollable, selectable offline copy in the current app language, including [French](../app/src/main/res/raw-fr/privacy.md).
 
-Profile settings offers local export and additive restore of finished workouts, ordered GPS points and saved routes, including library metadata. Explain the unencrypted file, exclusions and exact duplicate handling before selection. Show counts of additions and skipped duplicates per library after validation. Require confirmation before writing, skip the action when nothing is new and roll back the entire merge on failure. See [archive usage](../README.md#local-library-archive).
+Profile settings offers local export and additive restore of finished workouts, ordered GPS points and saved routes, including library metadata. Explain the unencrypted file, exclusions and exact duplicate handling before selection. Show counts of additions and skipped duplicates per library after validation. Require confirmation before writing, skip the action when nothing is new and roll back the entire merge on failure. See [archive usage](user-guide.md#local-library-archive).
 
 Keep Carte, Enregistrer and Profil in the main navigation. The Profile header collapses on scroll. A gear at the top opens app-wide settings, including language and appearance. Prefer recognizable action icons with localized accessibility labels. Keep the app usable without entering any personal information.
 
